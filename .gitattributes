@@ -1,0 +1,19 @@
+# Normaliza finales de linea para que los diffs no cambien entre sistemas.
+# El repositorio guarda todo en LF; en Windows cada uno decide su checkout.
+* text=auto
+
+*.py        text eol=lf
+*.md        text eol=lf
+*.json      text eol=lf
+*.excalidraw text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.toml      text eol=lf
+*.txt       text eol=lf
+*.ps1       text eol=crlf
+*.bat       text eol=crlf
+
+*.pdf       binary
+*.png       binary
+*.jpg       binary
+*.zip       binary

@@ -4,15 +4,21 @@ Sistema de gestión administrativa para PME (Plan de Mejoramiento Educativo) y a
 
 ## Estado
 
-Fase de planificación. Aún no hay código. Se está cerrando la Fase 0 (fundaciones técnicas).
+Fase 0 (fundaciones técnicas) en curso. No hay código todavía: el plan de ejecución está cerrado y los 10 ADR están redactados, pendientes de aprobación.
+
+El estado vigente siempre está en `docs/estado/ESTADO_ACTUAL.md`.
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
+| `AGENTS.md` | **Punto de entrada para cualquier agente**: qué leer, en qué orden y qué registrar al terminar |
+| `docs/estado/ESTADO_ACTUAL.md` | Estado vigente del proyecto (leer primero) |
+| `docs/estado/bitacora/` | Historial de avances, un archivo por avance |
+| `docs/adr/` | Decisiones arquitectónicas, una por archivo |
 | `docs/plan desarrollo/arquitectura_y_flujos_del_erp_escolar_pme.md` | Visión general, arquitectura, roles y flujos del sistema |
 | `docs/plan desarrollo/backlog_y_lista_de_tareas_de_desarrollo_erp_pme.md` | Stack, modelo de datos y alcance funcional por fases |
-| `docs/plan desarrollo/plan_de_ejecucion_y_hitos.md` | **Plan de ejecución**: slices, Definition of Done, dependencias, ADRs y control de avance |
+| `docs/plan desarrollo/plan_de_ejecucion_y_hitos.md` | **Plan de ejecución**: slices, Definition of Done, dependencias y control de avance |
 | `docs/diagramas/esquema.excalidraw` | Diagrama de capas del dominio |
 | `docs/articles-207508_estandar.pdf` | Fuente oficial del catálogo de estándares indicativos |
 
@@ -23,6 +29,13 @@ Fase de planificación. Aún no hay código. Se está cerrando la Fase 0 (fundac
 - **Frontend:** React + TypeScript.
 - **Despliegue:** on-premise (servicio local) y nube (VPS / contenedor) con la misma base de código.
 
-## Cómo empezar
+## Cómo retomar el trabajo
 
-El orden de trabajo está en `docs/plan desarrollo/plan_de_ejecucion_y_hitos.md`. El próximo paso es cerrar los ADRs de la Fase 0 antes de escribir código.
+Si eres una persona o un agente que llega nuevo, no leas el repositorio completo:
+
+1. Lee `docs/estado/ESTADO_ACTUAL.md` (una página).
+2. Lee tu slice en `docs/plan desarrollo/plan_de_ejecucion_y_hitos.md`.
+3. Ejecuta `python scripts/verificar_proyecto.py`.
+4. Al terminar, registra el avance con `python scripts/nuevo_avance.py --help`.
+
+El protocolo completo está en `AGENTS.md`.

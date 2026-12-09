@@ -24,7 +24,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
-| 0 | Fundaciones técnicas | Detallada | 7-9 días |
+| 0 | Fundaciones técnicas | En curso (F0.1) | 7-9 días |
 | 1 | Identidad y alcance | Detallada | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
@@ -237,18 +237,22 @@ Tareas continuas, no pertenecen a una fase y no se cierran nunca.
 
 ## 7. Registro de decisiones (ADR)
 
+Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternativas descartadas y criterios de aceptación. Se lee solo la que afecta la tarea en curso.
+
 | ID | Tema | Decisión | Estado |
 |---|---|---|---|
-| ADR-001 | Multi-tenancy | Alcance por fila con `establecimiento_id` en tablas transaccionales | Propuesta |
-| ADR-002 | Año escolar | Entidad propia con estado planificación/activo/cerrado; todo dato transaccional la referencia | Propuesta |
-| ADR-003 | Identificadores | UUIDv7 en texto | Propuesta |
-| ADR-004 | Sesión | JWT de acceso corto + refresh persistido y revocable | Propuesta |
-| ADR-005 | Firma | Evidencia interna (hash + metadatos), no firma electrónica avanzada | Propuesta |
-| ADR-006 | Presupuesto | Monto en CLP entero | Propuesta |
-| ADR-007 | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Propuesta |
-| ADR-008 | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
-| ADR-009 | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Propuesta |
-| ADR-010 | Concurrencia | Definir escritores concurrentes esperados antes de Fase 1 | Propuesta |
+| [ADR-001](../adr/ADR-001-alcance-multi-establecimiento.md) | Multi-tenancy | Alcance por fila con `establecimiento_id` en tablas transaccionales | Propuesta |
+| [ADR-002](../adr/ADR-002-anio-escolar.md) | Año escolar | Entidad propia con estado planificación/activo/cerrado; todo dato transaccional la referencia | Propuesta |
+| [ADR-003](../adr/ADR-003-identificadores.md) | Identificadores | UUIDv7 en texto | Propuesta |
+| [ADR-004](../adr/ADR-004-sesion-y-tokens.md) | Sesión | JWT de acceso corto + refresh persistido y revocable | Propuesta |
+| [ADR-005](../adr/ADR-005-alcance-de-la-firma.md) | Firma | Evidencia interna (hash + metadatos), no firma electrónica avanzada | Propuesta |
+| [ADR-006](../adr/ADR-006-presupuesto.md) | Presupuesto | Monto en CLP entero | Propuesta |
+| [ADR-007](../adr/ADR-007-almacenamiento-de-archivos.md) | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Propuesta |
+| [ADR-008](../adr/ADR-008-datos-sensibles.md) | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
+| [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Propuesta |
+| [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | Definir escritores concurrentes esperados antes de Fase 1 | Propuesta |
+
+**Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005, ADR-008 y ADR-010 requieren criterio de negocio.
 
 ### Detalle de las decisiones de mayor impacto
 
@@ -288,7 +292,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
-| 0 | 7 | 0 | No iniciada | | |
+| 0 | 7 | 0 | En curso: F0.1 redactado, en revisión | 2026-12-09 | |
 | 1 | 10 | 0 | No iniciada | | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
