@@ -26,7 +26,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **F0.1:** Cerrar las decisiones arquitectónicas (ADR-001 a ADR-010): multi-tenancy, año escolar, identificadores, sesión, firma, presupuesto, archivos, datos sensibles, base de datos y concurrencia. → 7 aceptados; ADR-005, ADR-008 y ADR-010 pendientes de criterio de negocio.
 - [x] **F0.2:** Levantar esqueleto backend **FastAPI**: app factory, configuración por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version`. → `src/prismapme/`, 10 pruebas en verde.
 - [x] **F0.3:** Implementar capa de datos: **SQLAlchemy 2.0**, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base. → 26 pruebas, migración reversible y alcance obligatorio por establecimiento.
-- [ ] **F0.4:** Levantar esqueleto frontend **React + TypeScript**: router, layout, cliente API, TanStack Query y pantalla de login con datos mock.
+- [x] **F0.4:** Levantar esqueleto frontend **React + TypeScript**: router, layout, cliente API, TanStack Query y pantalla de login con datos mock. → `frontend/`, build sin advertencias y proxy a `/health` verificado.
 - [ ] **F0.5:** Configurar calidad y CI: Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build`.
 - [ ] **F0.6:** Dejar el entorno ejecutable con `docker compose up` (API + web + seed mínimo), `.env.example` y comando único de arranque.
 - [ ] **F0.7:** Implementar respaldos: script de backup/restore y prueba de restauración documentada.

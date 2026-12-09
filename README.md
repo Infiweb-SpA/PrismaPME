@@ -56,3 +56,16 @@ Copy-Item .env.example .env
 - Lint y tipos: `.\.venv\Scripts\python.exe -m ruff check .` y `.\.venv\Scripts\python.exe -m mypy`
 - Base de datos: `.\.venv\Scripts\python.exe -m alembic upgrade head`
 - La documentación interactiva (`/docs`) solo se expone con `PRISMAPME_DEBUG=true`.
+
+### Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Abre http://127.0.0.1:5173. El servidor de Vite reenvía `/health`, `/version` y `/api` a FastAPI en el puerto 8000, así que la API debe estar corriendo en paralelo. Login de demostración: cualquier correo válido y la clave `demo`.
+
+- Build de producción: `npm run build`
+- Verificación de tipos: `npm run typecheck`

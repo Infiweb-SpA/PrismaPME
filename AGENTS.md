@@ -132,6 +132,9 @@ Copy-Item .env.example .env
 | `python scripts/verificar_proyecto.py` | Consistencia documental |
 | `python scripts/nuevo_avance.py --help` | Registrar un avance |
 
+Frontend (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run typecheck`.
+Vite reenvía `/health`, `/version` y `/api` a `http://127.0.0.1:8000`; la API debe estar corriendo.
+
 Alembic lee la URL de `PRISMAPME_DATABASE_URL`; nunca se escribe en `alembic.ini`.
 
 Nunca commitear `.venv`, `.env` ni archivos `.sqlite`. Tampoco `.sqlite3-wal` ni `.sqlite3-shm`.

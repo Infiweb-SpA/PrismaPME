@@ -5,24 +5,24 @@
 
 ## En una línea
 
-Fase 0 en curso: backend con `/health`, base de datos con migraciones reversibles y aislamiento por establecimiento verificado. Falta el frontend.
+Fase 0 en curso: backend, base de datos y frontend funcionando de punta a punta. Falta la capa de calidad y CI (F0.5).
 
 ## Fase actual
 
-**Fase 0 — Fundaciones técnicas.** Último slice cerrado: **F0.3** (capa de datos).
-Siguiente slice: **F0.4** (esqueleto frontend React + TypeScript).
+**Fase 0 — Fundaciones técnicas.** Último slice cerrado: **F0.4** (esqueleto frontend).
+Siguiente slice: **F0.5** (vitest, pre-commit y CI).
 
 ## Últimos avances
 
-1. `2026-12-09 15:07` — Capa de datos con SQLAlchemy, Alembic y alcance obligatorio → `bitacora/2026-12-09-1507-capa-de-datos.md`
-2. `2026-12-09 14:56` — Esqueleto backend FastAPI con convención de errores y pruebas → `bitacora/2026-12-09-1456-esqueleto-backend.md`
-3. `2026-12-09 14:45` — ADRs de Fase 0 redactados y sistema de continuidad → `bitacora/2026-12-09-1445-adr-fase-0.md`
+1. `2026-12-09 15:18` — Esqueleto frontend React con login simulado y estado de la API → `bitacora/2026-12-09-1518-esqueleto-frontend.md`
+2. `2026-12-09 15:07` — Capa de datos con SQLAlchemy, Alembic y alcance obligatorio → `bitacora/2026-12-09-1507-capa-de-datos.md`
+3. `2026-12-09 14:56` — Esqueleto backend FastAPI con convención de errores y pruebas → `bitacora/2026-12-09-1456-esqueleto-backend.md`
 
 ## Avance por fase
 
 | Fase | Slices | Hechos | Estado |
 |---|---|---|---|
-| 0 — Fundaciones | 7 | 3 | En curso: sigue F0.4 |
+| 0 — Fundaciones | 7 | 4 | En curso: sigue F0.5 |
 | 1 — Identidad y alcance | 10 | 0 | No iniciada |
 | 2 — Catálogo PME y planes locales | 5 | 0 | No iniciada |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
@@ -32,18 +32,35 @@ Siguiente slice: **F0.4** (esqueleto frontend React + TypeScript).
 
 ## Qué sigue
 
-**F0.4 — esqueleto frontend.** Vite + React + TypeScript, router, layout, cliente API, TanStack Query y pantalla de login con datos mock.
+**F0.5 — calidad y CI.** Vitest para el frontend, pre-commit y pipeline `lint + test + build`.
 
-Al terminarlo se debe poder: levantar la interfaz, ver el estado del backend en `/health` desde la pantalla, y compilar con `npm run build` sin advertencias.
+Al terminarlo se debe poder: romper una regla de estilo o un test y ver que el pipeline falla antes del merge.
 
-## Base de datos
+## Cómo levantarlo
 
-Ya existe un esquema real que F1.1 reutiliza:
+Backend (puerto 8000) y frontend (puerto 5173) van en paralelo:
 
-- `establecimiento` — entidad raíz, global (no sujeta a alcance).
-- `anio_escolar` — con `establecimiento_id`, estado `PLANIFICACION/ACTIVO/CERRADO` y unicidad por nombre dentro del establecimiento.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn prismapme.main:app --reload --port 8000
+```
 
-Regla vigente: **ningún repositorio de una entidad con `establecimiento_id` se construye sin `Alcance`**. Está impuesto en código y cubierto por pruebas.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+En VS Code: `F5` → **Todo: API + Frontend**. Login de demostración: cualquier correo válido y la clave `demo`.
+
+## Arquitectura vigente
+
+| Capa | Ubicación | Regla |
+|---|---|---|
+| Interfaz HTTP | `src/prismapme/interfaces/api/` | Errores siempre en Problem Details; `X-Request-ID` en toda respuesta |
+| Aplicación | `src/prismapme/application/` | Vacía: primer caso de uso en F1.1 |
+| Dominio | `src/prismapme/domain/` | Vacío: entidades en F1.1 |
+| Infraestructura | `src/prismapme/infrastructure/db/` | Ningún repositorio con `establecimiento_id` se construye sin `Alcance` |
+| Frontend | `frontend/src/` | Rutas relativas; el proxy de Vite apunta a FastAPI |
 
 ## Decisiones pendientes
 
@@ -58,7 +75,7 @@ Aceptadas: ADR-001, 002, 003, 004, 006, 007 y 009.
 ## Bloqueos
 
 - **F0.6** (docker compose) no se puede verificar: Docker no está instalado en la máquina de desarrollo.
-- ADR-010 debe resolverse antes de F1.1: decide si se queda en SQLite o se migra a Postgres antes de construir el CRUD.
+- ADR-010 debe resolverse antes de F1.1: decide si se queda en SQLite o se migra a Postgres antes del primer CRUD.
 - ADR-005 y ADR-008 bloquean la Fase 5, no la Fase 0.
 
 ## Verificación
@@ -75,7 +92,7 @@ Para validar el propio verificador:
 python scripts/verificar_proyecto.py --autoprueba
 ```
 
-Para la aplicación:
+Backend:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
@@ -83,14 +100,13 @@ Para la aplicación:
 .\.venv\Scripts\python.exe -m mypy
 ```
 
-Para la base de datos:
+Frontend:
 
 ```powershell
-$env:PRISMAPME_DATABASE_URL='sqlite:///./prismapme.sqlite3'
-.\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m alembic check
+cd frontend
+npm run build
 ```
 
 ## Última actualización
 
-`2026-12-09 15:07` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-09 15:18` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
