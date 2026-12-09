@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     environment: Environment = Environment.LOCAL
     api_prefix: str = "/api"
+    database_url: str = "sqlite:///./prismapme.sqlite3"
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.TEXT
     debug: bool = False

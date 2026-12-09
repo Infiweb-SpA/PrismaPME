@@ -126,7 +126,12 @@ Copy-Item .env.example .env
 | `.\.venv\Scripts\python.exe -m pytest` | Pruebas |
 | `.\.venv\Scripts\python.exe -m ruff check .` | Estilo |
 | `.\.venv\Scripts\python.exe -m mypy` | Tipos |
+| `.\.venv\Scripts\python.exe -m alembic upgrade head` | Aplicar migraciones |
+| `.\.venv\Scripts\python.exe -m alembic check` | Detectar modelos sin migración |
+| `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "tema"` | Nueva migración |
 | `python scripts/verificar_proyecto.py` | Consistencia documental |
 | `python scripts/nuevo_avance.py --help` | Registrar un avance |
 
-Nunca commitear `.venv`, `.env` ni archivos `.sqlite`.
+Alembic lee la URL de `PRISMAPME_DATABASE_URL`; nunca se escribe en `alembic.ini`.
+
+Nunca commitear `.venv`, `.env` ni archivos `.sqlite`. Tampoco `.sqlite3-wal` ni `.sqlite3-shm`.

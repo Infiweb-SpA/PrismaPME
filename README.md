@@ -54,4 +54,5 @@ Copy-Item .env.example .env
 - `GET /health` y `GET /version` responden sin autenticación.
 - Pruebas: `.\.venv\Scripts\python.exe -m pytest`
 - Lint y tipos: `.\.venv\Scripts\python.exe -m ruff check .` y `.\.venv\Scripts\python.exe -m mypy`
+- Base de datos: `.\.venv\Scripts\python.exe -m alembic upgrade head`
 - La documentación interactiva (`/docs`) solo se expone con `PRISMAPME_DEBUG=true`.
