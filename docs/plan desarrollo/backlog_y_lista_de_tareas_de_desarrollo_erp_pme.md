@@ -1,6 +1,8 @@
 # Plan de Desarrollo y Lista de Tareas — ERP Gestión PME Escolar
 
-Este documento define el stack, la arquitectura, las entidades base y las tareas ordenadas por fases para construir el sistema desde cero con soporte **On-Premise** y **Nube**.
+Este documento define el stack, la arquitectura, las entidades base y el alcance funcional ordenado por fases. El **cómo y en qué orden** se construye está en `plan_de_ejecucion_y_hitos.md` (slices, Definition of Done, dependencias y ADRs).
+
+**Regla de trabajo:** este backlog define *qué*; el plan de ejecución define *cómo*. Nada se programa sin un slice con criterio de aceptación en el plan de ejecución.
 
 ## Stack y Arquitectura Definidos
 - **Backend:** **FastAPI** siguiendo **Clean Architecture** (`domain/`, `application/`, `infrastructure/`, `interfaces/api/`).
@@ -9,51 +11,83 @@ Este documento define el stack, la arquitectura, las entidades base y las tareas
 - **Modos de Despliegue:** Configuración unificada por entorno para correr como **servicio local on-premise** en un equipo del establecimiento o **desplegado en nube** (VPS / contenedor).
 
 ## Modelo de Datos Core (Entidades Principales)
-1. **Núcleo, Seguridad y Despliegue:** `establecimientos`, `usuarios`, `roles`, `permisos`, `usuario_rol_establecimiento`, `tokens_acceso_publico`, `audit_logs`, `respaldos_sistema`.
+1. **Núcleo, Seguridad y Despliegue:** `establecimientos`, `anio_escolar`, `usuarios`, `roles`, `permisos`, `usuario_rol_establecimiento`, `tokens_acceso_publico`, `audit_logs`, `respaldos_sistema`.
 2. **Marco PME y Planes Locales:** `dimensiones`, `subdimensiones`, `estandares_indicativos` (34 estándares), `pme_anual`, `pme_estandares_seleccionados`, `pme_acciones`, `manual_buenas_practicas`, `planes_locales`, `reuniones_gestion`, `reunion_asistentes_firmas`, `reunion_acuerdos`.
 3. **Académico, DIA y Appoderado:** `cursos`, `estudiantes`, `apoderados`, `estudiante_apoderado`, `hitos_dia` (`INICIAL`, `INTERMEDIO`, `FINAL`), `ingestas_appoderado`, `registros_academicos`, `resultados_dia`.
 4. **Talleres, Salidas y Validación UTP:** `talleres_salidas`, `instrumentos_evaluacion` (`CHECKLIST` | `RUBRICA`, estado UTP), `evaluaciones_habilidades`, `asistencia_talleres_salidas`.
 5. **Alertas, Psicosocial, Convivencia y Entrevistas:** `reglas_alerta`, `alertas_generadas`, `derivaciones_psicosociales`, `convivencia_registros` (`FORMATIVA_REPARADORA` | `DISCIPLINARIA`), `entrevistas_apoderados`.
 6. **Evidencias:** `evidencias_documentales`.
 
+> `anio_escolar` es transversal: toda entidad transaccional referencia el establecimiento y el año escolar activo. Ver ADR-002.
+
 ## Lista de Tareas de Desarrollo por Fases
 
-### FASE 1: Base Clean Architecture, SQLite/Nube, Roles y Accesos Públicos
-- [ ] **T1.1:** Estructurar proyecto backend en **FastAPI** con capas `domain/`, `application/`, `infrastructure/` e `interfaces/api/`, configurando **SQLite** (`PRAGMA journal_mode=WAL`, `PRAGMA foreign_keys=ON`), migraciones y `audit_logs`.
-- [ ] **T1.2:** Configurar perfiles de despliegue por entorno (`.env` / variables) para **modo On-Premise** (servicio local + respaldo automático de `.sqlite` y archivos) y **modo Nube** (host/puerto/HTTPS/respaldos remotos).
-- [ ] **T1.3:** Implementar autenticación, arquitectura multi-establecimiento y motor **RBAC** (Admin/Sostenedor, Director, UTP, Docente/Profesor Jefe, Psicosocial/Convivencia).
-- [ ] **T1.4:** Construir **Servicio de Accesos Públicos (Sin Rol)** con tokens temporales firmados y QR:
-  - Asistencia de alumnos en salidas pedagógicas/talleres.
-  - Firma de asistencia en reuniones de planes locales.
-  - Firma digital de apoderados en entrevistas (en pantalla o mediante enlace).
+### FASE 0: Fundaciones Técnicas
+- [ ] **F0.1:** Cerrar las decisiones arquitectónicas (ADR-001 a ADR-010): multi-tenancy, año escolar, identificadores, sesión, firma, presupuesto, archivos, datos sensibles, base de datos y concurrencia.
+- [ ] **F0.2:** Levantar esqueleto backend **FastAPI**: app factory, configuración por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version`.
+- [ ] **F0.3:** Implementar capa de datos: **SQLAlchemy 2.0**, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base.
+- [ ] **F0.4:** Levantar esqueleto frontend **React + TypeScript**: router, layout, cliente API, TanStack Query y pantalla de login con datos mock.
+- [ ] **F0.5:** Configurar calidad y CI: Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build`.
+- [ ] **F0.6:** Dejar el entorno ejecutable con `docker compose up` (API + web + seed mínimo), `.env.example` y comando único de arranque.
+- [ ] **F0.7:** Implementar respaldos: script de backup/restore y prueba de restauración documentada.
+
+### FASE 1: Identidad, Alcance y Accesos Públicos
+- [ ] **F1.1:** Gestionar **establecimientos** y **año escolar** (estado `PLANIFICACION` / `ACTIVO` / `CERRADO`, uno activo por establecimiento, cierre en solo lectura).
+- [ ] **F1.2:** Implementar autenticación: contraseña con Argon2id, access corto, refresh rotativo revocable en base, bloqueo por intentos fallidos y logout.
+- [ ] **F1.3:** Implementar motor **RBAC** con arquitectura multi-establecimiento: roles, permisos y asignación `usuario_rol_establecimiento`, con denegación por defecto y alcance forzado en la capa de repositorio.
+- [ ] **F1.4:** Implementar `audit_logs` append-only (sin edición ni borrado) con consulta por entidad, usuario y fecha.
+- [ ] **F1.5:** Construir interfaz de administración mínima: login, gestión de usuarios y roles, selector de establecimiento y año activo.
+- [ ] **F1.6:** Construir **Servicio de Accesos Públicos (Sin Rol)** con tokens temporales firmados, QR, expiración, un solo uso, revocación y límite de intentos:
+  - **F1.6.1** Asistencia de alumnos en salidas pedagógicas/talleres.
+  - **F1.6.2** Firma de asistencia en reuniones de planes locales.
+  - **F1.6.3** Firma digital de apoderados en entrevistas (en pantalla o mediante enlace).
+- [ ] **F1.7:** Implementar **evidencia de firma** reutilizable: hash SHA-256, timestamp UTC, IP, dispositivo, método y token utilizado.
+- [ ] **F1.8:** Construir suite de pruebas de seguridad: matriz RBAC parametrizada, token expirado/reutilizado/revocado y e2e de los 3 flujos públicos.
 
 ### FASE 2: Catálogo de Estándares, Selección PME y Planes Locales
-- [ ] **T2.1:** Cargar catálogo de los **34 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) y el catálogo base del **Manual de Buenas Prácticas Docentes**.
+- [ ] **T2.0:** Implementar CRUD de **cursos, estudiantes y apoderados** con validación de RUN (módulo 11) y vínculo `estudiante_apoderado`.
+- [ ] **T2.1:** Cargar catálogo de los **34 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) y el catálogo base del **Manual de Buenas Prácticas Docentes**, con trazabilidad a la fuente oficial.
 - [ ] **T2.2:** Desarrollar **Selección Anual PME** para que el establecimiento elija qué estándares e indicadores priorizará y evaluará en el año.
-- [ ] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y evidencias requeridas).
-- [ ] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR.
+- [ ] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y requisito de evidencia).
+- [ ] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7).
 
 ### FASE 3: Talleres, Salidas Pedagógicas, Checklists/Rúbricas y Validación UTP
 - [ ] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME.
-- [ ] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables.
-- [ ] **T3.3:** Implementar **Flujo de Validación UTP** (`BORRADOR` → `EN_REVISION` → `OBSERVADO` / `VALIDADO`).
+- [ ] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables, con versionado del instrumento.
+- [ ] **T3.3:** Implementar **Flujo de Validación UTP** (`BORRADOR` → `EN_REVISION` → `OBSERVADO` / `VALIDADO`) con trazabilidad de quién valida.
 - [ ] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`.
 
 ### FASE 4: Ingesta Appoderado (CSV/XLSX), 3 Hitos DIA y Gráficas Comparativas
 - [ ] **T4.1:** Construir **Importador CSV/XLSX de *Appoderado*** con mapeo flexible de columnas, plantillas reutilizables y previsualización/validación previa a guardar.
 - [ ] **T4.2:** Implementar gestión de los **3 Hitos Anuales DIA** (*Inicial*, *Intermedio*, *Final*) por estudiante y por curso.
-- [ ] **T4.3:** Desarrollar en **React** el **Motor de Gráficas Comparativas** con soporte para:
+- [ ] **T4.3:** Implementar las **agregaciones comparativas** (la lógica de negocio, sin interfaz):
   - **Estudiante vs. Sí Mismo** (evolución longitudinal entre hitos/períodos).
   - **Curso vs. Curso** (ej. 8°A vs. 8°B).
   - **Nivel / Ciclo vs. Nivel / Ciclo** (ej. 5° Básico vs. 8° Básico).
+- [ ] **T4.4:** Desarrollar en **React** el **Motor de Gráficas Comparativas**: visualización interactiva de las tres comparativas, con filtros y exportación.
 
 ### FASE 5: Motor de Alertas, Derivación Psicosocial, Convivencia Formativa y Entrevistas
+- [ ] **T5.0:** Implementar **configuración de reglas de alerta** (umbral, tipo, destinatario y activación por año).
 - [ ] **T5.1:** Implementar **Motor de Reglas y Alertas Automáticas** sobre cargas de *Appoderado*, hitos DIA, habilidades y convivencia, vinculando sugerencias del *Manual de Buenas Prácticas Docentes*.
-- [ ] **T5.2:** Implementar **Derivación y Seguimiento Psicosocial** con resguardo de información confidencial.
+- [ ] **T5.2:** Implementar **Derivación y Seguimiento Psicosocial** con acceso restringido por campo y auditoría de lectura.
 - [ ] **T5.3:** Implementar **Convivencia Formativa y Medidas Reparadoras** (ej. actividades formativas/charlas supervisadas hacia cursos menores) y su seguimiento.
-- [ ] **T5.4:** Implementar **Libro Digital de Entrevistas con Apoderados** con compromisos, fechas de seguimiento y firma digital presencial o por enlace.
+- [ ] **T5.4:** Implementar **Libro Digital de Entrevistas con Apoderados** con compromisos, fechas de seguimiento y firma digital presencial o por enlace (reutiliza F1.6.3 y F1.7).
 
 ### FASE 6: Repositorio de Evidencias, Dashboards y Expediente de Cumplimiento
-- [ ] **T6.1:** Construir **Repositorio Central de Evidencias** (actas firmadas, firmas QR, instrumentos validados, respaldos y hash de integridad).
+- [ ] **T6.1:** Construir **Repositorio Central de Evidencias** (actas firmadas, firmas QR, instrumentos validados, respaldos y hash de integridad) con almacenamiento abstraído (local/S3).
 - [ ] **T6.2:** Desarrollar **Dashboards por Rol** en React con indicadores PME, estado de alertas y comparativas clave.
-- [ ] **T6.3:** Construir **Generador de Expediente de Cumplimiento PME (PDF + ZIP)** para revisión directiva, rendición y fiscalización.
+- [ ] **T6.3:** Construir **Generador de Expediente de Cumplimiento PME**:
+  - **T6.3a** Generación del expediente en PDF.
+  - **T6.3b** Empaquetado ZIP con manifiesto.
+  - **T6.3c** Verificación de integridad del expediente.
+
+## Workstreams Transversales (permanentes)
+
+No pertenecen a una fase y no se cierran. El detalle está en el plan de ejecución, §5.
+
+- **Seguridad:** denegado por defecto, revisión de permisos en cada PR, dependencias sin vulnerabilidades críticas.
+- **Testing:** todo slice con test de camino feliz y de error; un test de regresión por bug corregido.
+- **Datos:** toda entidad transaccional con `establecimiento_id` y `anio_escolar_id`; migraciones reversibles.
+- **DevOps:** pipeline verde obligatorio; respaldo diario; restore probado mensualmente.
+- **UX:** toda pantalla con estados de carga, vacío, error y sin permiso.
+- **Datos personales:** acceso por campo en información sensible, auditoría de lectura y retención definida.

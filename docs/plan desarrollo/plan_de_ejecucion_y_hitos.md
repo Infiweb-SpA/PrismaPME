@@ -1,0 +1,299 @@
+# Plan de Ejecución y Hitos — PrismaPME
+
+> **Estado del documento:** vigente · **Versión:** 1.0 · **Última actualización:** 2026-12-09
+>
+> **Documentos relacionados**
+> - `arquitectura_y_flujos_del_erp_escolar_pme.md` → qué es el sistema (visión, roles, flujos).
+> - `backlog_y_lista_de_tareas_de_desarrollo_erp_pme.md` → alcance funcional e inventario de tareas.
+> - `../diagramas/esquema.excalidraw` → mapa de capas 0-4 del dominio.
+> - `../../docs/articles-207508_estandar.pdf` → fuente oficial del catálogo de estándares.
+
+---
+
+## 0. Cómo usar este documento
+
+Este documento responde **cómo y en qué orden se construye**. El backlog responde **qué se construye**.
+
+**Regla de oro:** nada se programa si no está desglosado aquí como slice con criterio de aceptación. Si aparece un requisito nuevo, primero se agrega al backlog, después se recorta aquí y recién entonces se implementa.
+
+**Regla de cambio:** si un slice necesita más de 2 días, se parte. Si una fase se desvía más de 30% de su estimación, se detiene el avance y se replanifica antes de seguir.
+
+**Regla de alcance:** las fases 2-6 se detallan al mismo nivel solo cuando la fase anterior está cerrada. Detallarlas antes genera trabajo que se descarta.
+
+### Estado de las fases
+
+| Fase | Nombre | Estado | Estimación |
+|---|---|---|---|
+| 0 | Fundaciones técnicas | Detallada | 7-9 días |
+| 1 | Identidad y alcance | Detallada | 13-15 días |
+| 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
+| 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
+| 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
+| 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
+| 6 | Evidencias, dashboards y expediente | Esbozada | 10-12 días |
+
+Las estimaciones asumen **un desarrollador full-time** y no incluyen validación funcional con el establecimiento.
+
+---
+
+## 1. Convenciones de trabajo
+
+### 1.1 Unidad de entrega: slice vertical
+
+Cada slice atraviesa todas las capas y termina en algo demostrable:
+
+```
+migración → modelo de dominio → caso de uso → endpoint → pantalla → tests → demo
+```
+
+Prohibido entregar "el backend de tres slices" y "el frontend después". Un slice está cerrado o no está cerrado.
+
+### 1.2 Definition of Ready (antes de empezar)
+
+- [ ] Criterio de aceptación escrito y verificable.
+- [ ] Entidades y permisos identificados.
+- [ ] Decisión arquitectónica que lo afecta ya está en un ADR.
+- [ ] Dependencias de slices anteriores cerradas.
+
+### 1.3 Definition of Done (aplica a todo slice)
+
+- [ ] Código mergeado a `main`.
+- [ ] Migración Alembic reversible (`upgrade` + `downgrade` probados).
+- [ ] Test de caso feliz y de caso error/borde.
+- [ ] Sin hallazgos de Ruff ni mypy.
+- [ ] Endpoint visible y correcto en OpenAPI.
+- [ ] Pantalla con estados: cargando, vacío, error y sin permiso.
+- [ ] Permisos RBAC verificados para al menos dos roles distintos.
+- [ ] Demo de 2 minutos ejecutada por quien desarrolló.
+- [ ] Documentación tocada actualizada (backlog, ADR o este plan).
+
+### 1.4 Ramas y commits
+
+- Rama: `fase0/F0-3-capa-de-datos` · `fase1/F1-2-sesion-jwt`.
+- Commit: `feat(auth): refresh token rotativo con revocación`.
+- Un PR por slice. Un slice no se reabre para "agregarle algo"; se crea otro slice.
+
+### 1.5 Cierre de fase
+
+Una fase se cierra cuando todos sus slices están en Done, la demo de la fase está aprobada y la tabla de control de avance (§9) está actualizada.
+
+---
+
+## 2. Fase 0 — Fundaciones técnicas
+
+**Objetivo:** que exista un sistema ejecutable, testeado y desplegable, aunque todavía no haga nada útil de negocio.
+
+**Sin esta fase, cada fase siguiente paga deuda de infraestructura.**
+
+| ID | Tarea | Entregable | DoD específico | Días |
+|---|---|---|---|---|
+| F0.1 | Cerrar decisiones arquitectónicas | ADR-001 a ADR-010 aprobados (§7) | Cada ADR con decisión, alternativas y consecuencias | 2 |
+| F0.2 | Esqueleto backend | FastAPI con app factory, settings por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version` | Arranca en local y en contenedor; error 500 no filtra trazas al cliente | 1 |
+| F0.3 | Capa de datos | SQLAlchemy 2.0, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base | Migración reversible; test de integración contra SQLite temporal | 1.5 |
+| F0.4 | Esqueleto frontend | Vite + React + TypeScript, router, layout, cliente API, TanStack Query, pantalla de login con datos mock | Build de producción sin warnings; llamada a `/health` visible en pantalla | 1.5 |
+| F0.5 | Calidad y CI | Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build` | Pipeline verde; falla si baja la cobertura mínima acordada | 1 |
+| F0.6 | Entorno ejecutable | `docker compose up` levanta API + web + seed mínimo, más `.env.example` y comando único de arranque | Un desarrollador nuevo levanta el proyecto siguiendo el README sin ayuda | 1 |
+| F0.7 | Respaldos | Script de backup y restore + prueba de restauración documentada | Se restaura un respaldo en una carpeta limpia y el sistema arranca con los datos | 0.5 |
+
+**Salida verificable:** `docker compose up` deja API y web funcionando, CI verde con al menos un test por capa, y un restore ejecutado de verdad.
+
+**Riesgo principal:** subestimar F0.3 (pragmas + Unit of Work). Es donde se define si multi-tenancy por fila es seguro.
+
+---
+
+## 3. Fase 1 — Identidad y alcance
+
+**Objetivo:** saber quién es cada usuario, en qué establecimiento y año opera, qué puede hacer, qué queda registrado, y permitir que personas sin cuenta firmen y asistan mediante enlace temporal.
+
+**Desbloquea:** T2.4 (firma de asistencia en reuniones) y T5.4 (firma de entrevistas), que reutilizan F1.6 y F1.7 en vez de reconstruirlas.
+
+### 3.1 Slices
+
+| ID | Historia de usuario | Criterio de aceptación | Días |
+|---|---|---|---|
+| F1.1 | Como administrador quiero crear un establecimiento y un año escolar y declararlo activo, para operar el ciclo anual | Solo un año activo por establecimiento; cerrar un año lo deja en solo lectura y conserva historial; crear uno nuevo no copia datos | 2 |
+| F1.2 | Como usuario quiero iniciar y cerrar sesión de forma segura | Contraseña con Argon2id; access de 15 min; refresh de 7 días rotativo y revocable en base; bloqueo tras N intentos fallidos; logout invalida el refresh | 2 |
+| F1.3 | Como administrador quiero asignar roles a usuarios dentro de un establecimiento | Denegado por defecto; ninguna consulta devuelve registros de otro establecimiento; probado con al menos 5 roles | 3 |
+| F1.4 | Como directivo quiero saber quién hizo qué y cuándo | Registro append-only (sin update ni delete); filtros por entidad, usuario y fecha; incluye usuario, establecimiento, año, acción, entidad afectada e IP | 1.5 |
+| F1.5 | Como administrador quiero gestionar usuarios y roles desde la interfaz | Login, listado de usuarios, asignación de rol, selector de establecimiento y año activo | 0.5 |
+| F1.6.1 | Como docente quiero generar un QR para que los alumnos registren asistencia a una salida | Token de vida corta, un solo uso, revocable, con límite de intentos; el docente cierra la sesión y el listado queda consolidado | 2 |
+| F1.6.2 | Como responsable de plan local quiero que los asistentes firmen su asistencia a la reunión | RUN validado con módulo 11; firma asociada al acta; se impide firmar dos veces con el mismo RUN | 1.5 |
+| F1.6.3 | Como profesor jefe quiero que el apoderado firme la entrevista | Firma en pantalla o por enlace temporal; el enlace expira y no se reutiliza; la firma queda evidenciada | 1.5 |
+| F1.7 | Como sistema quiero que toda firma deje evidencia verificable | Registro con hash SHA-256, timestamp UTC, IP, dispositivo, método y token usado; reutilizable por F1.6.x y Fase 5 | 1 |
+| F1.8 | Como responsable de calidad quiero que la seguridad esté probada | Matriz RBAC parametrizada; tests de token expirado, reutilizado y revocado; e2e de los 3 flujos públicos | incluido |
+
+### 3.2 Orden de ejecución
+
+```
+F1.1 → F1.2 → F1.3 → F1.4 → F1.5
+                        └→ F1.7 → F1.6.1 → F1.6.2 → F1.6.3 → F1.8
+```
+
+F1.7 va antes que las tres variantes de acceso público porque las tres dependen del mismo registro de evidencia.
+
+### 3.3 Salida verificable
+
+Demo de punta a punta: el administrador crea establecimiento y año, invita a un docente, el docente inicia sesión, genera un QR de salida, tres alumnos firman, el docente cierra la sesión, y todo queda visible en el log de auditoría con evidencia de firma.
+
+---
+
+## 4. Fases 2 a 6 — Esbozo con dependencias
+
+El detalle al nivel de la Fase 1 se escribe al iniciar cada fase. Aquí queda el recorte y el orden.
+
+### Fase 2 — Catálogo PME y planes locales (10-12 días)
+
+| ID | Entrega |
+|---|---|
+| T2.0 | CRUD de cursos, estudiantes y apoderados con validación de RUN y vínculo estudiante-apoderado |
+| T2.1 | Catálogo de los 34 estándares (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional |
+| T2.2 | Selección anual de estándares e indicadores priorizados |
+| T2.3 | CRUD de acciones PME con metas, responsables, plazos, presupuesto y **requisito** de evidencia (sin adjuntos todavía) |
+| T2.4 | Planes locales, reuniones, acuerdos y firma de asistencia reutilizando F1.6.2 |
+
+**Depende de:** Fase 0, Fase 1 (F1.1 año escolar, F1.6.2 firma, F1.7 evidencia).
+**Desbloquea:** Fase 3 (talleres vinculados a acciones), Fase 6 (expediente).
+
+### Fase 3 — Talleres, instrumentos y validación UTP (12-14 días)
+
+| ID | Entrega |
+|---|---|
+| T3.1 | Gestión de talleres y salidas pedagógicas vinculados a acciones PME |
+| T3.2 | Constructor de checklists cuantificables y rúbricas, con versionado del instrumento |
+| T3.3 | Flujo de validación UTP: `BORRADOR → EN_REVISION → OBSERVADO / VALIDADO` con trazabilidad de quién validó |
+| T3.4 | Registro de asistencia con check-in QR y evaluación por habilidades con cálculo de `% de logro` |
+
+**Depende de:** Fase 2 (T2.0 nómina, T2.3 acciones).
+**Desbloquea:** Fase 5 (alertas por habilidad), Fase 6 (instrumentos validados como evidencia).
+
+### Fase 4 — Ingesta Appoderado, DIA y comparativas (14-16 días)
+
+| ID | Entrega |
+|---|---|
+| T4.1 | Importador CSV/XLSX con mapeo flexible de columnas, plantillas reutilizables y previsualización antes de guardar |
+| T4.2 | Gestión de los 3 hitos DIA (inicial, intermedio, final) por estudiante y por curso |
+| T4.3 | Agregaciones comparativas: estudiante vs. sí mismo, curso vs. curso, nivel vs. nivel |
+| T4.4 | Visualización interactiva en React de las tres comparativas, con filtros y exportación |
+
+T4.3 y T4.4 se separan porque la agregación es negocio testeable y la visualización es una superficie de producto distinta.
+
+**Depende de:** Fase 2 (nómina y cursos).
+**Desbloquea:** Fase 5 (alertas sobre datos ingeridos).
+
+### Fase 5 — Alertas, psicosocial, convivencia y entrevistas (12-14 días)
+
+| ID | Entrega |
+|---|---|
+| T5.0 | Configuración de reglas de alerta (umbral, tipo, destinatario, activación por año) |
+| T5.1 | Motor de reglas y alertas automáticas sobre Appoderado, DIA, habilidades y convivencia, con sugerencia del manual de buenas prácticas |
+| T5.2 | Derivación y seguimiento psicosocial con acceso restringido por campo y auditoría de lectura |
+| T5.3 | Convivencia formativa y medidas reparadoras con seguimiento |
+| T5.4 | Libro digital de entrevistas con compromisos, fechas de seguimiento y firma (reutiliza F1.6.3 y F1.7) |
+
+**Depende de:** Fase 4 (datos), Fase 1 (firma), ADR-008 (datos sensibles).
+
+### Fase 6 — Evidencias, dashboards y expediente (10-12 días)
+
+| ID | Entrega |
+|---|---|
+| T6.1 | Repositorio central de evidencias con almacenamiento abstraído y hash de integridad |
+| T6.2 | Dashboards por rol con indicadores PME, estado de alertas y comparativas clave |
+| T6.3a | Generación de expediente en PDF |
+| T6.3b | Empaquetado ZIP con manifiesto y hash |
+| T6.3c | Verificación de integridad del expediente |
+
+**Depende de:** todas las anteriores.
+
+---
+
+## 5. Workstreams transversales
+
+Tareas continuas, no pertenecen a una fase y no se cierran nunca.
+
+| Workstream | Compromiso permanente |
+|---|---|
+| **Seguridad** | Denegado por defecto; revisión de permisos en cada PR; dependencias sin vulnerabilidades críticas; secretos fuera del repositorio |
+| **Testing** | Todo slice con test de camino feliz y de error; e2e de los flujos públicos; un test de regresión por bug corregido |
+| **Datos** | Toda entidad transaccional con `establecimiento_id` y `anio_escolar_id`; soft delete donde corresponda; migraciones siempre reversibles |
+| **DevOps** | Pipeline verde obligatorio; respaldo diario; restore probado mensualmente |
+| **UX** | Toda pantalla con estados de carga, vacío, error y sin permiso; accesibilidad básica de formularios y foco |
+| **Datos personales** | Acceso por campo en información sensible; auditoría de lectura; retención definida; consentimiento de apoderados documentado |
+
+---
+
+## 6. Riesgos
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Fuga de alcance multi-tenancy (un colegio ve datos de otro) | Crítico | Scoping forzado en la capa de repositorio, no en cada endpoint; test de aislamiento en F1.3 |
+| SQLite con un solo escritor y ráfagas de firma QR | Alto | ADR-010: medir escritores concurrentes; SQLAlchemy agnóstico de dialecto para migrar a Postgres |
+| Datos clínicos de menores mal protegidos | Crítico | ADR-008; acceso por campo, auditoría de lectura, cifrado en reposo |
+| Formato de archivo Appoderado cambia entre colegios | Alto | Mapeo flexible + plantillas + previsualización antes de guardar (T4.1) |
+| Catálogo de 34 estándares mal cargado | Alto | Validación funcional contra el PDF oficial y trazabilidad de cada registro a su fuente |
+| Interpretación de "firma" como documento legal | Medio | ADR-005: definir el techo como evidencia interna; no prometer firma electrónica avanzada |
+| Comparativas que crecen sin control | Medio | T4.3 limitada a las tres comparativas del flujo 4; cualquier otra entra al backlog |
+
+---
+
+## 7. Registro de decisiones (ADR)
+
+| ID | Tema | Decisión | Estado |
+|---|---|---|---|
+| ADR-001 | Multi-tenancy | Alcance por fila con `establecimiento_id` en tablas transaccionales | Propuesta |
+| ADR-002 | Año escolar | Entidad propia con estado planificación/activo/cerrado; todo dato transaccional la referencia | Propuesta |
+| ADR-003 | Identificadores | UUIDv7 en texto | Propuesta |
+| ADR-004 | Sesión | JWT de acceso corto + refresh persistido y revocable | Propuesta |
+| ADR-005 | Firma | Evidencia interna (hash + metadatos), no firma electrónica avanzada | Propuesta |
+| ADR-006 | Presupuesto | Monto en CLP entero | Propuesta |
+| ADR-007 | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Propuesta |
+| ADR-008 | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
+| ADR-009 | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Propuesta |
+| ADR-010 | Concurrencia | Definir escritores concurrentes esperados antes de Fase 1 | Propuesta |
+
+### Detalle de las decisiones de mayor impacto
+
+**ADR-001 · Multi-tenancy por fila**
+Todas las tablas transaccionales llevan `establecimiento_id`. El alcance se aplica en la capa de repositorio y en el Unit of Work, nunca por endpoint.
+*Alternativa descartada:* una base por establecimiento. Impide que el Sostenedor consolide información de varios colegios, que es justamente su rol.
+*Consecuencia:* una instalación on-premise simplemente tiene una sola fila de establecimiento. El respaldo sigue siendo un único archivo SQLite.
+
+**ADR-002 · Año escolar**
+Entidad `anio_escolar` con estados `PLANIFICACION`, `ACTIVO`, `CERRADO`, única activa por establecimiento. Cerrar un año lo deja en solo lectura. Crear uno nuevo no copia datos: copia estructura y catálogos.
+*Motivo:* todo el dominio es anual (selección PME, tres hitos DIA, plan de acciones). Sin año escolar, el cambio de ciclo rompe consultas históricas y comparativas.
+
+**ADR-005 · Alcance de la firma**
+La firma se registra como evidencia interna: hash SHA-256 del documento, timestamp UTC, IP, dispositivo, método (pantalla o enlace) y token utilizado.
+*Consecuencia:* sirve para auditoría y fiscalización interna, no como firma electrónica avanzada. Si el establecimiento necesita validez legal externa, es un requisito nuevo que entra al backlog.
+
+**ADR-010 · Concurrencia con SQLite**
+SQLite en modo WAL admite lecturas concurrentes pero un solo escritor. El caso límite es una salida pedagógica donde un curso completo firma a la vez. Antes de Fase 1 se define la expectativa real: cantidad de usuarios simultáneos, tamaño de curso y ventana de firma.
+
+---
+
+## 8. Matriz de trazabilidad
+
+| Flujo funcional | Módulo backend | Entidades principales | Slices | Verificación |
+|---|---|---|---|---|
+| Gobernanza, roles y accesos públicos | `identity` | establecimientos, usuarios, roles, permisos, tokens, audit_logs | F0.*, F1.* | Matriz RBAC + e2e de los 3 flujos |
+| Planificación estratégica y selección PME | `pme` | dimensiones, subdimensiones, estándares, pme_anual, acciones, planes_locales | Fase 2 | Catálogo validado + selección anual |
+| Operación pedagógica, DIA y convivencia | `academic`, `workshop` | cursos, estudiantes, hitos_dia, instrumentos, evaluaciones | Fases 2-3 | Cálculo de `% de logro` |
+| Motor de inteligencia, cruce y alertas | `analytics`, `alerts` | registros_academicos, resultados_dia, reglas_alerta, alertas | Fases 4-5 | Comparativas + disparo de regla |
+| Trazabilidad, evidencias y rendición | `evidence` | evidencias_documentales, expedientes | Fases 1 y 6 | Hash verificable |
+
+---
+
+## 9. Control de avance
+
+Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD completo.
+
+| Fase | Slices | Hechos | Estado | Inicio | Cierre |
+|---|---|---|---|---|---|
+| 0 | 7 | 0 | No iniciada | | |
+| 1 | 10 | 0 | No iniciada | | |
+| 2 | 5 | 0 | No iniciada | | |
+| 3 | 4 | 0 | No iniciada | | |
+| 4 | 4 | 0 | No iniciada | | |
+| 5 | 5 | 0 | No iniciada | | |
+| 6 | 5 | 0 | No iniciada | | |
+
+**Próximo paso inmediato:** ejecutar F0.1 (cerrar ADR-001 a ADR-010) porque bloquea todas las decisiones de esquema.
