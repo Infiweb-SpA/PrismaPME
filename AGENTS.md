@@ -132,8 +132,11 @@ Copy-Item .env.example .env
 | `python scripts/verificar_proyecto.py` | Consistencia documental |
 | `python scripts/nuevo_avance.py --help` | Registrar un avance |
 
-Frontend (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run typecheck`.
+Frontend (desde `frontend/`): `npm install`, `npm run dev`, `npm run build`, `npm run typecheck`, `npm run test`.
 Vite reenvía `/health`, `/version` y `/api` a `http://127.0.0.1:8000`; la API debe estar corriendo.
+
+Antes de commitear: `python -m pre_commit run --all-files` (una vez: `python -m pre_commit install`).
+El CI en `.github/workflows/ci.yml` corre lo mismo: backend, frontend y documentación.
 
 Alembic lee la URL de `PRISMAPME_DATABASE_URL`; nunca se escribe en `alembic.ini`.
 

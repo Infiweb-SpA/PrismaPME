@@ -69,3 +69,13 @@ Abre http://127.0.0.1:5173. El servidor de Vite reenvía `/health`, `/version` y
 
 - Build de producción: `npm run build`
 - Verificación de tipos: `npm run typecheck`
+- Pruebas: `npm run test`
+
+### Antes de commitear
+
+```powershell
+.\.venv\Scripts\python.exe -m pre_commit install   # una sola vez
+.\.venv\Scripts\python.exe -m pre_commit run --all-files
+```
+
+El pipeline de CI repite lo mismo en GitHub Actions (`.github/workflows/ci.yml`).

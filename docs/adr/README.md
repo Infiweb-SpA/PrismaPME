@@ -15,7 +15,7 @@ Una decisión por archivo, para que un agente lea solo la que necesita. Nunca se
 | [ADR-007](ADR-007-almacenamiento-de-archivos.md) | Almacenamiento abstraído local/S3 | Aceptada |
 | [ADR-008](ADR-008-datos-sensibles.md) | Datos sensibles de menores | Propuesta |
 | [ADR-009](ADR-009-portabilidad-de-base-de-datos.md) | SQLAlchemy agnóstico de dialecto | Aceptada |
-| [ADR-010](ADR-010-concurrencia.md) | Escritores concurrentes esperados | Propuesta |
+| [ADR-010](ADR-010-concurrencia.md) | Escritores concurrentes y motor SQLite | Aceptada |
 
 ## Estados
 

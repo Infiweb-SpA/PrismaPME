@@ -24,7 +24,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
-| 0 | Fundaciones técnicas | En curso (F0.5) | 7-9 días |
+| 0 | Fundaciones técnicas | En curso (F0.6) | 7-9 días |
 | 1 | Identidad y alcance | Detallada | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
@@ -97,7 +97,7 @@ Una fase se cierra cuando todos sus slices están en Done, la demo de la fase es
 
 **Salida verificable:** `docker compose up` deja API y web funcionando, CI verde con al menos un test por capa, y un restore ejecutado de verdad.
 
-**Hecho hasta ahora:** F0.1 (ADRs), F0.2 (esqueleto backend), F0.3 (capa de datos) y F0.4 (esqueleto frontend) cerrados el 2026-12-09. Ver `docs/estado/ESTADO_ACTUAL.md`.
+**Hecho hasta ahora:** F0.1 (ADRs), F0.2 (esqueleto backend), F0.3 (capa de datos), F0.4 (esqueleto frontend) y F0.5 (calidad y CI) cerrados el 2026-12-09. Ver `docs/estado/ESTADO_ACTUAL.md`.
 
 **Riesgo principal:** subestimar F0.3 (pragmas + Unit of Work). Es donde se define si multi-tenancy por fila es seguro.
 
@@ -252,9 +252,9 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 | [ADR-007](../adr/ADR-007-almacenamiento-de-archivos.md) | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Aceptada |
 | [ADR-008](../adr/ADR-008-datos-sensibles.md) | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
 | [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Aceptada |
-| [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | Definir escritores concurrentes esperados antes de Fase 1 | Propuesta |
+| [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | SQLite como motor definitivo; expectativa de escritura a validar con prueba de carga | Aceptada |
 
-**Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005, ADR-008 y ADR-010 requieren criterio de negocio.
+**Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005 y ADR-008 requieren criterio de negocio.
 
 ### Detalle de las decisiones de mayor impacto
 
@@ -294,7 +294,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
-| 0 | 7 | 4 | En curso: F0.1-F0.4 hechos, sigue F0.5 | 2026-12-09 | |
+| 0 | 7 | 5 | En curso: F0.1-F0.5 hechos, sigue F0.6 | 2026-12-09 | |
 | 1 | 10 | 0 | No iniciada | | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |

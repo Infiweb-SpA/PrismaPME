@@ -1,0 +1,48 @@
+# Hooks que corren antes de cada commit.
+# Instalación: .\.venv\Scripts\python.exe -m pre_commit install
+# Ejecutar sobre todo el repo: .\.venv\Scripts\python.exe -m pre_commit run --all-files
+
+default_language_version:
+  python: python3
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: check-merge-conflict
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+        exclude: \.(ps1|bat)$
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: mypy
+        language: python
+        additional_dependencies:
+          - "mypy>=1.11"
+          - "sqlalchemy>=2.0"
+          - "pydantic>=2.7"
+          - "pydantic-settings>=2.4"
+          - "fastapi>=0.115"
+        pass_filenames: false
+
+      - id: documentacion
+        name: consistencia documental
+        entry: python scripts/verificar_proyecto.py
+        language: python
+        pass_filenames: false
+        files: ^(docs/|AGENTS\.md|README\.md|scripts/|\.github/|\.pre-commit-config\.yaml)

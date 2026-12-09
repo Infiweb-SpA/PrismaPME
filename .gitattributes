@@ -1,6 +1,6 @@
 # Normaliza finales de linea para que los diffs no cambien entre sistemas.
-# El repositorio guarda todo en LF; en Windows cada uno decide su checkout.
-* text=auto
+# Todo el repositorio vive en LF, incluso en Windows; los .ps1/.bat quedan en CRLF.
+* text=auto eol=lf
 
 *.py        text eol=lf
 *.md        text eol=lf

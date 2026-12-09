@@ -1,6 +1,7 @@
-# ADR-010 — Escritores concurrentes esperados
+# ADR-010 — Escritores concurrentes y motor de base de datos
 
-- **Estado:** Propuesta — **requiere validación de negocio**
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (decisión del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** elección de motor, configuración de SQLite, diseño de F1.6, pruebas de carga
@@ -13,43 +14,48 @@ Sin un número objetivo no se puede decidir si SQLite alcanza o si hay que migra
 
 ## Decisión
 
-Fijar la expectativa antes de iniciar Fase 1 y verificarla con una prueba de carga:
+**Motor definitivo: SQLite**, en los dos modos de despliegue. No se adopta Postgres ni se planifica una migración por defecto.
 
-| Escenario | Supuesto inicial |
+La expectativa de concurrencia siguiente queda como supuesto de trabajo, a validar con una prueba de carga antes de F1.1:
+
+| Escenario | Supuesto |
 |---|---|
 | Usuarios simultáneos en operación normal | 30 |
 | Firmas simultáneas en una salida o reunión | 40 en una ventana de 10 minutos |
 | Usuarios de un mismo sostenedor en nube | 200 (pico) |
 | Escrituras por segundo sostenidas | 5 |
 
-Tratamiento de la ráfaga: encolar las firmas y confirmar al usuario de inmediato; la escritura se serializa en segundo plano. Si la prueba de carga no cumple, se migra a Postgres **antes** de Fase 1, no después.
+Mitigaciones que ya están activas en el código: `journal_mode=WAL`, `busy_timeout=5000` y `synchronous=NORMAL` (F0.3). Mitigación prevista para la ráfaga: encolar las firmas y confirmar al usuario de inmediato, serializando la escritura en segundo plano.
 
 ## Alternativas consideradas
 
 | Alternativa | Por qué se descarta |
 |---|---|
+| Postgres desde el inicio | Contradice el requisito on-premise simple y agrega un servicio que el establecimiento debe administrar. |
 | Asumir que "SQLite alcanza" sin medir | El problema aparece en producción, con el colegio en plena salida pedagógica. |
-| Migrar a Postgres por precaución | Perjudica el modo on-premise, que es requisito. |
 | Limitar la concurrencia en la interfaz | El usuario no entiende por qué no puede firmar. |
 
 ## Consecuencias
 
 ### Positivas
 
-- La decisión de motor se toma con datos, no con intuición.
-- El encolado de firmas mejora la experiencia en la ráfaga.
+- Un solo archivo de base por establecimiento: respaldo y traslado triviales.
+- Sin servicio adicional que instalar, actualizar ni monitorear en on-premise.
+- La decisión de concurrencia se valida con datos y no con intuición.
 
 ### Costos
 
-- Hay que construir la prueba de carga antes de la Fase 1 y mantenerla.
-- El encolado agrega una pieza (cola de trabajos) que antes no estaba prevista.
+- Un solo escritor: toda escritura larga bloquea a las demás hasta `busy_timeout`.
+- Hay que construir y mantener la prueba de carga.
+- El encolado de firmas agrega una pieza que antes no estaba prevista.
 
 ## Criterios de aceptación
 
 - [ ] Existe una prueba de carga reproducible con los números de la tabla.
 - [ ] El resultado está documentado y actualiza este ADR.
-- [ ] Si no cumple, se abre el ADR de migración a Postgres antes de F1.1.
+- [ ] Las firmas en ráfaga se encolan en lugar de bloquear la petición.
+- [ ] Si la prueba no cumple, se abre un ADR nuevo que evalúe el motor **antes** de F1.6; migrar no es la salida automática.
 
 ## Pregunta abierta para negocio
 
-¿Cuántos alumnos tiene el establecimiento más grande previsto y cuántos firman efectivamente en una misma actividad? El número real manda sobre el supuesto.
+¿Cuántos alumnos tiene el establecimiento más grande previsto y cuántos firman efectivamente en una misma actividad? El número real manda sobre el supuesto y ajusta la prueba de carga.
