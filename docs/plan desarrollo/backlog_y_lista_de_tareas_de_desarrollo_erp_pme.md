@@ -23,8 +23,8 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 ## Lista de Tareas de Desarrollo por Fases
 
 ### FASE 0: Fundaciones Técnicas
-- [ ] **F0.1:** Cerrar las decisiones arquitectónicas (ADR-001 a ADR-010): multi-tenancy, año escolar, identificadores, sesión, firma, presupuesto, archivos, datos sensibles, base de datos y concurrencia. → ADRs redactados en `docs/adr/`, pendientes de aprobación.
-- [ ] **F0.2:** Levantar esqueleto backend **FastAPI**: app factory, configuración por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version`.
+- [x] **F0.1:** Cerrar las decisiones arquitectónicas (ADR-001 a ADR-010): multi-tenancy, año escolar, identificadores, sesión, firma, presupuesto, archivos, datos sensibles, base de datos y concurrencia. → 7 aceptados; ADR-005, ADR-008 y ADR-010 pendientes de criterio de negocio.
+- [x] **F0.2:** Levantar esqueleto backend **FastAPI**: app factory, configuración por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version`. → `src/prismapme/`, 10 pruebas en verde.
 - [ ] **F0.3:** Implementar capa de datos: **SQLAlchemy 2.0**, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base.
 - [ ] **F0.4:** Levantar esqueleto frontend **React + TypeScript**: router, layout, cliente API, TanStack Query y pantalla de login con datos mock.
 - [ ] **F0.5:** Configurar calidad y CI: Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build`.

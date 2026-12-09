@@ -138,7 +138,8 @@ def main() -> int:
     if not 0 <= argumentos.fase <= 6:
         parser.error("--fase debe estar entre 0 y 6")
 
-    if not re.fullmatch(r"(?:[FT]\d\.\d(?:\.\d)?[abc]?|planificacion|transversal)", argumentos.slice_):
+    patron_slice = r"(?:[FT]\d\.\d(?:\.\d)?[abc]?|planificacion|transversal)"
+    if not re.fullmatch(patron_slice, argumentos.slice_):
         parser.error("--slice debe ser un ID del plan, planificacion o transversal")
 
     resumen = " ".join(argumentos.resumen.split())

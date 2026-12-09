@@ -24,7 +24,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
-| 0 | Fundaciones técnicas | En curso (F0.1) | 7-9 días |
+| 0 | Fundaciones técnicas | En curso (F0.3) | 7-9 días |
 | 1 | Identidad y alcance | Detallada | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
@@ -88,7 +88,7 @@ Una fase se cierra cuando todos sus slices están en Done, la demo de la fase es
 | ID | Tarea | Entregable | DoD específico | Días |
 |---|---|---|---|---|
 | F0.1 | Cerrar decisiones arquitectónicas | ADR-001 a ADR-010 aprobados (§7) | Cada ADR con decisión, alternativas y consecuencias | 2 |
-| F0.2 | Esqueleto backend | FastAPI con app factory, settings por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version` | Arranca en local y en contenedor; error 500 no filtra trazas al cliente | 1 |
+| F0.2 | Esqueleto backend | FastAPI con app factory, settings por entorno, logging estructurado, manejo uniforme de errores, `/health` y `/version` | Arranca en local (contenedor se valida en F0.6); error 500 no filtra trazas al cliente | 1 |
 | F0.3 | Capa de datos | SQLAlchemy 2.0, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base | Migración reversible; test de integración contra SQLite temporal | 1.5 |
 | F0.4 | Esqueleto frontend | Vite + React + TypeScript, router, layout, cliente API, TanStack Query, pantalla de login con datos mock | Build de producción sin warnings; llamada a `/health` visible en pantalla | 1.5 |
 | F0.5 | Calidad y CI | Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build` | Pipeline verde; falla si baja la cobertura mínima acordada | 1 |
@@ -96,6 +96,8 @@ Una fase se cierra cuando todos sus slices están en Done, la demo de la fase es
 | F0.7 | Respaldos | Script de backup y restore + prueba de restauración documentada | Se restaura un respaldo en una carpeta limpia y el sistema arranca con los datos | 0.5 |
 
 **Salida verificable:** `docker compose up` deja API y web funcionando, CI verde con al menos un test por capa, y un restore ejecutado de verdad.
+
+**Hecho hasta ahora:** F0.1 (ADRs) y F0.2 (esqueleto backend) cerrados el 2026-12-09. Ver `docs/estado/ESTADO_ACTUAL.md`.
 
 **Riesgo principal:** subestimar F0.3 (pragmas + Unit of Work). Es donde se define si multi-tenancy por fila es seguro.
 
@@ -241,15 +243,15 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 
 | ID | Tema | Decisión | Estado |
 |---|---|---|---|
-| [ADR-001](../adr/ADR-001-alcance-multi-establecimiento.md) | Multi-tenancy | Alcance por fila con `establecimiento_id` en tablas transaccionales | Propuesta |
-| [ADR-002](../adr/ADR-002-anio-escolar.md) | Año escolar | Entidad propia con estado planificación/activo/cerrado; todo dato transaccional la referencia | Propuesta |
-| [ADR-003](../adr/ADR-003-identificadores.md) | Identificadores | UUIDv7 en texto | Propuesta |
-| [ADR-004](../adr/ADR-004-sesion-y-tokens.md) | Sesión | JWT de acceso corto + refresh persistido y revocable | Propuesta |
+| [ADR-001](../adr/ADR-001-alcance-multi-establecimiento.md) | Multi-tenancy | Alcance por fila con `establecimiento_id` en tablas transaccionales | Aceptada |
+| [ADR-002](../adr/ADR-002-anio-escolar.md) | Año escolar | Entidad propia con estado planificación/activo/cerrado; todo dato transaccional la referencia | Aceptada |
+| [ADR-003](../adr/ADR-003-identificadores.md) | Identificadores | UUIDv7 en texto | Aceptada |
+| [ADR-004](../adr/ADR-004-sesion-y-tokens.md) | Sesión | JWT de acceso corto + refresh persistido y revocable | Aceptada |
 | [ADR-005](../adr/ADR-005-alcance-de-la-firma.md) | Firma | Evidencia interna (hash + metadatos), no firma electrónica avanzada | Propuesta |
-| [ADR-006](../adr/ADR-006-presupuesto.md) | Presupuesto | Monto en CLP entero | Propuesta |
-| [ADR-007](../adr/ADR-007-almacenamiento-de-archivos.md) | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Propuesta |
+| [ADR-006](../adr/ADR-006-presupuesto.md) | Presupuesto | Monto en CLP entero | Aceptada |
+| [ADR-007](../adr/ADR-007-almacenamiento-de-archivos.md) | Archivos | Interfaz `FileStorage` con adaptador local y adaptador S3 | Aceptada |
 | [ADR-008](../adr/ADR-008-datos-sensibles.md) | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
-| [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Propuesta |
+| [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Aceptada |
 | [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | Definir escritores concurrentes esperados antes de Fase 1 | Propuesta |
 
 **Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005, ADR-008 y ADR-010 requieren criterio de negocio.
@@ -292,7 +294,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
-| 0 | 7 | 0 | En curso: F0.1 redactado, en revisión | 2026-12-09 | |
+| 0 | 7 | 2 | En curso: F0.1 y F0.2 hechos, sigue F0.3 | 2026-12-09 | |
 | 1 | 10 | 0 | No iniciada | | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |

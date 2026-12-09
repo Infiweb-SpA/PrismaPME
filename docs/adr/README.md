@@ -6,15 +6,15 @@ Una decisión por archivo, para que un agente lea solo la que necesita. Nunca se
 
 | ID | Tema | Estado |
 |---|---|---|
-| [ADR-001](ADR-001-alcance-multi-establecimiento.md) | Alcance multi-establecimiento por fila | Propuesta |
-| [ADR-002](ADR-002-anio-escolar.md) | Año escolar como entidad propia | Propuesta |
-| [ADR-003](ADR-003-identificadores.md) | Identificadores UUIDv7 | Propuesta |
-| [ADR-004](ADR-004-sesion-y-tokens.md) | Sesión: JWT corto + refresh revocable | Propuesta |
+| [ADR-001](ADR-001-alcance-multi-establecimiento.md) | Alcance multi-establecimiento por fila | Aceptada |
+| [ADR-002](ADR-002-anio-escolar.md) | Año escolar como entidad propia | Aceptada |
+| [ADR-003](ADR-003-identificadores.md) | Identificadores UUIDv7 | Aceptada |
+| [ADR-004](ADR-004-sesion-y-tokens.md) | Sesión: JWT corto + refresh revocable | Aceptada |
 | [ADR-005](ADR-005-alcance-de-la-firma.md) | Firma como evidencia interna | Propuesta |
-| [ADR-006](ADR-006-presupuesto.md) | Presupuesto en CLP entero | Propuesta |
-| [ADR-007](ADR-007-almacenamiento-de-archivos.md) | Almacenamiento abstraído local/S3 | Propuesta |
+| [ADR-006](ADR-006-presupuesto.md) | Presupuesto en CLP entero | Aceptada |
+| [ADR-007](ADR-007-almacenamiento-de-archivos.md) | Almacenamiento abstraído local/S3 | Aceptada |
 | [ADR-008](ADR-008-datos-sensibles.md) | Datos sensibles de menores | Propuesta |
-| [ADR-009](ADR-009-portabilidad-de-base-de-datos.md) | SQLAlchemy agnóstico de dialecto | Propuesta |
+| [ADR-009](ADR-009-portabilidad-de-base-de-datos.md) | SQLAlchemy agnóstico de dialecto | Aceptada |
 | [ADR-010](ADR-010-concurrencia.md) | Escritores concurrentes esperados | Propuesta |
 
 ## Estados

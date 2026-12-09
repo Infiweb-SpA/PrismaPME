@@ -1,6 +1,7 @@
 # ADR-003 — Identificadores UUIDv7
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (por instrucción del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** todas las tablas, tokens públicos, enlaces de firma, exportaciones

@@ -152,7 +152,10 @@ def verificar_estado(estado: str) -> str:
             fecha = coincidencia.group(1)
             ok(f"ultima actualizacion declarada: {fecha}")
         else:
-            fallo("no se encontro una fecha con formato `AAAA-MM-DD HH:MM` bajo 'Ultima actualizacion'")
+            fallo(
+                "no se encontro una fecha con formato `AAAA-MM-DD HH:MM` "
+                "bajo 'Ultima actualizacion'"
+            )
     return fecha
 
 
@@ -316,7 +319,8 @@ def verificar_control(plan: str) -> None:
     filas = RE_ESCALA.findall(bloque[1])
     fases = {int(fase) for fase, _, _ in filas}
     if fases != set(range(7)):
-        fallo(f"la tabla de control debe cubrir las fases 0 a 6, encontradas: {sorted(fases) or 'ninguna'}")
+        encontradas = sorted(fases) or "ninguna"
+        fallo(f"la tabla de control debe cubrir las fases 0 a 6, encontradas: {encontradas}")
         return
 
     for fase, total, hechos in filas:

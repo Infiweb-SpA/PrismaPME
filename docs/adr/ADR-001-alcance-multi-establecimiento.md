@@ -1,6 +1,7 @@
 # ADR-001 — Alcance multi-establecimiento por fila
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (por instrucción del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** esquema de datos, capa de repositorio, Unit of Work, RBAC, respaldos

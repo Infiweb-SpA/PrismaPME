@@ -1,6 +1,7 @@
 # ADR-002 — Año escolar como entidad propia
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (por instrucción del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** esquema de datos, selección PME, hitos DIA, presupuesto, dashboards, cierre de año

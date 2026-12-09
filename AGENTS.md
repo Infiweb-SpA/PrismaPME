@@ -107,3 +107,26 @@ resumen: Una línea de menos de 120 caracteres
 `slice` admite un ID del plan (`F0.1`, `T2.3`, …), `planificacion` o `transversal`.
 
 El cuerpo lleva siempre estas secciones: **Objetivo**, **Qué se hizo**, **Archivos**, **Decisiones**, **Pendientes**, **Verificación**, **Siguiente paso**.
+
+---
+
+## 7. Entorno local y comandos
+
+Requisito: Python 3.11 o superior. Docker no es necesario para el backend.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn prismapme.main:app --reload --port 8000
+```
+
+| Comando | Uso |
+|---|---|
+| `.\.venv\Scripts\python.exe -m pytest` | Pruebas |
+| `.\.venv\Scripts\python.exe -m ruff check .` | Estilo |
+| `.\.venv\Scripts\python.exe -m mypy` | Tipos |
+| `python scripts/verificar_proyecto.py` | Consistencia documental |
+| `python scripts/nuevo_avance.py --help` | Registrar un avance |
+
+Nunca commitear `.venv`, `.env` ni archivos `.sqlite`.

@@ -1,6 +1,7 @@
 # ADR-009 — SQLAlchemy agnóstico de dialecto
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (por instrucción del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** capa de datos, migraciones, pruebas

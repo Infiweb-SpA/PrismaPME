@@ -39,3 +39,19 @@ Si eres una persona o un agente que llega nuevo, no leas el repositorio completo
 4. Al terminar, registra el avance con `python scripts/nuevo_avance.py --help`.
 
 El protocolo completo está en `AGENTS.md`.
+
+## Desarrollo local
+
+Requiere Python 3.11 o superior. Docker no es necesario para trabajar en el backend.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn prismapme.main:app --reload --port 8000
+```
+
+- `GET /health` y `GET /version` responden sin autenticación.
+- Pruebas: `.\.venv\Scripts\python.exe -m pytest`
+- Lint y tipos: `.\.venv\Scripts\python.exe -m ruff check .` y `.\.venv\Scripts\python.exe -m mypy`
+- La documentación interactiva (`/docs`) solo se expone con `PRISMAPME_DEBUG=true`.

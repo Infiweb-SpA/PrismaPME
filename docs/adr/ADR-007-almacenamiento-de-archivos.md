@@ -1,6 +1,7 @@
 # ADR-007 — Almacenamiento de archivos abstraído local/S3
 
-- **Estado:** Propuesta
+- **Estado:** Aceptada
+- **Aprobada:** 2026-12-09 (por instrucción del responsable del proyecto)
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** F1.7 (evidencia), T3.2 (instrumentos), T4.1 (importaciones), T6.1 (repositorio) y T6.3 (expediente)

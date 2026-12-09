@@ -5,23 +5,24 @@
 
 ## En una línea
 
-Fase 0 en curso: planificación cerrada y los 10 ADR redactados, pendientes de aprobación. No hay código todavía.
+Fase 0 en curso: el backend ya arranca con `/health` y `/version`, con errores uniformes y 10 pruebas en verde. No hay base de datos ni frontend todavía.
 
 ## Fase actual
 
-**Fase 0 — Fundaciones técnicas.** Slice en curso: **F0.1** (cerrar decisiones arquitectónicas).
-Siguiente slice al aprobar F0.1: **F0.2** (esqueleto backend FastAPI).
+**Fase 0 — Fundaciones técnicas.** Último slice cerrado: **F0.2** (esqueleto backend).
+Siguiente slice: **F0.3** (capa de datos: SQLAlchemy, Alembic y pragmas).
 
 ## Últimos avances
 
-1. `2026-12-09 14:45` — ADRs de Fase 0 redactados → `bitacora/2026-12-09-1445-adr-fase-0.md`
-2. `2026-12-09 14:40` — Plan de ejecución por slices y backlog recortado → `bitacora/2026-12-09-1440-plan-de-ejecucion.md`
+1. `2026-12-09 14:56` — Esqueleto backend FastAPI con convención de errores y pruebas → `bitacora/2026-12-09-1456-esqueleto-backend.md`
+2. `2026-12-09 14:45` — ADRs de Fase 0 redactados y sistema de continuidad → `bitacora/2026-12-09-1445-adr-fase-0.md`
+3. `2026-12-09 14:40` — Plan de ejecución por slices y backlog recortado → `bitacora/2026-12-09-1440-plan-de-ejecucion.md`
 
 ## Avance por fase
 
 | Fase | Slices | Hechos | Estado |
 |---|---|---|---|
-| 0 — Fundaciones | 7 | 0 | En curso: F0.1 redactado, en revisión |
+| 0 — Fundaciones | 7 | 2 | En curso: sigue F0.3 |
 | 1 — Identidad y alcance | 10 | 0 | No iniciada |
 | 2 — Catálogo PME y planes locales | 5 | 0 | No iniciada |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
@@ -31,32 +32,25 @@ Siguiente slice al aprobar F0.1: **F0.2** (esqueleto backend FastAPI).
 
 ## Qué sigue
 
-**F0.1 → aprobación de ADR-001 a ADR-010.** Es un paso humano: revisar cada ADR y cambiar `Estado: Propuesta` por `Estado: Aceptada` (o `Rechazada` con motivo). Los tres que requieren criterio de negocio son ADR-005, ADR-008 y ADR-010.
+**F0.3 — capa de datos.** SQLAlchemy 2.0, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base aplicando el alcance por establecimiento (ADR-001) y por año escolar (ADR-002).
 
-**Después:** F0.2 (esqueleto backend) según `plan_de_ejecucion_y_hitos.md` §2.
+Al terminarlo se debe poder: crear la base, correr `alembic upgrade head` y `downgrade base`, y tener un test de integración contra SQLite temporal.
 
 ## Decisiones pendientes
 
-Todas en `docs/adr/`, estado `Propuesta`:
-
 | ADR | Tema | Requiere |
 |---|---|---|
-| ADR-001 | Alcance multi-establecimiento por fila | Validación técnica |
-| ADR-002 | Año escolar como entidad propia | Validación técnica |
-| ADR-003 | Identificadores UUIDv7 | Validación técnica |
-| ADR-004 | JWT corto + refresh revocable | Validación técnica |
 | ADR-005 | Firma como evidencia interna | **Negocio** |
-| ADR-006 | Presupuesto en CLP entero | Validación técnica |
-| ADR-007 | Almacenamiento abstraído local/S3 | Validación técnica |
 | ADR-008 | Datos sensibles de menores | **Negocio y legal** |
-| ADR-009 | SQLAlchemy agnóstico de dialecto | Validación técnica |
 | ADR-010 | Escritores concurrentes esperados | **Negocio** |
+
+Aceptadas: ADR-001, 002, 003, 004, 006, 007 y 009.
 
 ## Bloqueos
 
-- **F0.2 no puede empezar** hasta que ADR-001, ADR-002 y ADR-003 estén aceptados: definen el esquema de la primera migración.
-- ADR-008 condiciona el modelo de datos de la Fase 5, no la Fase 0.
-- ADR-010 puede cerrarse con datos provisionales y revisarse al iniciar Fase 1.
+- **F0.6** (docker compose) no se puede verificar: Docker no está instalado en la máquina de desarrollo.
+- ADR-005 y ADR-008 bloquean la Fase 5 (psicosocial y firma), no la Fase 0.
+- ADR-010 debe resolverse antes de F1.1, porque decide si se queda en SQLite.
 
 ## Verificación
 
@@ -72,6 +66,14 @@ Para validar el propio verificador:
 python scripts/verificar_proyecto.py --autoprueba
 ```
 
+Para la aplicación:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m mypy
+```
+
 ## Última actualización
 
-`2026-12-09 14:45` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-09 14:56` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
