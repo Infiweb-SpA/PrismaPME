@@ -42,6 +42,9 @@ OBLIGATORIOS = [
     RAIZ / "docs" / "adr" / "README.md",
     RAIZ / "scripts" / "nuevo_avance.py",
     RAIZ / "scripts" / "verificar_proyecto.py",
+    RAIZ / "scripts" / "respaldar.py",
+    RAIZ / "scripts" / "restaurar.py",
+    RAIZ / "docs" / "operacion" / "respaldos.md",
 ]
 
 SECCIONES_ESTADO = [

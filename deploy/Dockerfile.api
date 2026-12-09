@@ -1,0 +1,29 @@
+# Backend PrismaPME.
+# Contexto de build: la raíz del repositorio.
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Solo lo necesario para instalar el paquete y correr migraciones.
+COPY pyproject.toml alembic.ini ./
+COPY src ./src
+COPY migrations ./migrations
+
+RUN pip install .
+
+# El volumen /datos guarda la base y los respaldos.
+ENV PRISMAPME_ENVIRONMENT=onpremise \
+    PRISMAPME_DATABASE_URL=sqlite:////datos/prismapme.sqlite3 \
+    PRISMAPME_LOG_FORMAT=json
+
+RUN mkdir -p /datos/respaldos
+
+EXPOSE 8000
+
+# Migrar, sembrar (idempotente) y arrancar. Si la migración falla, el contenedor
+# no arranca: es preferible a servir con un esquema incompleto.
+CMD ["sh", "-c", "alembic upgrade head && python -m prismapme.infrastructure.db.demo && exec uvicorn prismapme.main:app --host 0.0.0.0 --port 8000"]

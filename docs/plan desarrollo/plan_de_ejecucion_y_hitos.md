@@ -24,7 +24,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
-| 0 | Fundaciones técnicas | En curso (F0.6) | 7-9 días |
+| 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
 | 1 | Identidad y alcance | Detallada | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
@@ -97,7 +97,9 @@ Una fase se cierra cuando todos sus slices están en Done, la demo de la fase es
 
 **Salida verificable:** `docker compose up` deja API y web funcionando, CI verde con al menos un test por capa, y un restore ejecutado de verdad.
 
-**Hecho hasta ahora:** F0.1 (ADRs), F0.2 (esqueleto backend), F0.3 (capa de datos), F0.4 (esqueleto frontend) y F0.5 (calidad y CI) cerrados el 2026-12-09. Ver `docs/estado/ESTADO_ACTUAL.md`.
+**Hecho hasta ahora:** F0.1 (ADRs), F0.2 (esqueleto backend), F0.3 (capa de datos), F0.4 (esqueleto frontend), F0.5 (calidad y CI) y F0.7 (respaldos) cerrados el 2026-12-09. Ver `docs/estado/ESTADO_ACTUAL.md`.
+
+**Escrito pero NO verificado:** F0.6 (`Dockerfile.api`, `Dockerfile.web`, `nginx.conf`, `compose.yaml`). En la máquina de desarrollo no hay Docker instalado, así que `docker compose up` nunca se ejecutó. No se marca como hecho hasta que alguien lo corra y lo confirme.
 
 **Riesgo principal:** subestimar F0.3 (pragmas + Unit of Work). Es donde se define si multi-tenancy por fila es seguro.
 
@@ -294,7 +296,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
-| 0 | 7 | 5 | En curso: F0.1-F0.5 hechos, sigue F0.6 | 2026-12-09 | |
+| 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
 | 1 | 10 | 0 | No iniciada | | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |

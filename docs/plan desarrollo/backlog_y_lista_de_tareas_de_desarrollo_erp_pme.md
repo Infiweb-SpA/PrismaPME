@@ -28,8 +28,8 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **F0.3:** Implementar capa de datos: **SQLAlchemy 2.0**, Alembic baseline, pragmas `journal_mode=WAL` y `foreign_keys=ON`, Unit of Work y repositorio base. → 26 pruebas, migración reversible y alcance obligatorio por establecimiento.
 - [x] **F0.4:** Levantar esqueleto frontend **React + TypeScript**: router, layout, cliente API, TanStack Query y pantalla de login con datos mock. → `frontend/`, build sin advertencias y proxy a `/health` verificado.
 - [x] **F0.5:** Configurar calidad y CI: Ruff, mypy, pytest, vitest, pre-commit y pipeline `lint + test + build`. → 26 pruebas backend, 12 frontend, pre-commit y CI de tres jobs.
-- [ ] **F0.6:** Dejar el entorno ejecutable con `docker compose up` (API + web + seed mínimo), `.env.example` y comando único de arranque.
-- [ ] **F0.7:** Implementar respaldos: script de backup/restore y prueba de restauración documentada.
+- [ ] **F0.6:** Dejar el entorno ejecutable con `docker compose up` (API + web + seed mínimo), `.env.example` y comando único de arranque. → Escrito (`deploy/`, `compose.yaml`) pero **no verificado**: no hay Docker en la máquina de desarrollo.
+- [x] **F0.7:** Implementar respaldos: script de backup/restore y prueba de restauración documentada. → `scripts/respaldar.py`, `scripts/restaurar.py`, 12 pruebas y `docs/operacion/respaldos.md`.
 
 ### FASE 1: Identidad, Alcance y Accesos Públicos
 - [ ] **F1.1:** Gestionar **establecimientos** y **año escolar** (estado `PLANIFICACION` / `ACTIVO` / `CERRADO`, uno activo por establecimiento, cierre en solo lectura).

@@ -224,5 +224,10 @@ __marimo__/
 *.sqlite3-wal
 *.sqlite3-shm
 
+# Respaldos generados por scripts/respaldar.py
+respaldos/
+respaldos-*/
+temp/
+
 # Streamlit
 .streamlit/secrets.toml
