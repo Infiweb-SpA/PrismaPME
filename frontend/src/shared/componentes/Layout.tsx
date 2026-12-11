@@ -69,7 +69,7 @@ export function Layout() {
         <header className="barra">
           <div>
             <p className="barra__saludo">Hola, {usuario?.nombre}</p>
-            <p className="barra__rol">{usuario?.rol}</p>
+            <p className="barra__rol">{usuario?.correo}</p>
           </div>
           <button type="button" className="boton boton--fantasma" onClick={salir}>
             Salir

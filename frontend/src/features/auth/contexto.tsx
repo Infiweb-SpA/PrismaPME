@@ -2,74 +2,109 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 
+import {
+  guardarTokens,
+  haySesion,
+  limpiarTokens,
+  pedir,
+  tokenDeRefresco,
+} from "../../shared/api/cliente";
+
 export type Usuario = {
+  id: string;
   nombre: string;
   correo: string;
-  rol: string;
 };
 
 type EstadoSesion = {
   usuario: Usuario | null;
+  cargando: boolean;
   entrar: (correo: string, clave: string) => Promise<void>;
-  salir: () => void;
+  salir: () => Promise<void>;
 };
 
-/**
- * Sesión simulada.
- *
- * MOCK: no hay backend de autenticación todavía. Este archivo se reemplaza en
- * F1.2 por el cliente real (JWT corto + refresh revocable, ADR-004). Mientras
- * tanto la clave es literalmente "demo" y la sesión vive en localStorage.
- */
-const CLAVE_ALMACEN = "prismapme.sesion";
-const CLAVE_DEMO = "demo";
+type RespuestaLogin = {
+  access_token: string;
+  refresh_token: string;
+  usuario: Usuario;
+};
 
 const Contexto = createContext<EstadoSesion | null>(null);
 
-function leerSesionGuardada(): Usuario | null {
-  try {
-    const crudo = localStorage.getItem(CLAVE_ALMACEN);
-    return crudo ? (JSON.parse(crudo) as Usuario) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function ProveedorSesion({ children }: { children: ReactNode }) {
-  const [usuario, setUsuario] = useState<Usuario | null>(leerSesionGuardada);
+  const [usuario, setUsuario] = useState<Usuario | null>(null);
+  const [cargando, setCargando] = useState(true);
 
-  const entrar = useCallback(async (correo: string, clave: string) => {
-    await new Promise((resolver) => setTimeout(resolver, 250));
+  // Al recargar la página se recupera la sesión desde el token guardado.
+  useEffect(() => {
+    let activo = true;
 
-    if (!correo.includes("@") || correo.length < 5) {
-      throw new Error("Ingresa un correo válido.");
+    async function recuperar() {
+      if (!haySesion()) {
+        setCargando(false);
+        return;
+      }
+      try {
+        const datos = await pedir<Usuario>("/api/auth/yo");
+        if (activo) {
+          setUsuario(datos);
+        }
+      } catch {
+        limpiarTokens();
+      } finally {
+        if (activo) {
+          setCargando(false);
+        }
+      }
     }
-    if (clave !== CLAVE_DEMO) {
-      throw new Error('Credenciales inválidas. La clave de demostración es "demo".');
-    }
 
-    const nuevo: Usuario = {
-      nombre: correo.split("@")[0] ?? correo,
-      correo,
-      rol: "Administrador",
+    void recuperar();
+    return () => {
+      activo = false;
     };
-    localStorage.setItem(CLAVE_ALMACEN, JSON.stringify(nuevo));
-    setUsuario(nuevo);
   }, []);
 
-  const salir = useCallback(() => {
-    localStorage.removeItem(CLAVE_ALMACEN);
+  const entrar = useCallback(async (correo: string, clave: string) => {
+    if (!correo.includes("@")) {
+      throw new Error("Ingresa un correo válido.");
+    }
+
+    const datos = await pedir<RespuestaLogin>("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ correo, clave }),
+    });
+
+    guardarTokens(datos.access_token, datos.refresh_token);
+    setUsuario(datos.usuario);
+  }, []);
+
+  const salir = useCallback(async () => {
+    const refresco = tokenDeRefresco();
+    if (refresco) {
+      try {
+        await pedir<void>("/api/auth/logout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refresco }),
+        });
+      } catch {
+        // Si el servidor no responde, la sesión local se cierra igual.
+      }
+    }
+    limpiarTokens();
     setUsuario(null);
   }, []);
 
   const valor = useMemo<EstadoSesion>(
-    () => ({ usuario, entrar, salir }),
-    [usuario, entrar, salir],
+    () => ({ usuario, cargando, entrar, salir }),
+    [usuario, cargando, entrar, salir],
   );
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

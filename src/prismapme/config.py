@@ -8,7 +8,10 @@ from __future__ import annotations
 from enum import StrEnum
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRETO_DESARROLLO = "desarrollo-cambiar-antes-de-produccion"
 
 
 class Environment(StrEnum):
@@ -40,6 +43,23 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_format: LogFormat = LogFormat.TEXT
     debug: bool = False
+
+    # Sesión (ADR-004). El secreto debe cambiar fuera del entorno local.
+    jwt_secreto: str = SECRETO_DESARROLLO
+    jwt_algoritmo: str = "HS256"
+    minutos_access: int = 15
+    dias_refresh: int = 7
+    intentos_maximos: int = 5
+    minutos_bloqueo: int = 15
+
+    @model_validator(mode="after")
+    def _exigir_secreto_cambiado(self) -> Settings:
+        if self.environment is not Environment.LOCAL and self.jwt_secreto == SECRETO_DESARROLLO:
+            raise ValueError(
+                "PRISMAPME_JWT_SECRETO mantiene el valor de desarrollo. "
+                "Cámbialo antes de usar onpremise o cloud."
+            )
+        return self
 
 
 @lru_cache

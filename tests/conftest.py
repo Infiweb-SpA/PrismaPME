@@ -8,9 +8,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from prismapme.application import auth
 from prismapme.config import Environment, LogFormat, Settings
 from prismapme.infrastructure.db import models  # noqa: F401  (registra las tablas)
 from prismapme.infrastructure.db.base import Base
+from prismapme.infrastructure.db.demo import CLAVE_ADMIN, CORREO_ADMIN
+from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.main import create_app, motor_de
 
 
@@ -34,8 +37,8 @@ def client(settings: Settings) -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def cliente_bd(tmp_path: Path) -> Iterator[TestClient]:
-    """Cliente con una base SQLite temporal y el esquema ya creado."""
+def api_bd(tmp_path: Path) -> Iterator[TestClient]:
+    """API con base SQLite temporal y un usuario semilla, sin sesión iniciada."""
     ajustes = Settings(
         environment=Environment.LOCAL,
         log_format=LogFormat.TEXT,
@@ -45,5 +48,25 @@ def cliente_bd(tmp_path: Path) -> Iterator[TestClient]:
     )
     app = create_app(ajustes)
     Base.metadata.create_all(motor_de(app))
+
+    with UnitOfWork(app.state.fabrica_sesiones) as uow:
+        auth.crear_usuario(
+            uow,
+            nombre="Director de Prueba",
+            correo=CORREO_ADMIN,
+            clave=CLAVE_ADMIN,
+        )
+
     with TestClient(app, raise_server_exceptions=False) as cliente:
         yield cliente
+
+
+@pytest.fixture
+def cliente_bd(api_bd: TestClient) -> TestClient:
+    """Igual que `api_bd`, pero con la cabecera Authorization ya puesta."""
+    respuesta = api_bd.post(
+        "/api/auth/login", json={"correo": CORREO_ADMIN, "clave": CLAVE_ADMIN}
+    )
+    assert respuesta.status_code == 200, respuesta.text
+    api_bd.headers["Authorization"] = f"Bearer {respuesta.json()['access_token']}"
+    return api_bd

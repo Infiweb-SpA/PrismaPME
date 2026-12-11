@@ -16,9 +16,15 @@ from datetime import date
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
+from prismapme.application import auth
 from prismapme.config import get_settings
 from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
-from prismapme.infrastructure.db.models import AnioEscolar, Establecimiento, EstadoAnioEscolar
+from prismapme.infrastructure.db.models import (
+    AnioEscolar,
+    Establecimiento,
+    EstadoAnioEscolar,
+    Usuario,
+)
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 
@@ -27,6 +33,8 @@ logger = logging.getLogger(__name__)
 NOMBRE_ESTABLECIMIENTO = "Liceo de Demostración"
 RUT_ESTABLECIMIENTO = "76.543.210-3"
 NOMBRE_ANIO = "2026"
+CORREO_ADMIN = "director@liceo.cl"
+CLAVE_ADMIN = "demo1234"
 
 
 def sembrar(fabrica: sessionmaker[Session]) -> dict[str, str]:
@@ -58,9 +66,20 @@ def sembrar(fabrica: sessionmaker[Session]) -> dict[str, str]:
             )
             logger.info("año escolar de demostración creado")
 
+        usuarios = RepositorioBase(Usuario, sesion)
+        if not usuarios.filtrar(correo=CORREO_ADMIN):
+            auth.crear_usuario(
+                uow,
+                nombre="Director de Demostración",
+                correo=CORREO_ADMIN,
+                clave=CLAVE_ADMIN,
+            )
+            logger.info("usuario de demostración creado")
+
         return {
             "establecimiento_id": establecimiento.id,
             "anio_escolar": NOMBRE_ANIO,
+            "correo_admin": CORREO_ADMIN,
         }
 
 

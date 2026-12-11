@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { ErrorApi } from "../../shared/api/cliente";
 import { useSesion } from "./contexto";
 
 export function PaginaLogin() {
@@ -20,7 +21,13 @@ export function PaginaLogin() {
       await entrar(correo.trim(), clave);
       navegar("/", { replace: true });
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : "No se pudo iniciar sesión.");
+      if (causa instanceof ErrorApi) {
+        setError(causa.detalle || causa.message);
+      } else if (causa instanceof Error) {
+        setError(causa.message);
+      } else {
+        setError("No se pudo iniciar sesión.");
+      }
     } finally {
       setEnviando(false);
     }
@@ -59,7 +66,7 @@ export function PaginaLogin() {
               type="password"
               name="clave"
               autoComplete="current-password"
-              placeholder="••••"
+              placeholder="••••••••"
               value={clave}
               onChange={(evento) => setClave(evento.target.value)}
               required
@@ -78,8 +85,8 @@ export function PaginaLogin() {
         </form>
 
         <p className="login__pista">
-          Acceso de demostración: cualquier correo válido y la clave{" "}
-          <code>demo</code>.
+          Usuario de demostración: <code>director@liceo.cl</code> · clave{" "}
+          <code>demo1234</code>
         </p>
       </section>
     </main>

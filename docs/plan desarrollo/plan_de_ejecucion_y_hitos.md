@@ -25,7 +25,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
-| 1 | Identidad y alcance | Detallada | 13-15 días |
+| 1 | Identidad y alcance | En curso (F1.2) | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
@@ -297,7 +297,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
-| 1 | 10 | 1 | En curso: F1.1 hecho, sigue F1.2 | 2026-12-11 | |
+| 1 | 10 | 2 | En curso: F1.1 y F1.2 hechos, sigue F1.3 | 2026-12-11 | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |

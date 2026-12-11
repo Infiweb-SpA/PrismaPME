@@ -65,7 +65,7 @@ npm install
 npm run dev
 ```
 
-Abre http://127.0.0.1:5173. El servidor de Vite reenvía `/health`, `/version` y `/api` a FastAPI en el puerto 8000, así que la API debe estar corriendo en paralelo. Login de demostración: cualquier correo válido y la clave `demo`.
+Abre http://127.0.0.1:5173. El servidor de Vite reenvía `/health`, `/version` y `/api` a FastAPI en el puerto 8000, así que la API debe estar corriendo en paralelo. Usuario de demostración: `director@liceo.cl` con la clave `demo1234` (lo crea el seed; si no existe, ejecuta `python -m prismapme.infrastructure.db.demo`).
 
 - Build de producción: `npm run build`
 - Verificación de tipos: `npm run typecheck`

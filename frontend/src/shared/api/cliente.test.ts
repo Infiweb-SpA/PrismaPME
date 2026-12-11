@@ -1,6 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ErrorApi, pedir } from "./cliente";
+import {
+  ErrorApi,
+  guardarTokens,
+  limpiarTokens,
+  pedir,
+  tokenDeAcceso,
+} from "./cliente";
 
 function respuestaJson(cuerpo: unknown, estado = 200): Response {
   return new Response(JSON.stringify(cuerpo), {
@@ -8,6 +14,10 @@ function respuestaJson(cuerpo: unknown, estado = 200): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+beforeEach(() => {
+  localStorage.clear();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -28,6 +38,62 @@ describe("pedir", () => {
 
     const cabeceras = espia.mock.calls[0]?.[1]?.headers as Headers;
     expect(cabeceras.get("Accept")).toBe("application/json");
+  });
+
+  it("agrega el token de acceso cuando hay sesión", async () => {
+    guardarTokens("access-1", "refresh-1");
+    const espia = vi.fn().mockResolvedValue(respuestaJson({}));
+    vi.stubGlobal("fetch", espia);
+
+    await pedir("/api/establecimientos");
+
+    const cabeceras = espia.mock.calls[0]?.[1]?.headers as Headers;
+    expect(cabeceras.get("Authorization")).toBe("Bearer access-1");
+  });
+
+  it("no agrega Authorization si no hay sesión", async () => {
+    const espia = vi.fn().mockResolvedValue(respuestaJson({}));
+    vi.stubGlobal("fetch", espia);
+
+    await pedir("/api/establecimientos");
+
+    const cabeceras = espia.mock.calls[0]?.[1]?.headers as Headers;
+    expect(cabeceras.has("Authorization")).toBe(false);
+  });
+
+  it("renueva la sesión y repite una vez tras un 401", async () => {
+    guardarTokens("access-vencido", "refresh-1");
+    let intentos = 0;
+    const espia = vi.fn(async (ruta: string) => {
+      if (ruta === "/api/auth/refresh") {
+        return respuestaJson({ access_token: "access-nuevo", refresh_token: "refresh-2" });
+      }
+      intentos += 1;
+      return intentos === 1 ? respuestaJson({ title: "No autenticado" }, 401) : respuestaJson({ ok: true });
+    });
+    vi.stubGlobal("fetch", espia);
+
+    await expect(pedir("/api/establecimientos")).resolves.toEqual({ ok: true });
+    expect(tokenDeAcceso()).toBe("access-nuevo");
+  });
+
+  it("limpia la sesión si el refresco falla", async () => {
+    guardarTokens("access-vencido", "refresh-1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (ruta: string) =>
+        ruta === "/api/auth/refresh"
+          ? respuestaJson({ title: "No autenticado" }, 401)
+          : respuestaJson({ title: "No autenticado" }, 401),
+      ),
+    );
+
+    const error = (await pedir("/api/establecimientos").catch((causa: unknown) => causa)) as ErrorApi;
+
+    expect(error).toBeInstanceOf(ErrorApi);
+    expect(error.estado).toBe(401);
+    expect(tokenDeAcceso()).toBeNull();
+    limpiarTokens();
   });
 
   it("convierte un problema del backend en ErrorApi con su referencia", async () => {

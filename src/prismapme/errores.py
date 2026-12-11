@@ -38,3 +38,17 @@ class Conflicto(ErrorPrisma):
 
     estado_http = 409
     titulo = "Conflicto"
+
+
+class NoAutenticado(ErrorPrisma):
+    """Falta la credencial, es inválida o expiró."""
+
+    estado_http = 401
+    titulo = "No autenticado"
+
+
+class DemasiadosIntentos(ErrorPrisma):
+    """La cuenta está bloqueada temporalmente por intentos fallidos."""
+
+    estado_http = 429
+    titulo = "Demasiados intentos"
