@@ -11,7 +11,7 @@ type Seccion = {
 
 const SECCIONES: Seccion[] = [
   { etiqueta: "Panel", ruta: "/", disponible: true },
-  { etiqueta: "Establecimientos", ruta: "/establecimientos", disponible: false, fase: "F1.1" },
+  { etiqueta: "Establecimientos", ruta: "/establecimientos", disponible: true },
   { etiqueta: "PME y estándares", ruta: "/pme", disponible: false, fase: "F2" },
   { etiqueta: "Talleres y rúbricas", ruta: "/talleres", disponible: false, fase: "F3" },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },

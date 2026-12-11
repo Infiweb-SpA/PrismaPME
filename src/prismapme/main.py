@@ -12,8 +12,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from sqlalchemy import Engine
 
 from prismapme.config import Settings, get_settings
+from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
 from prismapme.interfaces.api.middleware import RequestContextMiddleware
 from prismapme.interfaces.api.problems import register_exception_handlers
 from prismapme.interfaces.api.router import api_router, system_router
@@ -27,14 +29,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configuracion = settings or get_settings()
     configure_logging(configuracion)
 
+    motor = crear_motor(configuracion.database_url)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info(
             "inicio de la aplicacion",
             extra={"path": configuracion.environment.value},
         )
-        yield
-        logger.info("cierre de la aplicacion")
+        try:
+            yield
+        finally:
+            motor.dispose()
+            logger.info("cierre de la aplicacion")
 
     app = FastAPI(
         title=configuracion.app_name,
@@ -47,6 +54,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if configuracion.debug else None,
     )
 
+    # Estado compartido por las dependencias de los routers.
+    app.state.motor = motor
+    app.state.fabrica_sesiones = crear_fabrica_de_sesiones(motor)
+
     register_exception_handlers(app)
     app.add_middleware(RequestContextMiddleware)
 
@@ -54,6 +65,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api_router, prefix=configuracion.api_prefix)
 
     return app
+
+
+def motor_de(app: FastAPI) -> Engine:
+    """Acceso tipado al motor, para pruebas y herramientas."""
+    motor: Engine = app.state.motor
+    return motor
 
 
 app = create_app()

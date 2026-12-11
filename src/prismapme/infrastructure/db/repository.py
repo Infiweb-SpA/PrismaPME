@@ -75,6 +75,16 @@ class RepositorioBase(Generic[ModeloT]):
         sentencia = select(func.count()).select_from(self.consulta().subquery())
         return int(self.sesion.scalar(sentencia) or 0)
 
+    def filtrar(self, **igualdades: Any) -> list[ModeloT]:
+        """Lista los registros del alcance que igualan todos los campos dados."""
+        sentencia = self.consulta()
+        for campo, valor in igualdades.items():
+            columna = self._columnas_por_nombre.get(campo)
+            if columna is None:
+                raise AttributeError(f"{self.modelo.__name__} no tiene la columna '{campo}'")
+            sentencia = sentencia.where(columna == valor)
+        return list(self.sesion.scalars(sentencia))
+
     def agregar(self, entidad: ModeloT) -> ModeloT:
         if self._con_alcance:
             assert self.alcance is not None

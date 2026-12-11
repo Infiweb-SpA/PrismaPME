@@ -8,23 +8,17 @@ El CRUD, la validación y la interfaz llegan en F1.1.
 from __future__ import annotations
 
 from datetime import date
-from enum import StrEnum
 
 from sqlalchemy import Date, Enum, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from prismapme.domain.nucleo.estados import EstadoAnioEscolar
 from prismapme.infrastructure.db.base import (
     Base,
     ConAlcanceDeEstablecimiento,
     ConIdentificador,
     ConMarcasDeTiempo,
 )
-
-
-class EstadoAnioEscolar(StrEnum):
-    PLANIFICACION = "PLANIFICACION"
-    ACTIVO = "ACTIVO"
-    CERRADO = "CERRADO"
 
 
 class Establecimiento(ConIdentificador, ConMarcasDeTiempo, Base):

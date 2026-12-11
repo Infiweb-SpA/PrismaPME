@@ -60,7 +60,9 @@ def _nombres(ruta: Path) -> set[str]:
 # --- respaldo --------------------------------------------------------------
 
 
-def test_respaldo_verificado(base: tuple[Path, sessionmaker[Session], Engine], tmp_path: Path) -> None:
+def test_respaldo_verificado(
+    base: tuple[Path, sessionmaker[Session], Engine], tmp_path: Path
+) -> None:
     ruta, _, _ = base
 
     resultado = respaldar(ruta, tmp_path / "respaldos")
@@ -84,7 +86,9 @@ def test_solo_se_respalda_sqlite(tmp_path: Path) -> None:
         ruta_desde_url("sqlite:///:memory:")
 
 
-def test_conserva_solo_los_ultimos(base: tuple[Path, sessionmaker[Session], Engine], tmp_path: Path) -> None:
+def test_conserva_solo_los_ultimos(
+    base: tuple[Path, sessionmaker[Session], Engine], tmp_path: Path
+) -> None:
     ruta, _, _ = base
     inicio = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 

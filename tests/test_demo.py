@@ -13,7 +13,7 @@ from prismapme.infrastructure.db import models  # noqa: F401  (registra las tabl
 from prismapme.infrastructure.db.base import Base
 from prismapme.infrastructure.db.demo import NOMBRE_ANIO, sembrar
 from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
-from prismapme.infrastructure.db.models import AnioEscolar, EstadoAnioEscolar, Establecimiento
+from prismapme.infrastructure.db.models import AnioEscolar, Establecimiento, EstadoAnioEscolar
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 

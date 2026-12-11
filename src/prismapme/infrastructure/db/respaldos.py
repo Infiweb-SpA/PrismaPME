@@ -121,9 +121,11 @@ def respaldar(
     temporal = destino.with_name(destino.name + ".tmp")
 
     try:
-        with closing(sqlite3.connect(str(origen))) as conexion_origen:
-            with closing(sqlite3.connect(str(temporal))) as conexion_destino:
-                conexion_origen.backup(conexion_destino)
+        with (
+            closing(sqlite3.connect(str(origen))) as conexion_origen,
+            closing(sqlite3.connect(str(temporal))) as conexion_destino,
+        ):
+            conexion_origen.backup(conexion_destino)
     except sqlite3.DatabaseError as error:
         temporal.unlink(missing_ok=True)
         raise ErrorRespaldo(f"No se pudo respaldar {origen.name}: {error}") from error
@@ -173,7 +175,8 @@ def restaurar(respaldo: Path, destino: Path, *, forzar: bool = False) -> Path:
 
     if destino.exists() and not forzar:
         raise ErrorRespaldo(
-            f"{destino} ya existe. Usa --forzar para sobrescribirlo (se pierden los datos actuales)."
+            f"{destino} ya existe. Usa --forzar para sobrescribirlo "
+            "(se pierden los datos actuales)."
         )
 
     destino.parent.mkdir(parents=True, exist_ok=True)

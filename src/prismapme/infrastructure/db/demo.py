@@ -18,14 +18,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from prismapme.config import get_settings
 from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
-from prismapme.infrastructure.db.models import AnioEscolar, EstadoAnioEscolar, Establecimiento
+from prismapme.infrastructure.db.models import AnioEscolar, Establecimiento, EstadoAnioEscolar
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 
 logger = logging.getLogger(__name__)
 
 NOMBRE_ESTABLECIMIENTO = "Liceo de Demostración"
-RUT_ESTABLECIMIENTO = "76.543.210-8"
+RUT_ESTABLECIMIENTO = "76.543.210-3"
 NOMBRE_ANIO = "2026"
 
 
@@ -35,7 +35,10 @@ def sembrar(fabrica: sessionmaker[Session]) -> dict[str, str]:
         sesion = uow.requiere_sesion()
 
         repositorio = RepositorioBase(Establecimiento, sesion)
-        existentes = {establecimiento.nombre: establecimiento for establecimiento in repositorio.listar()}
+        existentes = {
+            establecimiento.nombre: establecimiento
+            for establecimiento in repositorio.listar()
+        }
         establecimiento = existentes.get(NOMBRE_ESTABLECIMIENTO)
         if establecimiento is None:
             establecimiento = repositorio.agregar(

@@ -25,6 +25,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from prismapme.errores import ErrorPrisma
+
 logger = logging.getLogger(__name__)
 
 CABECERA_REQUEST_ID = "X-Request-ID"
@@ -101,6 +103,16 @@ def register_exception_handlers(app: FastAPI) -> None:
             detail="Uno o más campos no cumplen el formato esperado.",
             tipo=f"{TIPO_PROBLEMA}validacion",
             extra={"errors": errores},
+        )
+
+    @app.exception_handler(ErrorPrisma)
+    async def error_negocio_handler(request: Request, exc: ErrorPrisma) -> JSONResponse:
+        return problem_response(
+            request,
+            status=exc.estado_http,
+            title=exc.titulo,
+            detail=exc.detalle,
+            tipo=f"{TIPO_PROBLEMA}negocio",
         )
 
     @app.exception_handler(Exception)

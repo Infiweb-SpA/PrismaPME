@@ -32,7 +32,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **F0.7:** Implementar respaldos: script de backup/restore y prueba de restauración documentada. → `scripts/respaldar.py`, `scripts/restaurar.py`, 12 pruebas y `docs/operacion/respaldos.md`.
 
 ### FASE 1: Identidad, Alcance y Accesos Públicos
-- [ ] **F1.1:** Gestionar **establecimientos** y **año escolar** (estado `PLANIFICACION` / `ACTIVO` / `CERRADO`, uno activo por establecimiento, cierre en solo lectura).
+- [x] **F1.1:** Gestionar **establecimientos** y **año escolar** (estado `PLANIFICACION` / `ACTIVO` / `CERRADO`, uno activo por establecimiento, cierre en solo lectura). → API `/api/establecimientos`, pantalla en `/establecimientos`, RUT con módulo 11 y 37 pruebas nuevas.
 - [ ] **F1.2:** Implementar autenticación: contraseña con Argon2id, access corto, refresh rotativo revocable en base, bloqueo por intentos fallidos y logout.
 - [ ] **F1.3:** Implementar motor **RBAC** con arquitectura multi-establecimiento: roles, permisos y asignación `usuario_rol_establecimiento`, con denegación por defecto y alcance forzado en la capa de repositorio.
 - [ ] **F1.4:** Implementar `audit_logs` append-only (sin edición ni borrado) con consulta por entidad, usuario y fecha.

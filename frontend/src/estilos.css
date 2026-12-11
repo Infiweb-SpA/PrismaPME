@@ -489,6 +489,128 @@ code {
   line-height: 1.5;
 }
 
+/* ---------- formularios y tablas ---------- */
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid var(--gris-200);
+  padding-top: 14px;
+}
+
+.formulario--fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.formulario--fila .boton {
+  width: auto;
+  white-space: nowrap;
+}
+
+.rejilla--dos {
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+}
+
+.lista-seleccion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lista-seleccion__boton {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font: inherit;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: var(--radio-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--gris-900);
+  cursor: pointer;
+}
+
+.lista-seleccion__boton:hover {
+  background: var(--gris-100);
+}
+
+.lista-seleccion__boton--activo,
+.lista-seleccion__boton--activo:hover {
+  background: var(--azul-100);
+  border-color: #cfe0f2;
+}
+
+.lista-seleccion__boton small {
+  color: var(--gris-500);
+  font-size: 0.78rem;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gris-500);
+  border-bottom: 1px solid var(--gris-200);
+  padding: 6px 8px;
+}
+
+.tabla td {
+  padding: 8px;
+  border-bottom: 1px solid var(--gris-100);
+  vertical-align: middle;
+}
+
+.tabla__acciones {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.boton--mini {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  background: var(--azul-700);
+  color: var(--blanco);
+}
+
+.boton--mini:hover:enabled {
+  background: var(--azul-900);
+}
+
+.insignia--planificacion {
+  background: var(--ambar-100);
+  color: var(--ambar-700);
+  border-color: #f2ddc2;
+}
+
+.insignia--activo {
+  background: var(--verde-100);
+  color: var(--verde-700);
+  border-color: #bfe5d8;
+}
+
+.insignia--cerrado {
+  background: var(--gris-100);
+  color: var(--gris-700);
+  border-color: var(--gris-200);
+}
+
 /* ---------- adaptación ---------- */
 
 @media (max-width: 820px) {

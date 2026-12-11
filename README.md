@@ -4,7 +4,7 @@ Sistema de gestión administrativa para PME (Plan de Mejoramiento Educativo) y a
 
 ## Estado
 
-Fase 0 (fundaciones técnicas) en curso. No hay código todavía: el plan de ejecución está cerrado y los 10 ADR están redactados, pendientes de aprobación.
+Fase 1 (identidad y alcance) en curso. Establecimientos y año escolar ya funcionan de punta a punta; la autenticación llega en F1.2.
 
 El estado vigente siempre está en `docs/estado/ESTADO_ACTUAL.md`.
 

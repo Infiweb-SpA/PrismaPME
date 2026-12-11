@@ -1,0 +1,163 @@
+"""Endpoints del núcleo: establecimientos y año escolar.
+
+Durante F1.1 estos endpoints **no exigen autenticación**: la capa de sesión
+llega en F1.2, que los protege sin cambiar su contrato. No exponer fuera de
+desarrollo hasta entonces.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from fastapi import APIRouter, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from prismapme.application import nucleo
+from prismapme.domain.nucleo.estados import EstadoAnioEscolar
+from prismapme.interfaces.api.dependencias import UowDep
+
+router = APIRouter(prefix="/establecimientos", tags=["núcleo"])
+
+
+class EstablecimientoCrear(BaseModel):
+    nombre: str = Field(min_length=2, max_length=200, examples=["Liceo Bicentenario"])
+    rut: str | None = Field(default=None, max_length=20, examples=["76.543.210-2"])
+
+
+class EstablecimientoSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    nombre: str
+    rut: str | None
+    activo: bool
+    creado_en: datetime
+
+
+class AnioCrear(BaseModel):
+    nombre: str = Field(min_length=4, max_length=20, examples=["2026"])
+    fecha_inicio: date | None = None
+    fecha_fin: date | None = None
+
+
+class AnioActualizar(BaseModel):
+    nombre: str | None = Field(default=None, min_length=4, max_length=20)
+    fecha_inicio: date | None = None
+    fecha_fin: date | None = None
+
+
+class AnioSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    nombre: str
+    estado: EstadoAnioEscolar
+    fecha_inicio: date | None
+    fecha_fin: date | None
+    creado_en: datetime
+
+
+def _salida_establecimiento(entidad: object) -> EstablecimientoSalida:
+    return EstablecimientoSalida.model_validate(entidad)
+
+
+def _salida_anio(entidad: object) -> AnioSalida:
+    return AnioSalida.model_validate(entidad)
+
+
+@router.get(
+    "",
+    response_model=list[EstablecimientoSalida],
+    summary="Listar establecimientos",
+)
+def listar_establecimientos(uow: UowDep) -> list[EstablecimientoSalida]:
+    return [
+        _salida_establecimiento(entidad)
+        for entidad in nucleo.listar_establecimientos(uow)
+    ]
+
+
+@router.post(
+    "",
+    response_model=EstablecimientoSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear establecimiento",
+)
+def crear_establecimiento(
+    datos: EstablecimientoCrear, uow: UowDep
+) -> EstablecimientoSalida:
+    entidad = nucleo.crear_establecimiento(uow, nombre=datos.nombre, rut=datos.rut)
+    return _salida_establecimiento(entidad)
+
+
+@router.get(
+    "/{establecimiento_id}",
+    response_model=EstablecimientoSalida,
+    summary="Obtener establecimiento",
+)
+def obtener_establecimiento(establecimiento_id: str, uow: UowDep) -> EstablecimientoSalida:
+    return _salida_establecimiento(
+        nucleo.obtener_establecimiento(uow, establecimiento_id)
+    )
+
+
+@router.get(
+    "/{establecimiento_id}/anios",
+    response_model=list[AnioSalida],
+    summary="Listar años escolares",
+)
+def listar_anios(establecimiento_id: str, uow: UowDep) -> list[AnioSalida]:
+    return [_salida_anio(anio) for anio in nucleo.listar_anios(uow, establecimiento_id)]
+
+
+@router.post(
+    "/{establecimiento_id}/anios",
+    response_model=AnioSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear año escolar",
+)
+def crear_anio(
+    establecimiento_id: str, datos: AnioCrear, uow: UowDep
+) -> AnioSalida:
+    anio = nucleo.crear_anio(
+        uow,
+        establecimiento_id,
+        nombre=datos.nombre,
+        fecha_inicio=datos.fecha_inicio,
+        fecha_fin=datos.fecha_fin,
+    )
+    return _salida_anio(anio)
+
+
+@router.patch(
+    "/{establecimiento_id}/anios/{anio_id}",
+    response_model=AnioSalida,
+    summary="Actualizar año escolar",
+    description="Un año cerrado es de solo lectura y devuelve 409.",
+)
+def actualizar_anio(
+    establecimiento_id: str, anio_id: str, datos: AnioActualizar, uow: UowDep
+) -> AnioSalida:
+    cambios = datos.model_dump(exclude_unset=True)
+    anio = nucleo.actualizar_anio(uow, establecimiento_id, anio_id, cambios)
+    return _salida_anio(anio)
+
+
+@router.post(
+    "/{establecimiento_id}/anios/{anio_id}/activar",
+    response_model=AnioSalida,
+    summary="Activar año escolar",
+    description="Solo puede haber un año activo por establecimiento.",
+)
+def activar_anio(establecimiento_id: str, anio_id: str, uow: UowDep) -> AnioSalida:
+    return _salida_anio(nucleo.activar_anio(uow, establecimiento_id, anio_id))
+
+
+@router.post(
+    "/{establecimiento_id}/anios/{anio_id}/cerrar",
+    response_model=AnioSalida,
+    summary="Cerrar año escolar",
+    description="El año cerrado queda en solo lectura y no se puede reactivar.",
+)
+def cerrar_anio(establecimiento_id: str, anio_id: str, uow: UowDep) -> AnioSalida:
+    return _salida_anio(nucleo.cerrar_anio(uow, establecimiento_id, anio_id))
