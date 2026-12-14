@@ -5,19 +5,18 @@
 
 ## En una línea
 
-Fase 3 cerrada: talleres, instrumentos versionados con validación UTP, asistencia QR y evaluación con `% de logro`. Sigue la Fase 4 (ingesta Appoderado y DIA).
+Fase 3 cerrada y Fase 4 en curso: importador CSV/XLSX de Appoderado listo (T4.1). Sigue T4.2 (hitos DIA) y las comparativas.
 
 ## Fase actual
 
-**Fase 4 — Ingesta Appoderado, DIA y comparativas.** Por detallar.
-Fase 3 cerrada el 2026-12-14 con **T3.4** (asistencia QR y evaluación).
-Primer slice: **T4.1** (importador CSV/XLSX de Appoderado).
+**Fase 4 — Ingesta Appoderado, DIA y comparativas.** Último slice cerrado: **T4.1** (importador CSV/XLSX).
+Siguiente slice: **T4.2** (3 hitos DIA: inicial, intermedio y final por estudiante y curso).
 
 ## Últimos avances
 
-1. `2026-12-14 19:27` — Asistencia QR por taller y evaluación con porcentaje de logro → `bitacora/2026-12-14-1927-asistencia-qr-por-taller-y-evaluacion-con-porcentaje-de-logr.md`
-2. `2026-12-14 18:48` — Validación UTP con transiciones y trazabilidad de quién valida → `bitacora/2026-12-14-1848-validacion-utp-con-transiciones-y-trazabilidad-de-quien-vali.md`
-3. `2026-12-14 15:39` — Instrumentos versionados con criterios y niveles inmutables fuera de borrador → `bitacora/2026-12-14-1539-instrumentos-versionados-checklists-y-rubricas-inmutables-fu.md`
+1. `2026-12-14 19:41` — Importador CSV/XLSX de Appoderado con plantillas y previsualización → `bitacora/2026-12-14-1941-importador-csv-xlsx-de-appoderado-con-plantillas-y-previsual.md`
+2. `2026-12-14 19:27` — Asistencia QR por taller y evaluación con porcentaje de logro → `bitacora/2026-12-14-1927-asistencia-qr-por-taller-y-evaluacion-con-porcentaje-de-logr.md`
+3. `2026-12-14 18:48` — Validación UTP con transiciones y trazabilidad de quién valida → `bitacora/2026-12-14-1848-validacion-utp-con-transiciones-y-trazabilidad-de-quien-vali.md`
 
 ## Avance por fase
 
@@ -27,13 +26,13 @@ Primer slice: **T4.1** (importador CSV/XLSX de Appoderado).
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
 | 3 — Talleres e instrumentos | 4 | 4 | **Cerrada** el 2026-12-14 |
-| 4 — Ingesta DIA y comparativas | 4 | 0 | Siguiente: T4.1 |
+| 4 — Ingesta DIA y comparativas | 4 | 1 | En curso: sigue T4.2 |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**Fase 4 — Ingesta Appoderado, DIA y comparativas.** Detallar sus slices y comenzar por **T4.1**: importador CSV/XLSX con mapeo flexible de columnas, plantillas reutilizables y previsualización. Después T4.2 (hitos DIA inicial/intermedio/final), T4.3 (agregaciones comparativas) y T4.4 (visualización React).
+**T4.2 — Hitos DIA.** Gestión de los 3 hitos anuales DIA (inicial, intermedio y final) por estudiante y por curso, con un resultado por estudiante/hito/año y año cerrado en solo lectura. Después T4.3 (agregaciones comparativas: estudiante vs. sí mismo, curso vs. curso, nivel vs. nivel) y T4.4 (visualización React con filtros y exportación).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -83,6 +82,7 @@ Primer slice: **T4.1** (importador CSV/XLSX de Appoderado).
 | `/talleres` | Sesión | Talleres y salidas por año vinculados a acciones PME, con enlace QR |
 | `/instrumentos` | Sesión | Checklists y rúbricas versionadas por taller |
 | `/evaluaciones` | Sesión | Evaluaciones por habilidades y `% de logro` |
+| `/importaciones` | Sesión | Importador CSV/XLSX de Appoderado con plantillas y previsualización |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -98,8 +98,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 304 pruebas, 92.53%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 59 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 314 pruebas, 91.93%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 61 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -130,4 +130,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 19:27` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 19:41` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

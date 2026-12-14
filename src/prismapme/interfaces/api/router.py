@@ -28,6 +28,9 @@ from prismapme.interfaces.api.routes import (
     evaluaciones as rutas_evaluaciones,
 )
 from prismapme.interfaces.api.routes import (
+    ingesta as rutas_ingesta,
+)
+from prismapme.interfaces.api.routes import (
     instrumentos as rutas_instrumentos,
 )
 from prismapme.interfaces.api.routes import (
@@ -67,3 +70,4 @@ api_router.include_router(rutas_planes.router)
 api_router.include_router(rutas_talleres.router)
 api_router.include_router(rutas_instrumentos.router)
 api_router.include_router(rutas_evaluaciones.router)
+api_router.include_router(rutas_ingesta.router)

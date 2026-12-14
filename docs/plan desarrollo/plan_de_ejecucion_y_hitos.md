@@ -28,7 +28,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
 | 2 | Catálogo PME y planes locales | **Cerrada** el 2026-12-14 (T2.1-T2.4) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | **Cerrada** el 2026-12-14 (T3.1-T3.4) | 12-14 días |
-| 4 | Ingesta Appoderado, DIA y comparativas | Siguiente: detallar slices y T4.1 | 14-16 días |
+| 4 | Ingesta Appoderado, DIA y comparativas | En curso (T4.1 hecho, sigue T4.2) | 14-16 días |
 | 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
 | 6 | Evidencias, dashboards y expediente | Esbozada | 10-12 días |
 
@@ -176,12 +176,12 @@ T2.0 se parte en tres slices verticales porque cubre cuatro entidades y un vínc
 
 ### Fase 4 — Ingesta Appoderado, DIA y comparativas (14-16 días)
 
-| ID | Entrega |
-|---|---|
-| T4.1 | Importador CSV/XLSX con mapeo flexible de columnas, plantillas reutilizables y previsualización antes de guardar |
-| T4.2 | Gestión de los 3 hitos DIA (inicial, intermedio, final) por estudiante y por curso |
-| T4.3 | Agregaciones comparativas: estudiante vs. sí mismo, curso vs. curso, nivel vs. nivel |
-| T4.4 | Visualización interactiva en React de las tres comparativas, con filtros y exportación |
+| ID | Entrega | Criterio de aceptación |
+|---|---|---|
+| T4.1 | Importador CSV/XLSX con mapeo flexible de columnas, plantillas reutilizables y previsualización antes de guardar | Lee CSV (`;` o `,`) y XLSX; plantillas por establecimiento; previsualización con errores por fila; confirmar solo si no hay filas inválidas; vínculo por RUN a estudiante del año; permisos `academico.importar`/`academico.leer` |
+| T4.2 | Gestión de los 3 hitos DIA (inicial, intermedio, final) por estudiante y por curso | Un resultado por estudiante, hito y año; puntaje por indicador o global; año cerrado en solo lectura |
+| T4.3 | Agregaciones comparativas: estudiante vs. sí mismo, curso vs. curso, nivel vs. nivel | Funciones de dominio/caso de uso con tests; sin interfaz |
+| T4.4 | Visualización interactiva en React de las tres comparativas, con filtros y exportación | Gráficas por comparativa con filtros de año/curso y exportación |
 
 T4.3 y T4.4 se separan porque la agregación es negocio testeable y la visualización es una superficie de producto distinta.
 
@@ -308,8 +308,8 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
 | 2 | 7 | 7 | Cerrada: T2.0-T2.4 (T2.0 en 3 sub-slices) | 2026-12-14 | 2026-12-14 |
 | 3 | 4 | 4 | Cerrada: T3.1-T3.4 | 2026-12-14 | 2026-12-14 |
-| 4 | 4 | 0 | Siguiente: T4.1 | | |
+| 4 | 4 | 1 | T4.1 hecho, sigue T4.2 | 2026-12-14 | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** detallar los slices de la Fase 4 y arrancar por T4.1 (importador Appoderado con mapeo flexible y previsualización).
+**Próximo paso inmediato:** ejecutar T4.2 (hitos anuales DIA inicial, intermedio y final por estudiante y curso).

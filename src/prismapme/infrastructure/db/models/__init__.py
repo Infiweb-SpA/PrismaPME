@@ -13,6 +13,11 @@ from prismapme.infrastructure.db.models.academico import (
 from prismapme.infrastructure.db.models.accesos import RegistroPublico, SesionPublica
 from prismapme.infrastructure.db.models.auditoria import AuditLog
 from prismapme.infrastructure.db.models.firmas import EvidenciaFirma
+from prismapme.infrastructure.db.models.ingesta import (
+    IngestaAppoderado,
+    PlantillaImportacion,
+    RegistroAcademico,
+)
 from prismapme.infrastructure.db.models.nucleo import (
     AnioEscolar,
     Establecimiento,
@@ -69,12 +74,15 @@ __all__ = [
     "EvidenciaFirma",
     "Instrumento",
     "InstrumentoVersion",
+    "IngestaAppoderado",
     "NivelCriterio",
     "Permiso",
     "PlanLocal",
+    "PlantillaImportacion",
     "PmeAnual",
     "PmeEstandarSeleccionado",
     "RefreshToken",
+    "RegistroAcademico",
     "RegistroPublico",
     "ResultadoCriterio",
     "ReunionGestion",

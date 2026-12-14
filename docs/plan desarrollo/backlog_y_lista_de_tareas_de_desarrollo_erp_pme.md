@@ -62,7 +62,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`. → Enlace de asistencia por taller (reutiliza F1.6/F1.7), evaluaciones con versión validada, cálculo de logro en dominio, API y pantalla `/evaluaciones`.
 
 ### FASE 4: Ingesta Appoderado (CSV/XLSX), 3 Hitos DIA y Gráficas Comparativas
-- [ ] **T4.1:** Construir **Importador CSV/XLSX de *Appoderado*** con mapeo flexible de columnas, plantillas reutilizables y previsualización/validación previa a guardar.
+- [x] **T4.1:** Construir **Importador CSV/XLSX de *Appoderado*** con mapeo flexible de columnas, plantillas reutilizables y previsualización/validación previa a guardar. → Lector CSV/XLSX, plantillas por establecimiento, previsualización con errores por fila, confirmación todo o nada, API y pantalla `/importaciones`.
 - [ ] **T4.2:** Implementar gestión de los **3 Hitos Anuales DIA** (*Inicial*, *Intermedio*, *Final*) por estudiante y por curso.
 - [ ] **T4.3:** Implementar las **agregaciones comparativas** (la lógica de negocio, sin interfaz):
   - **Estudiante vs. Sí Mismo** (evolución longitudinal entre hitos/períodos).
