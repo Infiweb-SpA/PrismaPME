@@ -1,6 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { NavLink, Outlet } from "react-router-dom";
 
 import { useSesion } from "../../features/auth/contexto";
+import { listarAnios } from "../../features/nucleo/api";
+import { useEstablecimiento } from "../../features/nucleo/contextoEstablecimiento";
 
 type Seccion = {
   etiqueta: string;
@@ -12,6 +15,7 @@ type Seccion = {
 const SECCIONES: Seccion[] = [
   { etiqueta: "Panel", ruta: "/", disponible: true },
   { etiqueta: "Establecimientos", ruta: "/establecimientos", disponible: true },
+  { etiqueta: "Usuarios", ruta: "/usuarios", disponible: true },
   { etiqueta: "PME y estándares", ruta: "/pme", disponible: false, fase: "F2" },
   { etiqueta: "Talleres y rúbricas", ruta: "/talleres", disponible: false, fase: "F3" },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },
@@ -21,6 +25,14 @@ const SECCIONES: Seccion[] = [
 
 export function Layout() {
   const { usuario, salir } = useSesion();
+  const { establecimientos, seleccionado, seleccionar } = useEstablecimiento();
+
+  const anios = useQuery({
+    queryKey: ["anios", seleccionado?.id],
+    queryFn: () => listarAnios(seleccionado?.id ?? ""),
+    enabled: Boolean(seleccionado),
+  });
+  const anioActivo = anios.data?.find((anio) => anio.estado === "ACTIVO");
 
   return (
     <div className="app">
@@ -62,18 +74,44 @@ export function Layout() {
           )}
         </nav>
 
-        <p className="lateral__pie">Fase 0 · Fundaciones</p>
+        <p className="lateral__pie">Fase 1 · Identidad y alcance</p>
       </aside>
 
       <div className="contenido">
         <header className="barra">
-          <div>
-            <p className="barra__saludo">Hola, {usuario?.nombre}</p>
-            <p className="barra__rol">{usuario?.correo}</p>
+          <div className="barra__grupo">
+            <div>
+              <p className="barra__saludo">Hola, {usuario?.nombre}</p>
+              <p className="barra__rol">{usuario?.correo}</p>
+            </div>
           </div>
-          <button type="button" className="boton boton--fantasma" onClick={salir}>
-            Salir
-          </button>
+
+          <div className="barra__grupo barra__grupo--derecha">
+            {establecimientos.length > 0 ? (
+              <>
+                <label className="selector">
+                  <span>Establecimiento</span>
+                  <select
+                    value={seleccionado?.id ?? ""}
+                    onChange={(evento) => seleccionar(evento.target.value)}
+                  >
+                    {establecimientos.map((establecimiento) => (
+                      <option key={establecimiento.id} value={establecimiento.id}>
+                        {establecimiento.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <span className="anio-activo">
+                  Año activo: <strong>{anioActivo?.nombre ?? "sin activar"}</strong>
+                </span>
+              </>
+            ) : null}
+
+            <button type="button" className="boton boton--fantasma" onClick={salir}>
+              Salir
+            </button>
+          </div>
         </header>
 
         <main className="pagina">

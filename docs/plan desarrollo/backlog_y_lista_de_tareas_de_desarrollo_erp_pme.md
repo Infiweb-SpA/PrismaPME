@@ -36,7 +36,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **F1.2:** Implementar autenticación: contraseña con Argon2id, access corto, refresh rotativo revocable en base, bloqueo por intentos fallidos y logout. → `usuario` y `refresh_token` (migración 0002), `/api/auth/{login,refresh,logout,yo}`, rutas de negocio protegidas y 17 pruebas nuevas.
 - [x] **F1.3:** Implementar motor **RBAC** con arquitectura multi-establecimiento: roles, permisos y asignación `usuario_rol_establecimiento`, con denegación por defecto y alcance forzado en la capa de repositorio. → 5 roles, 20 permisos, migración 0003 y 16 pruebas nuevas.
 - [x] **F1.4:** Implementar `audit_logs` append-only (sin edición ni borrado) con consulta por entidad, usuario y fecha. → Migración 0004 con disparadores, `/api/auditoria` y 12 pruebas.
-- [ ] **F1.5:** Construir interfaz de administración mínima: login, gestión de usuarios y roles, selector de establecimiento y año activo.
+- [x] **F1.5:** Construir interfaz de administración mínima: login, gestión de usuarios y roles, selector de establecimiento y año activo. → Pantalla `/usuarios`, alta y desactivación, asignación de roles y selector global en la cabecera.
 - [ ] **F1.6:** Construir **Servicio de Accesos Públicos (Sin Rol)** con tokens temporales firmados, QR, expiración, un solo uso, revocación y límite de intentos:
   - **F1.6.1** Asistencia de alumnos en salidas pedagógicas/talleres.
   - **F1.6.2** Firma de asistencia en reuniones de planes locales.

@@ -5,25 +5,25 @@
 
 ## En una línea
 
-Fase 1 en curso: sesión, roles por establecimiento y auditoría inmutable funcionando. Falta la pantalla de administración y los accesos públicos.
+Fase 1 casi cerrada: sesión, roles, auditoría y administración de usuarios funcionando. Faltan los accesos públicos con QR y la evidencia de firma.
 
 ## Fase actual
 
-**Fase 1 — Identidad y alcance.** Último slice cerrado: **F1.4** (auditoría).
-Siguiente slice: **F1.5** (pantalla de administración).
+**Fase 1 — Identidad y alcance.** Último slice cerrado: **F1.5** (administración).
+Siguiente slice: **F1.6** (accesos públicos).
 
 ## Últimos avances
 
-1. `2026-12-14 11:29` — Auditoría append-only con disparadores y consulta filtrable → `bitacora/2026-12-14-1129-auditoria.md`
-2. `2026-12-14 11:20` — RBAC con cinco roles y denegación por defecto → `bitacora/2026-12-14-1120-rbac.md`
-3. `2026-12-11 11:20` — Sesión con Argon2id, refresh rotativo y bloqueo por intentos → `bitacora/2026-12-11-1120-sesion.md`
+1. `2026-12-14 11:33` — Administración de usuarios y selector de establecimiento → `bitacora/2026-12-14-1133-usuarios.md`
+2. `2026-12-14 11:29` — Auditoría append-only con disparadores y consulta filtrable → `bitacora/2026-12-14-1129-auditoria.md`
+3. `2026-12-14 11:20` — RBAC con cinco roles y denegación por defecto → `bitacora/2026-12-14-1120-rbac.md`
 
 ## Avance por fase
 
 | Fase | Slices | Hechos | Estado |
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
-| 1 — Identidad y alcance | 10 | 4 | En curso: sigue F1.5 |
+| 1 — Identidad y alcance | 10 | 5 | En curso: sigue F1.6 |
 | 2 — Catálogo PME y planes locales | 5 | 0 | No iniciada |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
@@ -32,27 +32,28 @@ Siguiente slice: **F1.5** (pantalla de administración).
 
 ## Qué sigue
 
-**F1.5 — pantalla de administración.** Listado y alta de usuarios, asignación de roles por establecimiento y selector de establecimiento/año activo. La API de roles ya existe; falta la interfaz y el alta de usuarios.
+**F1.6 — accesos públicos (el slice más grande de la fase).** Tokens temporales firmados y QR para: asistencia a salidas pedagógicas, firma de asistencia a reuniones de planes locales y firma de entrevistas de apoderados. Incluye expiración, un solo uso, revocación y límite de intentos.
 
-## Modelo de roles vigente
+Después: **F1.7** (evidencia de firma: hash, timestamp, IP, dispositivo) y **F1.8** (suite de seguridad).
 
-| Rol | Alcance típico |
+## Pantallas disponibles
+
+| Ruta | Qué hace |
 |---|---|
-| `SOSTENEDOR` | Todos los permisos; queda asignado a quien crea el establecimiento |
-| `DIRECTOR` | PME, comparativas, evidencias, auditoría |
-| `UTP` | Validación de instrumentos, DIA, carga académica |
-| `DOCENTE` | Talleres, asistencia, convivencia; sin administración |
-| `PSICOSOCIAL` | Derivaciones, fichas y convivencia |
+| `/login` | Sesión real contra la API |
+| `/` | Estado de la API |
+| `/establecimientos` | Alta de establecimiento, años y activación/cierre |
+| `/usuarios` | Cuentas, activar/desactivar y roles por establecimiento |
 
-20 permisos `recurso.accion`. Sin asignación de rol **no hay permisos**.
+Cabecera: selector de establecimiento activo y año escolar `ACTIVO`.
+
+## Modelo de roles
+
+`SOSTENEDOR` · `DIRECTOR` · `UTP` · `DOCENTE` · `PSICOSOCIAL`, con 20 permisos `recurso.accion`. Sin asignación de rol **no hay permisos**. Quien crea un establecimiento queda como `SOSTENEDOR` de él.
 
 ## Auditoría
 
-Toda acción sensible deja un registro inmutable en `audit_logs`:
-
-`establecimiento.creado` · `anio.creado|actualizado|activado|cerrado` · `rol.asignado|revocado` · `sesion.iniciada|fallida|cerrada`
-
-Consulta: `GET /api/auditoria?establecimiento_id=…` (permiso `auditoria.leer`). `UPDATE` y `DELETE` los bloquean disparadores de la base.
+`audit_logs` es append-only por disparadores de base. Acciones registradas: establecimiento, año escolar, roles, usuarios y sesión (incluye login fallido).
 
 ## ⚠️ Al actualizar una base existente
 
@@ -63,23 +64,11 @@ Consulta: `GET /api/auditoria?establecimiento_id=…` (permiso `auditoria.leer`)
 
 Credenciales de demostración: `director@liceo.cl` / `demo1234`.
 
-## Cómo levantarlo
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn prismapme.main:app --reload --port 8000
-```
-
-```powershell
-cd frontend; npm run dev
-```
-
-En VS Code: `F5` → **Todo: API + Frontend**.
-
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 118 pruebas
-cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 21 pruebas
+.\.venv\Scripts\python.exe -m pytest            # 125 pruebas
+cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 25 pruebas
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -93,15 +82,23 @@ python scripts/verificar_proyecto.py
 
 Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009 y ADR-010 (SQLite como motor definitivo).
 
-## Bloqueos y deuda anotada
+## Bloqueos
 
-- **Docker no instalado**: F0.6 escrito pero sin verificar.
-- **Sin pantalla de usuarios**: la API de roles existe, la interfaz llega en F1.5.
-- **Sin alta de usuarios por API**: los usuarios se crean solo por seed o script (F1.5).
-- **Auditoría sin retención**: crece indefinidamente; definir política (junto con ADR-008).
-- **Tokens en `localStorage`**: un XSS podría leerlos.
-- Prueba de carga de escritura (ADR-010) pendiente antes de F1.6.
+| Pendiente | Motivo / cuándo |
+|---|---|
+| **F0.6 Docker** | No hay Docker instalado en la máquina de desarrollo. Escrito, sin verificar |
+| **F1.6 accesos públicos** | Siguiente slice; requiere diseño de tokens de un solo uso |
+| **F1.7 evidencia de firma** | Depende de F1.6. Además ADR-005 define su alcance legal |
+| **F1.8 suite de seguridad** | Depende de F1.6 y F1.7 |
+| **ADR-005 firma legal** | Decisión de negocio, no técnica |
+| **ADR-008 datos de menores** | Decisión legal; condiciona el modelo de Fase 5 |
+| **Auditoría sin retención** | Crece indefinidamente; definir política con ADR-008 |
+| **Sin recuperar/cambiar clave** | No estaba en F1.2-F1.5; hoy la clave la fija el administrador |
+| **Sin paginación en usuarios** | El listado es completo; suficiente por ahora |
+| **Tokens en `localStorage`** | Un XSS podría leerlos; revisar junto con CSP |
+| **Prueba de carga SQLite** | Antes de F1.6 (firmas en ráfaga, ADR-010) |
+| **Cobertura mínima** | Sin umbral acordado |
 
 ## Última actualización
 
-`2026-12-14 11:29` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 11:33` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

@@ -297,7 +297,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
-| 1 | 10 | 4 | En curso: F1.1-F1.4 hechos, sigue F1.5 | 2026-12-11 | |
+| 1 | 10 | 5 | En curso: F1.1-F1.5 hechos, sigue F1.6 | 2026-12-11 | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
