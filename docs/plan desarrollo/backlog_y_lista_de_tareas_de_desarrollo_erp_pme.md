@@ -51,7 +51,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
   - [x] **T2.0.2:** CRUD de **estudiantes** por año y curso, con RUN válido y único dentro del año. → Tabla `estudiante` (migración 0009), módulo 11, guardia de borrado de curso y pantalla `/estudiantes`.
   - [x] **T2.0.3:** CRUD de **apoderados** y vínculo `estudiante_apoderado` con parentesco y titular. → Tablas `apoderado` y `estudiante_apoderado` (migración 0010), titular único y pantalla `/apoderados`.
 - [x] **T2.1:** Cargar catálogo de los **58 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional. → Tablas globales (migración 0011), enunciado y página del PDF por estándar, API `/api/catalogo/estandares` y pantalla `/pme`; ADR-014. El catálogo base del **Manual de Buenas Prácticas Docentes** no está en este PDF y queda pendiente como fuente aparte.
-- [ ] **T2.2:** Desarrollar **Selección Anual PME** para que el establecimiento elija qué estándares e indicadores priorizará y evaluará en el año.
+- [x] **T2.2:** Selección anual de estándares e indicadores priorizados. → Tablas `pme_anual` y `pme_estandar_seleccionado` (migración 0012), API y selección desde `/pme`, con unicidad y año editable.
 - [ ] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y requisito de evidencia).
 - [ ] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7).
 

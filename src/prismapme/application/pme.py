@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
+from prismapme.domain.nucleo.reglas import exigir_editable
 from prismapme.domain.pme import catalogo
-from prismapme.errores import NoEncontrado
+from prismapme.errores import Conflicto, NoEncontrado
 from prismapme.infrastructure.db.models import (
+    AnioEscolar,
     DimensionEstandar,
     EstandarIndicativo,
+    PmeAnual,
+    PmeEstandarSeleccionado,
     SubdimensionEstandar,
 )
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
@@ -110,3 +114,169 @@ def obtener_estandar(uow: UnitOfWork, codigo: str) -> EstandarIndicativo:
     if estandar is None:
         raise NoEncontrado("El estándar no existe en el catálogo.")
     return estandar
+
+
+# --- selección anual (T2.2) ------------------------------------------------
+
+
+def _anio_del_establecimiento(
+    uow: UnitOfWork, establecimiento_id: str, anio_escolar_id: str
+) -> AnioEscolar:
+    anio = uow.requiere_sesion().scalars(
+        select(AnioEscolar).where(
+            AnioEscolar.id == anio_escolar_id,
+            AnioEscolar.establecimiento_id == establecimiento_id,
+        )
+    ).first()
+    if anio is None:
+        raise NoEncontrado("El año escolar no existe en este establecimiento.")
+    return anio
+
+
+def _anio_editable(
+    uow: UnitOfWork, establecimiento_id: str, anio_escolar_id: str
+) -> AnioEscolar:
+    anio = _anio_del_establecimiento(uow, establecimiento_id, anio_escolar_id)
+    exigir_editable(anio.estado)
+    return anio
+
+
+def _pme_anual(
+    uow: UnitOfWork, establecimiento_id: str, anio_escolar_id: str
+) -> PmeAnual | None:
+    return uow.requiere_sesion().scalars(
+        select(PmeAnual).where(
+            PmeAnual.establecimiento_id == establecimiento_id,
+            PmeAnual.anio_escolar_id == anio_escolar_id,
+        )
+    ).first()
+
+
+def seleccionar_estandar(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    codigo: str,
+) -> tuple[
+    PmeEstandarSeleccionado,
+    EstandarIndicativo,
+    SubdimensionEstandar,
+    DimensionEstandar,
+]:
+    anio = _anio_editable(uow, establecimiento_id, anio_escolar_id)
+    estandar = obtener_estandar(uow, codigo)
+    sesion = uow.requiere_sesion()
+
+    pme_anual = _pme_anual(uow, establecimiento_id, anio.id)
+    if pme_anual is None:
+        pme_anual = PmeAnual(
+            establecimiento_id=establecimiento_id, anio_escolar_id=anio.id
+        )
+        sesion.add(pme_anual)
+        sesion.flush()
+
+    repetido = sesion.scalars(
+        select(PmeEstandarSeleccionado).where(
+            PmeEstandarSeleccionado.pme_anual_id == pme_anual.id,
+            PmeEstandarSeleccionado.estandar_id == estandar.id,
+        )
+    ).first()
+    if repetido is not None:
+        raise Conflicto("El estándar ya está seleccionado en este año escolar.")
+
+    seleccion = PmeEstandarSeleccionado(
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=anio.id,
+        pme_anual_id=pme_anual.id,
+        estandar_id=estandar.id,
+    )
+    sesion.add(seleccion)
+    sesion.flush()
+
+    subdimension = sesion.get(SubdimensionEstandar, estandar.subdimension_id)
+    assert subdimension is not None
+    dimension = sesion.get(DimensionEstandar, subdimension.dimension_id)
+    assert dimension is not None
+    return seleccion, estandar, subdimension, dimension
+
+
+def listar_seleccion(
+    uow: UnitOfWork, *, establecimiento_id: str, anio_escolar_id: str
+) -> tuple[
+    PmeAnual | None,
+    list[
+        tuple[
+            PmeEstandarSeleccionado,
+            EstandarIndicativo,
+            SubdimensionEstandar,
+            DimensionEstandar,
+        ]
+    ],
+]:
+    anio = _anio_del_establecimiento(uow, establecimiento_id, anio_escolar_id)
+    pme_anual = _pme_anual(uow, establecimiento_id, anio.id)
+    if pme_anual is None:
+        return None, []
+
+    sesion = uow.requiere_sesion()
+    sentencia = (
+        select(
+            PmeEstandarSeleccionado,
+            EstandarIndicativo,
+            SubdimensionEstandar,
+            DimensionEstandar,
+        )
+        .join(
+            EstandarIndicativo,
+            PmeEstandarSeleccionado.estandar_id == EstandarIndicativo.id,
+        )
+        .join(
+            SubdimensionEstandar,
+            EstandarIndicativo.subdimension_id == SubdimensionEstandar.id,
+        )
+        .join(
+            DimensionEstandar,
+            SubdimensionEstandar.dimension_id == DimensionEstandar.id,
+        )
+        .where(PmeEstandarSeleccionado.pme_anual_id == pme_anual.id)
+        .where(PmeEstandarSeleccionado.establecimiento_id == establecimiento_id)
+        .order_by(
+            DimensionEstandar.numero,
+            SubdimensionEstandar.numero,
+            EstandarIndicativo.codigo,
+        )
+    )
+    filas = sesion.execute(sentencia).all()
+    return pme_anual, [
+        (fila[0], fila[1], fila[2], fila[3]) for fila in filas
+    ]
+
+
+def retirar_estandar(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    codigo: str,
+) -> PmeEstandarSeleccionado:
+    anio = _anio_editable(uow, establecimiento_id, anio_escolar_id)
+    estandar = obtener_estandar(uow, codigo)
+    sesion = uow.requiere_sesion()
+
+    pme_anual = _pme_anual(uow, establecimiento_id, anio.id)
+    if pme_anual is None:
+        raise NoEncontrado("El estándar no está seleccionado en este año escolar.")
+
+    seleccion = sesion.scalars(
+        select(PmeEstandarSeleccionado).where(
+            PmeEstandarSeleccionado.pme_anual_id == pme_anual.id,
+            PmeEstandarSeleccionado.estandar_id == estandar.id,
+        )
+    ).first()
+    if seleccion is None:
+        raise NoEncontrado("El estándar no está seleccionado en este año escolar.")
+
+    sesion.delete(seleccion)
+    sesion.flush()
+    return seleccion

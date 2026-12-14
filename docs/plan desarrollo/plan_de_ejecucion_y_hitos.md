@@ -26,7 +26,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
 | 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
-| 2 | Catálogo PME y planes locales | En curso (T2.2) | 10-12 días |
+| 2 | Catálogo PME y planes locales | En curso (T2.3) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
 | 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
@@ -306,10 +306,10 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
 | 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
-| 2 | 7 | 4 | T2.0 y T2.1 hechos, sigue T2.2 | 2026-12-14 | |
+| 2 | 7 | 5 | T2.1 y T2.2 hechos, sigue T2.3 | 2026-12-14 | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** ejecutar T2.2 (selección anual de estándares e indicadores priorizados).
+**Próximo paso inmediato:** ejecutar T2.3 (acciones PME con metas, responsables, plazos, presupuesto y requisito de evidencia).

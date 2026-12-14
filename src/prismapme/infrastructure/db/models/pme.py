@@ -7,10 +7,15 @@ oficial para que su trazabilidad sea comprobable.
 
 from __future__ import annotations
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from prismapme.infrastructure.db.base import Base, ConIdentificador
+from prismapme.infrastructure.db.base import (
+    Base,
+    ConAlcanceDeEstablecimiento,
+    ConIdentificador,
+    ConMarcasDeTiempo,
+)
 
 
 class DimensionEstandar(ConIdentificador, Base):
@@ -48,3 +53,35 @@ class EstandarIndicativo(ConIdentificador, Base):
 
     def __repr__(self) -> str:
         return f"EstandarIndicativo(codigo={self.codigo!r})"
+
+
+class PmeAnual(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Contenedor de la selección anual de estándares de un establecimiento."""
+
+    __tablename__ = "pme_anual"
+    __table_args__ = (UniqueConstraint("establecimiento_id", "anio_escolar_id"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+
+
+class PmeEstandarSeleccionado(
+    ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base
+):
+    """Estándar elegido para el PME de un año (T2.2)."""
+
+    __tablename__ = "pme_estandar_seleccionado"
+    __table_args__ = (UniqueConstraint("pme_anual_id", "estandar_id"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    pme_anual_id: Mapped[str] = mapped_column(
+        ForeignKey("pme_anual.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    estandar_id: Mapped[str] = mapped_column(
+        ForeignKey("estandar_indicativo.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )

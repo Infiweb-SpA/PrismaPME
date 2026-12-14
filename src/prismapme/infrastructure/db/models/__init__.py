@@ -21,6 +21,8 @@ from prismapme.infrastructure.db.models.nucleo import (
 from prismapme.infrastructure.db.models.pme import (
     DimensionEstandar,
     EstandarIndicativo,
+    PmeAnual,
+    PmeEstandarSeleccionado,
     SubdimensionEstandar,
 )
 from prismapme.infrastructure.db.models.seguridad import (
@@ -47,6 +49,8 @@ __all__ = [
     "EstandarIndicativo",
     "EvidenciaFirma",
     "Permiso",
+    "PmeAnual",
+    "PmeEstandarSeleccionado",
     "RefreshToken",
     "RegistroPublico",
     "Rol",
