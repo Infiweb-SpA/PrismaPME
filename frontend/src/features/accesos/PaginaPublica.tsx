@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { ErrorApi } from "../../shared/api/cliente";
 import {
@@ -112,6 +112,12 @@ export function PaginaPublica() {
             <p className="texto-tenue">
               Guarda estos datos como comprobante de tu firma.
             </p>
+            <Link
+              className="boton boton--secundario"
+              to={`/v/${comprobante.evidencia.id}`}
+            >
+              Ver este comprobante
+            </Link>
           </div>
         ) : (
           <form className="formulario" onSubmit={alEnviar}>

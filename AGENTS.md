@@ -131,6 +131,7 @@ Copy-Item .env.example .env
 | `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "tema"` | Nueva migración |
 | `.\.venv\Scripts\python.exe scripts\respaldar.py` | Respaldo verificado de la base |
 | `.\.venv\Scripts\python.exe scripts\restaurar.py <respaldo> --forzar` | Restaurar |
+| `python scripts/verificar_evidencias.py` | Integridad de las evidencias de firma |
 | `python scripts/verificar_proyecto.py` | Consistencia documental |
 | `python scripts/nuevo_avance.py --help` | Registrar un avance |
 

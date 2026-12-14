@@ -121,6 +121,53 @@ def verificar(sesion: Session, evidencia: EvidenciaFirma) -> bool:
     )
 
 
+def _verificar_en_lote(
+    sesion: Session, evidencias: list[EvidenciaFirma]
+) -> list[Verificacion]:
+    """Verifica muchas evidencias con tres consultas, no tres por evidencia.
+
+    La vista administrativa puede listar cientos de firmas: pedir los registros
+    y las actividades de una vez evita el N+1.
+    """
+    if not evidencias:
+        return []
+
+    registros = {
+        registro.id: registro
+        for registro in sesion.scalars(
+            select(RegistroPublico).where(
+                RegistroPublico.id.in_(
+                    {evidencia.registro_publico_id for evidencia in evidencias}
+                )
+            )
+        )
+    }
+    actividades = {
+        actividad.id: actividad
+        for actividad in sesion.scalars(
+            select(SesionPublica).where(
+                SesionPublica.id.in_(
+                    {evidencia.sesion_publica_id for evidencia in evidencias}
+                )
+            )
+        )
+    }
+
+    resultados: list[Verificacion] = []
+    for evidencia in evidencias:
+        registro = registros.get(evidencia.registro_publico_id)
+        actividad = actividades.get(evidencia.sesion_publica_id)
+        integra = (
+            evidencia.version_huella == VERSION_HUELLA
+            and registro is not None
+            and actividad is not None
+            and calcular_huella(_carga(evidencia, registro, actividad))
+            == evidencia.hash_sha256
+        )
+        resultados.append(Verificacion(evidencia=evidencia, integra=integra))
+    return resultados
+
+
 def por_id(
     uow: UnitOfWork,
     evidencia_id: str,
@@ -160,12 +207,33 @@ def de_sesion(
     if actividad is None:
         raise NoEncontrado("La sesión de acceso no existe.")
 
-    evidencias = sesion.scalars(
-        select(EvidenciaFirma)
-        .where(EvidenciaFirma.sesion_publica_id == actividad.id)
-        .order_by(EvidenciaFirma.firmado_en)
+    evidencias = list(
+        sesion.scalars(
+            select(EvidenciaFirma)
+            .where(EvidenciaFirma.sesion_publica_id == actividad.id)
+            .order_by(EvidenciaFirma.firmado_en)
+        )
     )
-    return [
-        Verificacion(evidencia=evidencia, integra=verificar(sesion, evidencia))
-        for evidencia in evidencias
-    ]
+    return _verificar_en_lote(sesion, evidencias)
+
+
+def listar_todas(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str | None = None,
+    sesion_id: str | None = None,
+    limite: int = 1000,
+) -> list[Verificacion]:
+    """Evidencias de la base, verificadas en lote (herramienta de auditoría)."""
+    sentencia = (
+        select(EvidenciaFirma).order_by(EvidenciaFirma.firmado_en).limit(limite)
+    )
+    if establecimiento_id is not None:
+        sentencia = sentencia.where(
+            EvidenciaFirma.establecimiento_id == establecimiento_id
+        )
+    if sesion_id is not None:
+        sentencia = sentencia.where(EvidenciaFirma.sesion_publica_id == sesion_id)
+
+    sesion = uow.requiere_sesion()
+    return _verificar_en_lote(sesion, list(sesion.scalars(sentencia)))

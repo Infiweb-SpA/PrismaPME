@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { PaginaAccesos } from "./features/accesos/PaginaAccesos";
 import { PaginaPublica } from "./features/accesos/PaginaPublica";
+import { PaginaVerificacion } from "./features/accesos/PaginaVerificacion";
 import { PaginaLogin } from "./features/auth/PaginaLogin";
 import { RequiereSesion } from "./features/auth/RequiereSesion";
 import { PaginaEstablecimientos } from "./features/nucleo/PaginaEstablecimientos";
@@ -16,6 +17,7 @@ export function App() {
       <Route path="/login" element={<PaginaLogin />} />
       {/* Público: quien firma no tiene cuenta ni sesión. */}
       <Route path="/p/:token" element={<PaginaPublica />} />
+      <Route path="/v/:evidenciaId" element={<PaginaVerificacion />} />
 
       <Route element={<RequiereSesion />}>
         <Route

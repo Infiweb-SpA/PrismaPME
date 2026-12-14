@@ -147,5 +147,13 @@ describe("PaginaAccesos", () => {
 
     expect(await screen.findByText("Íntegra")).toBeInTheDocument();
     expect(screen.getByText("aaaaaaaaaaaa…")).toBeInTheDocument();
+
+    const escribir = vi.fn();
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: escribir },
+      configurable: true,
+    });
+    await usuario.click(screen.getByRole("button", { name: /copiar huella/i }));
+    expect(escribir).toHaveBeenCalledWith("a".repeat(64));
   });
 });

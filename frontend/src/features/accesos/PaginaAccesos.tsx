@@ -287,37 +287,51 @@ export function PaginaAccesos() {
                       </tr>
                     </thead>
                     <tbody>
-                      {registros.data.map((registro) => (
-                        <tr key={registro.id}>
-                          <td>{registro.run}</td>
-                          <td>{registro.nombre}</td>
-                          <td>
-                            {new Date(registro.creado_en).toLocaleTimeString("es-CL")}
-                          </td>
-                          <td>
-                            {registro.evidencia ? (
-                              <span className="tabla__evidencia">
-                                <span
-                                  className={`insignia ${
-                                    registro.evidencia.integra
-                                      ? "insignia--activo"
-                                      : "insignia--cerrado"
-                                  }`}
-                                >
-                                  {registro.evidencia.integra
-                                    ? "Íntegra"
-                                    : "Alterada"}
+                      {registros.data.map((registro) => {
+                        const evidencia = registro.evidencia;
+                        return (
+                          <tr key={registro.id}>
+                            <td>{registro.run}</td>
+                            <td>{registro.nombre}</td>
+                            <td>
+                              {new Date(registro.creado_en).toLocaleTimeString(
+                                "es-CL",
+                              )}
+                            </td>
+                            <td>
+                              {evidencia ? (
+                                <span className="tabla__evidencia">
+                                  <span
+                                    className={`insignia ${
+                                      evidencia.integra
+                                        ? "insignia--activo"
+                                        : "insignia--cerrado"
+                                    }`}
+                                  >
+                                    {evidencia.integra ? "Íntegra" : "Alterada"}
+                                  </span>
+                                  <code title={evidencia.hash_sha256}>
+                                    {evidencia.hash_sha256.slice(0, 12)}…
+                                  </code>
+                                  <button
+                                    type="button"
+                                    className="boton boton--mini boton--fantasma"
+                                    onClick={() => {
+                                      void navigator.clipboard?.writeText(
+                                        evidencia.hash_sha256,
+                                      );
+                                    }}
+                                  >
+                                    Copiar huella
+                                  </button>
                                 </span>
-                                <code title={registro.evidencia.hash_sha256}>
-                                  {registro.evidencia.hash_sha256.slice(0, 12)}…
-                                </code>
-                              </span>
-                            ) : (
-                              <span className="texto-tenue">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                              ) : (
+                                <span className="texto-tenue">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                   <p className="texto-tenue">

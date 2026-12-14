@@ -14,9 +14,9 @@ Siguiente slice: **F1.8** (suite de seguridad).
 
 ## Últimos avances
 
-1. `2026-12-14 12:01` — Evidencia de firma con huella SHA-256 append-only → `bitacora/2026-12-14-1201-evidencia-de-firma-con-huella-sha-256-append-only.md`
-2. `2026-12-14 11:46` — Accesos públicos reutilizables con QR y reintento de escritura → `bitacora/2026-12-14-1146-accesos-publicos.md`
-3. `2026-12-14 11:33` — Administración de usuarios y selector de establecimiento → `bitacora/2026-12-14-1133-usuarios.md`
+1. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
+2. `2026-12-14 12:01` — Evidencia de firma con huella SHA-256 append-only → `bitacora/2026-12-14-1201-evidencia-de-firma-con-huella-sha-256-append-only.md`
+3. `2026-12-14 11:46` — Accesos públicos reutilizables con QR y reintento de escritura → `bitacora/2026-12-14-1146-accesos-publicos.md`
 
 ## Avance por fase
 
@@ -48,6 +48,7 @@ Siguiente slice: **F1.8** (suite de seguridad).
 - Cada firma crea un registro **append-only** con huella **SHA-256**, timestamp UTC, IP, dispositivo, método y hash del token.
 - La huella cubre también el registro y el acto: si algo se altera, la verificación falla.
 - Comprobante público en `/api/publico/evidencias/{id}`; la vista `/accesos` muestra la huella y si sigue **íntegra**.
+- La ruta pública `/v/{id}` muestra el comprobante y su verificación; `scripts/verificar_evidencias.py` audita todas las evidencias en lote.
 - Texto de alcance visible al firmar: es evidencia interna, no firma electrónica avanzada.
 
 ## Pantallas
@@ -56,6 +57,7 @@ Siguiente slice: **F1.8** (suite de seguridad).
 |---|---|---|
 | `/login` | Público | Sesión real |
 | `/p/:token` | **Público** | Firmar asistencia desde un enlace o QR |
+| `/v/:evidenciaId` | **Público** | Verificar un comprobante de firma |
 | `/` | Sesión | Estado de la API |
 | `/establecimientos` | Sesión | Altas, años y activación |
 | `/usuarios` | Sesión | Cuentas, activar/desactivar y roles |
@@ -73,8 +75,8 @@ Credenciales de demostración: `director@liceo.cl` / `demo1234`.
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 165 pruebas
-cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 32 pruebas
+.\.venv\Scripts\python.exe -m pytest            # 169 pruebas
+cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 34 pruebas
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -105,4 +107,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 12:01` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 12:11` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

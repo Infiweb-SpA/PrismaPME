@@ -38,6 +38,14 @@ export type Comprobante = Pick<
   "id" | "hash_sha256" | "metodo" | "firmado_en"
 >;
 
+export type EvidenciaPublica = Comprobante & {
+  run: string;
+  titulo: string;
+  tipo: TipoAcceso;
+  establecimiento: string;
+  integra: boolean;
+};
+
 export type FirmaRegistrada = Omit<Registro, "evidencia"> & {
   evidencia: Comprobante;
 };
@@ -98,6 +106,10 @@ export function verificarEvidencia(
 
 export function obtenerActividad(token: string): Promise<Actividad> {
   return pedir<Actividad>(`/api/publico/${token}`);
+}
+
+export function obtenerComprobante(evidenciaId: string): Promise<EvidenciaPublica> {
+  return pedir<EvidenciaPublica>(`/api/publico/evidencias/${evidenciaId}`);
 }
 
 export function registrarFirma(

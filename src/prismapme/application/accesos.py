@@ -154,6 +154,14 @@ def registros(
 # --- lado público (sin autenticación) -------------------------------------
 
 
+def _validar_abierta(entidad: SesionPublica) -> None:
+    """La actividad debe aceptar firmas: ni cerrada ni vencida."""
+    if entidad.cerrada_en is not None:
+        raise Conflicto("La actividad ya fue cerrada por el responsable.")
+    if entidad.expira_en <= datetime.now(UTC):
+        raise Conflicto("La actividad expiró. Pide un enlace nuevo al responsable.")
+
+
 def por_token(uow: UnitOfWork, token: str) -> SesionPublica:
     """Resuelve un enlace y valida que siga vigente."""
     hash_token = hash_refresh_token(token)
@@ -164,33 +172,21 @@ def por_token(uow: UnitOfWork, token: str) -> SesionPublica:
     if entidad is None:
         raise NoEncontrado("El enlace no es válido.")
 
-    if entidad.cerrada_en is not None:
-        raise Conflicto("La actividad ya fue cerrada por el responsable.")
-
-    if entidad.expira_en <= datetime.now(UTC):
-        raise Conflicto("El enlace expiró. Pide uno nuevo al responsable.")
-
+    _validar_abierta(entidad)
     return entidad
 
 
-def registrar(
+def _registrar_firma(
     uow: UnitOfWork,
+    entidad: SesionPublica,
     *,
-    token: str,
     run: str,
     nombre: str,
     ip: str | None,
     user_agent: str | None,
-    metodo: MetodoFirma = MetodoFirma.ENLACE,
+    metodo: MetodoFirma,
 ) -> FirmaRegistrada:
-    """Registra la firma y su evidencia verificable (F1.7).
-
-    El método distingue una firma recogida en pantalla (``PANTALLA``, para los
-    flujos presenciales de Fase 2/5) de una hecha con el enlace público
-    (``ENLACE``).
-    """
-    entidad = por_token(uow, token)
-
+    """Registra la firma y su evidencia, venga de enlace o de pantalla."""
     if not validar_rut(run):
         raise DatosInvalidos("El RUN no es válido: revisa el dígito verificador.")
 
@@ -231,3 +227,54 @@ def registrar(
         dispositivo=user_agent,
     )
     return FirmaRegistrada(registro=registro, evidencia=evidencia)
+
+
+def registrar(
+    uow: UnitOfWork,
+    *,
+    token: str,
+    run: str,
+    nombre: str,
+    ip: str | None,
+    user_agent: str | None,
+) -> FirmaRegistrada:
+    """Firma con un enlace público; la evidencia queda como ``ENLACE``."""
+    entidad = por_token(uow, token)
+    return _registrar_firma(
+        uow,
+        entidad,
+        run=run,
+        nombre=nombre,
+        ip=ip,
+        user_agent=user_agent,
+        metodo=MetodoFirma.ENLACE,
+    )
+
+
+def registrar_presencial(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    sesion_id: str,
+    run: str,
+    nombre: str,
+    ip: str | None = None,
+    user_agent: str | None = None,
+) -> FirmaRegistrada:
+    """Firma en pantalla, con el alcance del establecimiento.
+
+    Reutiliza el mismo registro y evidencia que el enlace público, pero exige
+    que quien firma esté operando la sesión desde la vista autenticada de la
+    actividad. La evidencia queda como ``PANTALLA``.
+    """
+    entidad = _obtener(_sesiones(uow, establecimiento_id), sesion_id)
+    _validar_abierta(entidad)
+    return _registrar_firma(
+        uow,
+        entidad,
+        run=run,
+        nombre=nombre,
+        ip=ip,
+        user_agent=user_agent,
+        metodo=MetodoFirma.PANTALLA,
+    )

@@ -11,7 +11,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from prismapme.application import accesos, evidencias
+from prismapme.domain.firmas import MetodoFirma
 from prismapme.domain.nucleo.rut import calcular_dv
+from prismapme.errores import Conflicto
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.infrastructure.security.tokens import hash_refresh_token
 
@@ -163,6 +166,52 @@ def test_dos_firmas_generan_huellas_distintas(cliente_bd: TestClient) -> None:
     )
 
 
+def test_la_firma_presencial_queda_como_pantalla(cliente_bd: TestClient) -> None:
+    establecimiento = _preparar(cliente_bd)
+    acceso = _crear_acceso(cliente_bd, establecimiento)
+
+    with UnitOfWork(fabrica_de(cliente_bd)) as uow:
+        firma = accesos.registrar_presencial(
+            uow,
+            establecimiento_id=establecimiento,
+            sesion_id=acceso["id"],
+            run=RUT_VALIDO,
+            nombre="Ana Pérez",
+            ip="10.0.0.9",
+            user_agent="Pantalla de la sala",
+        )
+        evidencia_id = firma.evidencia.id
+
+    with UnitOfWork(fabrica_de(cliente_bd)) as uow:
+        verificacion = evidencias.por_id(uow, evidencia_id)
+
+    assert verificacion.evidencia.metodo is MetodoFirma.PANTALLA
+    assert verificacion.evidencia.ip == "10.0.0.9"
+    assert verificacion.evidencia.dispositivo == "Pantalla de la sala"
+    assert verificacion.integra is True
+
+
+def test_la_firma_presencial_respeta_el_cierre(cliente_bd: TestClient) -> None:
+    establecimiento = _preparar(cliente_bd)
+    acceso = _crear_acceso(cliente_bd, establecimiento)
+    cerrar = cliente_bd.post(
+        f"/api/establecimientos/{establecimiento}/accesos/{acceso['id']}/cerrar"
+    )
+    assert cerrar.status_code == 200
+
+    with (
+        pytest.raises(Conflicto, match="cerrada"),
+        UnitOfWork(fabrica_de(cliente_bd)) as uow,
+    ):
+        accesos.registrar_presencial(
+            uow,
+            establecimiento_id=establecimiento,
+            sesion_id=acceso["id"],
+            run=RUT_VALIDO,
+            nombre="Ana Pérez",
+        )
+
+
 # --- inmutabilidad ---------------------------------------------------------
 
 
@@ -286,6 +335,43 @@ def test_el_listado_de_registros_incluye_la_evidencia(
     assert len(evidencias) == 1
     assert evidencias[0]["hash_sha256"] == comprobante["hash_sha256"]
     assert evidencias[0]["integra"] is True
+
+
+def test_la_verificacion_en_lote_cubre_varias_firmas(cliente_bd: TestClient) -> None:
+    establecimiento = _preparar(cliente_bd)
+    acceso = _crear_acceso(cliente_bd, establecimiento)
+    for numero in range(20_000_001, 20_000_004):
+        _firmar(cliente_bd, acceso["token"], run=_rut(numero), nombre=f"Alumno {numero}")
+
+    listado = cliente_bd.get(
+        f"/api/establecimientos/{establecimiento}/accesos/{acceso['id']}/evidencias"
+    ).json()
+
+    assert len(listado) == 3
+    assert all(evidencia["integra"] for evidencia in listado)
+
+    with UnitOfWork(fabrica_de(cliente_bd)) as uow:
+        todas = evidencias.listar_todas(uow, establecimiento_id=establecimiento)
+
+    assert len(todas) == 3
+    assert all(verificacion.integra for verificacion in todas)
+
+
+def test_listar_todas_detecta_una_alteracion(cliente_bd: TestClient) -> None:
+    establecimiento = _preparar(cliente_bd)
+    acceso = _crear_acceso(cliente_bd, establecimiento)
+    firma = _firmar(cliente_bd, acceso["token"])
+
+    with UnitOfWork(fabrica_de(cliente_bd)) as uow:
+        uow.requiere_sesion().execute(
+            text("update registro_publico set nombre = 'Otra Persona' where id = :id"),
+            {"id": firma["id"]},
+        )
+
+    with UnitOfWork(fabrica_de(cliente_bd)) as uow:
+        todas = evidencias.listar_todas(uow, establecimiento_id=establecimiento)
+
+    assert [verificacion.integra for verificacion in todas] == [False]
 
 
 def test_la_evidencia_sobrevive_al_cierre_del_enlace(

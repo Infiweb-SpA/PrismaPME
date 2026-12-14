@@ -79,6 +79,9 @@ describe("PaginaPublica", () => {
     expect(await screen.findByText(/registro completado/i)).toBeInTheDocument();
     expect(screen.getByText(COMPROBANTE.hash_sha256)).toBeInTheDocument();
     expect(screen.getByText(/guarda estos datos/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /ver este comprobante/i }),
+    ).toHaveAttribute("href", "/v/ev-1");
     const llamada = espia.mock.calls.find(
       ([ruta, opciones]) =>
         ruta === "/api/publico/tok-123/registros" && opciones?.method === "POST",
