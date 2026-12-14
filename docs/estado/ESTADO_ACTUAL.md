@@ -5,18 +5,19 @@
 
 ## En una línea
 
-Fase 1 cerrada: sesión, roles, auditoría, accesos públicos con QR, evidencia de firma verificable y suite de seguridad en verde. Sigue la Fase 2 (catálogo PME).
+Fase 2 cerrada: catálogo de 58 estándares, nómina, acciones PME y planes locales con reuniones, acuerdos y asistencia por QR. Sigue la Fase 3 (talleres e instrumentos).
 
 ## Fase actual
 
-**Fase 2 — Catálogo PME y planes locales.** Último slice cerrado: **T2.3** (acciones PME).
-Siguiente slice: **T2.4** (planes locales y reuniones).
+**Fase 3 — Talleres, instrumentos y validación UTP.** Por detallar.
+Fase 2 cerrada el 2026-12-14 con **T2.4** (planes locales y reuniones).
+Primer slice: **T3.1** (talleres y salidas vinculados a acciones PME).
 
 ## Últimos avances
 
-1. `2026-12-14 14:58` — Acciones PME con meta, responsable, plazos, presupuesto y evidencia → `bitacora/2026-12-14-1458-acciones-pme-con-meta-responsable-plazos-presupuesto-y-evide.md`
-2. `2026-12-14 14:46` — Selección anual de estándares PME sin duplicados → `bitacora/2026-12-14-1446-seleccion-anual-de-estandares-pme-sin-duplicados.md`
-3. `2026-12-14 14:36` — Catálogo de 58 estándares oficiales con trazabilidad al PDF → `bitacora/2026-12-14-1436-catalogo-de-58-estandares-oficiales-con-trazabilidad-al-pdf.md`
+1. `2026-12-14 15:18` — Planes locales, reuniones, acuerdos y asistencia por QR → `bitacora/2026-12-14-1518-planes-locales-reuniones-acuerdos-y-asistencia-por-qr.md`
+2. `2026-12-14 14:58` — Acciones PME con meta, responsable, plazos, presupuesto y evidencia → `bitacora/2026-12-14-1458-acciones-pme-con-meta-responsable-plazos-presupuesto-y-evide.md`
+3. `2026-12-14 14:46` — Selección anual de estándares PME sin duplicados → `bitacora/2026-12-14-1446-seleccion-anual-de-estandares-pme-sin-duplicados.md`
 
 ## Avance por fase
 
@@ -24,15 +25,15 @@ Siguiente slice: **T2.4** (planes locales y reuniones).
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
-| 2 — Catálogo PME y planes locales | 7 | 6 | En curso: sigue T2.4 |
-| 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
+| 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
+| 3 — Talleres e instrumentos | 4 | 0 | Siguiente: T3.1 |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**T2.4 — planes locales y reuniones.** Planes locales por año, reuniones con acuerdos y firma de asistencia reutilizando los enlaces públicos (F1.6) y la evidencia (F1.7). Con esto cierra la Fase 2. El catálogo oficial tiene **58 estándares** (4 dimensiones, 12 subdimensiones), no 34 (ADR-014).
+**Fase 3 — Talleres, instrumentos y validación UTP.** Detallar sus slices al nivel de las fases anteriores y comenzar por **T3.1**: talleres y salidas pedagógicas vinculados a acciones PME. Después T3.2 (checklists y rúbricas versionadas), T3.3 (validación UTP con estados) y T3.4 (asistencia QR y evaluación por habilidades).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -78,6 +79,7 @@ Siguiente slice: **T2.4** (planes locales y reuniones).
 | `/apoderados` | Sesión | Apoderados y sus vínculos con estudiantes |
 | `/pme` | Sesión | Catálogo de 58 estándares y selección anual del PME |
 | `/acciones` | Sesión | Acciones PME por año con meta, plazos y presupuesto |
+| `/planes` | Sesión | Planes locales, reuniones, acuerdos y asistencia QR |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -93,8 +95,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 264 pruebas, 92.07%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 49 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 272 pruebas, 92.16%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 51 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -125,4 +127,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 14:58` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 15:18` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

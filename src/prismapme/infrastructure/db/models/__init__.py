@@ -20,10 +20,13 @@ from prismapme.infrastructure.db.models.nucleo import (
 )
 from prismapme.infrastructure.db.models.pme import (
     AccionPme,
+    AcuerdoReunion,
     DimensionEstandar,
     EstandarIndicativo,
+    PlanLocal,
     PmeAnual,
     PmeEstandarSeleccionado,
+    ReunionGestion,
     SubdimensionEstandar,
 )
 from prismapme.infrastructure.db.models.seguridad import (
@@ -39,6 +42,7 @@ from prismapme.infrastructure.db.models.seguridad import (
 __all__ = [
     "AccessTokenRevocado",
     "AccionPme",
+    "AcuerdoReunion",
     "AnioEscolar",
     "Apoderado",
     "AuditLog",
@@ -51,10 +55,12 @@ __all__ = [
     "EstandarIndicativo",
     "EvidenciaFirma",
     "Permiso",
+    "PlanLocal",
     "PmeAnual",
     "PmeEstandarSeleccionado",
     "RefreshToken",
     "RegistroPublico",
+    "ReunionGestion",
     "Rol",
     "RolPermiso",
     "SesionPublica",

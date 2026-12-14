@@ -25,6 +25,9 @@ from prismapme.interfaces.api.routes import (
     usuarios,
 )
 from prismapme.interfaces.api.routes import (
+    planes as rutas_planes,
+)
+from prismapme.interfaces.api.routes import (
     pme as rutas_pme,
 )
 from prismapme.interfaces.api.routes import (
@@ -51,3 +54,4 @@ api_router.include_router(rutas_academico.router)
 api_router.include_router(rutas_pme.router)
 api_router.include_router(rutas_pme_seleccion.router)
 api_router.include_router(rutas_pme_acciones.router)
+api_router.include_router(rutas_planes.router)

@@ -154,3 +154,153 @@ export function eliminarAccion(
     { method: "DELETE" },
   );
 }
+
+export type PlanLocal = {
+  id: string;
+  anio_escolar_id: string;
+  nombre: string;
+  descripcion: string;
+  creado_en: string;
+};
+
+export type ReunionGestion = {
+  id: string;
+  plan_local_id: string;
+  anio_escolar_id: string;
+  titulo: string;
+  fecha: string;
+  descripcion: string;
+  sesion_publica_id: string | null;
+  creado_en: string;
+};
+
+export type AcuerdoReunion = {
+  id: string;
+  reunion_id: string;
+  texto: string;
+  responsable: string | null;
+  fecha_compromiso: string | null;
+  creado_en: string;
+};
+
+export type AccesoReunion = {
+  sesion_publica_id: string;
+  token: string;
+  expira_en: string;
+};
+
+export function listarPlanes(
+  establecimientoId: string,
+  anioEscolarId: string,
+): Promise<PlanLocal[]> {
+  return pedir<PlanLocal[]>(
+    `/api/establecimientos/${establecimientoId}/planes-locales?anio_escolar_id=${encodeURIComponent(anioEscolarId)}`,
+  );
+}
+
+export function crearPlan(
+  establecimientoId: string,
+  datos: { anio_escolar_id: string; nombre: string; descripcion: string },
+): Promise<PlanLocal> {
+  return pedir<PlanLocal>(
+    `/api/establecimientos/${establecimientoId}/planes-locales`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function eliminarPlan(
+  establecimientoId: string,
+  planId: string,
+): Promise<void> {
+  return pedir<void>(
+    `/api/establecimientos/${establecimientoId}/planes-locales/${planId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function listarReuniones(
+  establecimientoId: string,
+  planId: string,
+): Promise<ReunionGestion[]> {
+  return pedir<ReunionGestion[]>(
+    `/api/establecimientos/${establecimientoId}/planes-locales/${planId}/reuniones`,
+  );
+}
+
+export function crearReunion(
+  establecimientoId: string,
+  planId: string,
+  datos: { titulo: string; fecha: string; descripcion: string },
+): Promise<ReunionGestion> {
+  return pedir<ReunionGestion>(
+    `/api/establecimientos/${establecimientoId}/planes-locales/${planId}/reuniones`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function eliminarReunion(
+  establecimientoId: string,
+  reunionId: string,
+): Promise<void> {
+  return pedir<void>(
+    `/api/establecimientos/${establecimientoId}/reuniones/${reunionId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function generarAccesoReunion(
+  establecimientoId: string,
+  reunionId: string,
+): Promise<AccesoReunion> {
+  return pedir<AccesoReunion>(
+    `/api/establecimientos/${establecimientoId}/reuniones/${reunionId}/acceso`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    },
+  );
+}
+
+export function listarAcuerdos(
+  establecimientoId: string,
+  reunionId: string,
+): Promise<AcuerdoReunion[]> {
+  return pedir<AcuerdoReunion[]>(
+    `/api/establecimientos/${establecimientoId}/reuniones/${reunionId}/acuerdos`,
+  );
+}
+
+export function crearAcuerdo(
+  establecimientoId: string,
+  reunionId: string,
+  datos: { texto: string; responsable?: string; fecha_compromiso?: string | null },
+): Promise<AcuerdoReunion> {
+  return pedir<AcuerdoReunion>(
+    `/api/establecimientos/${establecimientoId}/reuniones/${reunionId}/acuerdos`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function eliminarAcuerdo(
+  establecimientoId: string,
+  reunionId: string,
+  acuerdoId: string,
+): Promise<void> {
+  return pedir<void>(
+    `/api/establecimientos/${establecimientoId}/reuniones/${reunionId}/acuerdos/${acuerdoId}`,
+    { method: "DELETE" },
+  );
+}

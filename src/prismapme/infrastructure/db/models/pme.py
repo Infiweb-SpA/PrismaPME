@@ -121,3 +121,68 @@ class AccionPme(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo
 
     def __repr__(self) -> str:
         return f"AccionPme(nombre={self.nombre!r})"
+
+
+class PlanLocal(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Plan local de un año escolar (T2.4)."""
+
+    __tablename__ = "plan_local"
+    __table_args__ = (
+        UniqueConstraint("establecimiento_id", "anio_escolar_id", "nombre"),
+    )
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    nombre: Mapped[str] = mapped_column(String(120), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+
+    def __repr__(self) -> str:
+        return f"PlanLocal(nombre={self.nombre!r})"
+
+
+class ReunionGestion(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Reunión de gestión de un plan local, con enlace opcional de asistencia."""
+
+    __tablename__ = "reunion_gestion"
+    __table_args__ = (UniqueConstraint("sesion_publica_id"),)
+
+    plan_local_id: Mapped[str] = mapped_column(
+        ForeignKey("plan_local.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    titulo: Mapped[str] = mapped_column(String(200), nullable=False)
+    fecha: Mapped[date] = mapped_column(Date, nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    sesion_publica_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sesion_publica.id", ondelete="SET NULL"),
+        default=None,
+        index=True,
+    )
+
+    def __repr__(self) -> str:
+        return f"ReunionGestion(titulo={self.titulo!r})"
+
+
+class AcuerdoReunion(
+    ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base
+):
+    """Acuerdo o decisión registrada en una reunión de gestión."""
+
+    __tablename__ = "acuerdo_reunion"
+
+    reunion_id: Mapped[str] = mapped_column(
+        ForeignKey("reunion_gestion.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    responsable: Mapped[str | None] = mapped_column(String(120), default=None)
+    fecha_compromiso: Mapped[date | None] = mapped_column(Date, default=None)

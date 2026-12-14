@@ -53,7 +53,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **T2.1:** Cargar catálogo de los **58 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional. → Tablas globales (migración 0011), enunciado y página del PDF por estándar, API `/api/catalogo/estandares` y pantalla `/pme`; ADR-014. El catálogo base del **Manual de Buenas Prácticas Docentes** no está en este PDF y queda pendiente como fuente aparte.
 - [x] **T2.2:** Selección anual de estándares e indicadores priorizados. → Tablas `pme_anual` y `pme_estandar_seleccionado` (migración 0012), API y selección desde `/pme`, con unicidad y año editable.
 - [x] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y requisito de evidencia). → Tabla `pme_accion` (migración 0013), vínculo a estándar seleccionado, presupuesto CLP entero, auditoría y pantalla `/acciones`.
-- [ ] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7).
+- [x] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7). → Tablas `plan_local`, `reunion_gestion` y `acuerdo_reunion` (migración 0014), enlace de asistencia tipo `REUNION`, auditoría y pantalla `/planes`.
 
 ### FASE 3: Talleres, Salidas Pedagógicas, Checklists/Rúbricas y Validación UTP
 - [ ] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME.
