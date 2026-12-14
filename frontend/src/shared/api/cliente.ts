@@ -1,13 +1,14 @@
 /**
  * Cliente HTTP único del frontend.
  *
- * Tres reglas:
+ * Reglas:
  * 1. Rutas relativas: en desarrollo las resuelve el proxy de Vite y en
  *    producción el mismo origen. No hay URL de API embebida ni CORS.
  * 2. Todo error del backend llega como Problem Details (RFC 9457); aquí se
  *    convierte en `ErrorApi` para que la interfaz muestre título y referencia.
- * 3. Si una petición devuelve 401, se intenta renovar la sesión una sola vez
- *    con el refresh token y se repite la petición.
+ * 3. El access token vive **solo en memoria**. El refresh viaja en una cookie
+ *    HttpOnly que el navegador no puede leer: un XSS no puede robarlo. Si una
+ *    petición devuelve 401, se renueva con la cookie una sola vez y se repite.
  */
 
 export type Problema = {
@@ -33,54 +34,39 @@ export class ErrorApi extends Error {
   }
 }
 
-const CLAVE_ACCESS = "prismapme.access";
-const CLAVE_REFRESH = "prismapme.refresh";
+let accessToken: string | null = null;
 
-export function guardarTokens(access: string, refresh: string): void {
-  localStorage.setItem(CLAVE_ACCESS, access);
-  localStorage.setItem(CLAVE_REFRESH, refresh);
-}
-
-export function limpiarTokens(): void {
-  localStorage.removeItem(CLAVE_ACCESS);
-  localStorage.removeItem(CLAVE_REFRESH);
+export function guardarAccess(token: string | null): void {
+  accessToken = token;
 }
 
 export function tokenDeAcceso(): string | null {
-  return localStorage.getItem(CLAVE_ACCESS);
+  return accessToken;
 }
 
-export function tokenDeRefresco(): string | null {
-  return localStorage.getItem(CLAVE_REFRESH);
-}
-
-export function haySesion(): boolean {
-  return Boolean(tokenDeAcceso());
+export function olvidarSesion(): void {
+  accessToken = null;
 }
 
 type RespuestaRefresh = {
   access_token: string;
-  refresh_token: string;
 };
 
-async function renovarSesion(): Promise<boolean> {
-  const refresco = tokenDeRefresco();
-  if (!refresco) {
-    return false;
-  }
-
+/** Renueva la sesión con la cookie HttpOnly. No lanza: devuelve si lo logró. */
+export async function renovarSesion(): Promise<boolean> {
   try {
     const respuesta = await fetch("/api/auth/refresh", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ refresh_token: refresco }),
+      credentials: "same-origin",
+      body: "{}",
     });
     if (!respuesta.ok) {
-      limpiarTokens();
+      olvidarSesion();
       return false;
     }
     const datos = (await respuesta.json()) as RespuestaRefresh;
-    guardarTokens(datos.access_token, datos.refresh_token);
+    guardarAccess(datos.access_token);
     return true;
   } catch {
     return false;
@@ -96,14 +82,17 @@ export async function pedir<T>(
   if (!cabeceras.has("Accept")) {
     cabeceras.set("Accept", "application/json");
   }
-  const acceso = tokenDeAcceso();
-  if (acceso && !cabeceras.has("Authorization")) {
-    cabeceras.set("Authorization", `Bearer ${acceso}`);
+  if (accessToken && !cabeceras.has("Authorization")) {
+    cabeceras.set("Authorization", `Bearer ${accessToken}`);
   }
 
   let respuesta: Response;
   try {
-    respuesta = await fetch(ruta, { ...opciones, headers: cabeceras });
+    respuesta = await fetch(ruta, {
+      credentials: "same-origin",
+      ...opciones,
+      headers: cabeceras,
+    });
   } catch {
     throw new ErrorApi(
       0,

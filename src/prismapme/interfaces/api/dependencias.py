@@ -7,12 +7,17 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from prismapme.application import auditoria, auth, rbac
-from prismapme.config import Settings, get_settings
+from prismapme.config import Environment, Settings, get_settings
 from prismapme.errores import NoAutenticado, NoEncontrado, Prohibido
-from prismapme.infrastructure.db.models import Establecimiento, Usuario
+from prismapme.infrastructure.db.models import (
+    AccessTokenRevocado,
+    Establecimiento,
+    Usuario,
+)
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.infrastructure.security.tokens import leer_access_token
 
@@ -41,6 +46,8 @@ def obtener_politica(
         dias_refresh=ajustes.dias_refresh,
         intentos_maximos=ajustes.intentos_maximos,
         minutos_bloqueo=ajustes.minutos_bloqueo,
+        intentos_login_por_minuto=ajustes.intentos_login_por_minuto,
+        cookie_segura=ajustes.environment is not Environment.LOCAL,
     )
 
 
@@ -55,22 +62,53 @@ def usuario_actual(
         HTTPAuthorizationCredentials | None, Depends(_ESQUEMA_PORTADOR)
     ],
 ) -> Usuario:
-    """Resuelve el usuario del `Authorization: Bearer`. Deniega por defecto."""
+    """Resuelve el usuario del `Authorization: Bearer`. Deniega por defecto.
+
+    Además de la firma y la expiración, comprueba la denylist por `jti` y la
+    marca de revocación masiva del usuario (logout global, reuso de refresh o
+    desactivación).
+    """
     if credenciales is None:
         raise NoAutenticado("Se requiere iniciar sesión.")
 
-    usuario_id = leer_access_token(
+    datos = leer_access_token(
         credenciales.credentials,
         secreto=politica.secreto,
         algoritmo=politica.algoritmo,
     )
-    usuario = auth.usuario_por_id(uow, usuario_id)
+
+    sesion = uow.requiere_sesion()
+    revocado = sesion.scalars(
+        select(AccessTokenRevocado).where(AccessTokenRevocado.jti == datos.jti)
+    ).first()
+    if revocado is not None:
+        raise NoAutenticado("La sesión fue revocada. Inicia sesión nuevamente.")
+
+    usuario = auth.usuario_por_id(uow, datos.usuario_id)
     if usuario is None or not usuario.activo:
         raise NoAutenticado("La cuenta no está activa.")
+
+    marca_actual = (
+        usuario.sesiones_revocadas_en.isoformat()
+        if usuario.sesiones_revocadas_en is not None
+        else ""
+    )
+    if datos.marca_revocacion != marca_actual:
+        raise NoAutenticado("La sesión fue revocada. Inicia sesión nuevamente.")
+
     return usuario
 
 
 UsuarioDep = Annotated[Usuario, Depends(usuario_actual)]
+
+
+def access_token_opcional(
+    credenciales: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(_ESQUEMA_PORTADOR)
+    ],
+) -> str | None:
+    """Token del `Authorization` para operaciones que también aceptan anónimo."""
+    return credenciales.credentials if credenciales is not None else None
 
 
 def contexto_de(request: Request, usuario: Usuario | None = None) -> auditoria.Contexto:

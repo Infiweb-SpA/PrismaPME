@@ -18,6 +18,7 @@ Una decisión por archivo, para que un agente lea solo la que necesita. Nunca se
 | [ADR-010](ADR-010-concurrencia.md) | Escritores concurrentes y motor SQLite | Aceptada |
 | [ADR-011](ADR-011-accesos-publicos.md) | Enlaces públicos reutilizables con vencimiento absoluto | Aceptada |
 | [ADR-012](ADR-012-evidencia-de-firma.md) | Evidencia de firma con huella SHA-256 append-only | Aceptada |
+| [ADR-013](ADR-013-revocacion-y-cookies.md) | Revocación inmediata de access y tokens fuera de localStorage | Aceptada |
 
 ## Estados
 

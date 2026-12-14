@@ -15,9 +15,9 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 
 ## Últimos avances
 
-1. `2026-12-14 12:22` — Suite de seguridad: matriz RBAC, tokens y e2e públicos → `bitacora/2026-12-14-1222-suite-de-seguridad-matriz-rbac-tokens-y-e2e-publicos.md`
-2. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
-3. `2026-12-14 12:01` — Evidencia de firma con huella SHA-256 append-only → `bitacora/2026-12-14-1201-evidencia-de-firma-con-huella-sha-256-append-only.md`
+1. `2026-12-14 12:39` — Revocación inmediata, cookies HttpOnly y cobertura en CI → `bitacora/2026-12-14-1239-revocacion-inmediata-cookies-httponly-y-cobertura-en-ci.md`
+2. `2026-12-14 12:22` — Suite de seguridad: matriz RBAC, tokens y e2e públicos → `bitacora/2026-12-14-1222-suite-de-seguridad-matriz-rbac-tokens-y-e2e-publicos.md`
+3. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
 
 ## Avance por fase
 
@@ -35,13 +35,16 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 
 **Fase 2 — Catálogo PME y planes locales.** Detallar sus slices al nivel de la Fase 1 y comenzar por **T2.0**: CRUD de cursos, estudiantes y apoderados con validación de RUN y vínculo estudiante-apoderado. Después T2.1 (34 estándares) y T2.2-T2.4.
 
-## Seguridad probada (F1.8)
+## Seguridad probada (F1.8, ADR-013)
 
 - **Matriz RBAC parametrizada**: 5 roles × 11 endpoints, con la expectativa derivada del catálogo; un rol revocado pierde el acceso en el acto.
-- **Sesión**: refresh vencido, rotado, reutilizado y revocado; token usado en el endpoint equivocado; token con otro secreto o `type` incorrecto; usuario desactivado sin sesión.
+- **Sesión**: refresh vencido, rotado, reutilizado y revocado; token en el endpoint equivocado, con otro secreto o `type` incorrecto; usuario desactivado sin sesión.
+- **Revocación inmediata**: el logout invalida el access presentado; el reuso y la desactivación cortan todos los access; reactivar no resucita tokens viejos.
+- **Navegador**: refresh en cookie HttpOnly/SameSite=Lax, access solo en memoria; nada en `localStorage`.
+- **Login**: bloqueo por cuenta, 20 intentos por minuto por IP y verificación ficticia de tiempo constante.
 - **E2E de los tres flujos** (salida, reunión y entrevista): crear, firmar, verificar comprobantes y cerrar; un RUN firma una sola vez.
-- Login con verificación ficticia para no revelar por tiempo si el correo existe.
-- Un access token sigue vigente hasta 15 minutos tras el logout (consecuencia de ADR-004).
+- **Poda**: `scripts/limpiar_tokens.py` para cron diario.
+- **Cobertura mínima en CI**: 90% backend (ramas) y 80/70/78/80 en frontend.
 
 ## Accesos públicos (ADR-011)
 
@@ -81,11 +84,13 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 
 Credenciales de demostración: `director@liceo.cl` / `demo1234`.
 
+Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir: cada persona inicia sesión una vez tras desplegar ADR-013.
+
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 198 pruebas
-cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 34 pruebas
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 210 pruebas, 91.94%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 34 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -97,7 +102,7 @@ python scripts/verificar_proyecto.py
 | ADR-005 | Alcance legal de la firma | **Negocio** |
 | ADR-008 | Datos sensibles de menores | **Negocio y legal** |
 
-Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definitivo), ADR-011 (enlaces públicos) y ADR-012 (evidencia de firma).
+Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definitivo), ADR-011 (enlaces públicos), ADR-012 (evidencia de firma) y ADR-013 (revocación y cookies).
 
 ## Bloqueos
 
@@ -110,12 +115,9 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 | **Firmas previas sin evidencia** | Las anteriores a la migración 0006 no se backfillean |
 | **Auditoría sin retención** | Crece indefinidamente; definir política con ADR-008 |
 | **Sin recuperar/cambiar clave** | La clave la fija el administrador |
-| **Access vigente tras logout** | Sigue sirviendo hasta 15 min; revocarlo exigiría lista por `jti` |
-| **Sin límite por IP en login** | Hoy solo hay bloqueo por cuenta |
-| **Tokens en `localStorage`** | Un XSS podría leerlos; revisar con CSP |
 | **Limitador en memoria** | Con varias instancias habría que compartirlo |
-| **Cobertura mínima** | Sin umbral acordado |
+| **CSRF si hay API cruzada** | Hoy SameSite=Lax y mismo origen bastan; agregar token si cambia |
 
 ## Última actualización
 
-`2026-12-14 12:22` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 12:39` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

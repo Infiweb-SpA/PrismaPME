@@ -37,6 +37,13 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         duracion = (time.perf_counter() - inicio) * 1000
 
         response.headers[CABECERA_REQUEST_ID] = identificador
+        # La API solo devuelve JSON: nada de scripts, marcos ni referentes.
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault(
+            "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+        )
         logger.info(
             "peticion",
             extra={

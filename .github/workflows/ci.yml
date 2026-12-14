@@ -34,7 +34,7 @@ jobs:
         run: mypy
 
       - name: Pytest
-        run: pytest -q
+        run: pytest -q --cov=prismapme --cov-branch --cov-report=term-missing --cov-fail-under=90
 
       - name: Migraciones reversibles
         env:
@@ -67,7 +67,7 @@ jobs:
         run: npm run typecheck
 
       - name: Pruebas
-        run: npm run test
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

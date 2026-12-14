@@ -13,6 +13,7 @@ from prismapme.infrastructure.db.models.nucleo import (
     EstadoAnioEscolar,
 )
 from prismapme.infrastructure.db.models.seguridad import (
+    AccessTokenRevocado,
     Permiso,
     RefreshToken,
     Rol,
@@ -22,6 +23,7 @@ from prismapme.infrastructure.db.models.seguridad import (
 )
 
 __all__ = [
+    "AccessTokenRevocado",
     "AnioEscolar",
     "AuditLog",
     "Establecimiento",

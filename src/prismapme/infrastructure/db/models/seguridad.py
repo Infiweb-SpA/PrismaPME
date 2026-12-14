@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,6 +19,8 @@ class Usuario(ConIdentificador, ConMarcasDeTiempo, Base):
     activo: Mapped[bool] = mapped_column(default=True)
     intentos_fallidos: Mapped[int] = mapped_column(default=0)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(default=None)
+    # Todo access token emitido antes de este momento deja de servir en el acto.
+    sesiones_revocadas_en: Mapped[datetime | None] = mapped_column(default=None)
 
     def __repr__(self) -> str:
         return f"Usuario(id={self.id!r}, correo={self.correo!r})"
@@ -96,4 +98,23 @@ class UsuarioRolEstablecimiento(ConIdentificador, ConMarcasDeTiempo, Base):
         ForeignKey("establecimiento.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
+    )
+
+
+class AccessTokenRevocado(ConIdentificador, Base):
+    """Denylist de access tokens: un ``jti`` revocado deja de servir al instante.
+
+    Las filas se pueden borrar en cuanto ``expira_en`` pasa: un token vencido se
+    rechaza igual por su propia fecha.
+    """
+
+    __tablename__ = "access_token_revocado"
+
+    jti: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    usuario_id: Mapped[str] = mapped_column(
+        ForeignKey("usuario.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    expira_en: Mapped[datetime] = mapped_column(nullable=False, index=True)
+    creado_en: Mapped[datetime] = mapped_column(
+        default=lambda: datetime.now(UTC), index=True
     )

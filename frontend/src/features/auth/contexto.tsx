@@ -9,11 +9,10 @@ import {
 } from "react";
 
 import {
-  guardarTokens,
-  haySesion,
-  limpiarTokens,
+  guardarAccess,
+  olvidarSesion,
   pedir,
-  tokenDeRefresco,
+  renovarSesion,
 } from "../../shared/api/cliente";
 
 export type Usuario = {
@@ -31,7 +30,6 @@ type EstadoSesion = {
 
 type RespuestaLogin = {
   access_token: string;
-  refresh_token: string;
   usuario: Usuario;
 };
 
@@ -41,22 +39,22 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);
 
-  // Al recargar la página se recupera la sesión desde el token guardado.
+  // Al recargar, el access token se perdió (vive en memoria) pero la cookie
+  // HttpOnly sigue ahí: se pide uno nuevo y, si sirve, se recupera el usuario.
   useEffect(() => {
     let activo = true;
 
     async function recuperar() {
-      if (!haySesion()) {
-        setCargando(false);
-        return;
-      }
       try {
+        if (!(await renovarSesion())) {
+          return;
+        }
         const datos = await pedir<Usuario>("/api/auth/yo");
         if (activo) {
           setUsuario(datos);
         }
       } catch {
-        limpiarTokens();
+        olvidarSesion();
       } finally {
         if (activo) {
           setCargando(false);
@@ -81,24 +79,23 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       body: JSON.stringify({ correo, clave }),
     });
 
-    guardarTokens(datos.access_token, datos.refresh_token);
+    guardarAccess(datos.access_token);
     setUsuario(datos.usuario);
   }, []);
 
   const salir = useCallback(async () => {
-    const refresco = tokenDeRefresco();
-    if (refresco) {
-      try {
-        await pedir<void>("/api/auth/logout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refresco }),
-        });
-      } catch {
-        // Si el servidor no responde, la sesión local se cierra igual.
-      }
+    try {
+      // El refresh va en la cookie HttpOnly y el access en la cabecera: el
+      // backend revoca ambos.
+      await pedir<void>("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+    } catch {
+      // Si el servidor no responde, la sesión local se cierra igual.
     }
-    limpiarTokens();
+    olvidarSesion();
     setUsuario(null);
   }, []);
 

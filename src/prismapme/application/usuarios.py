@@ -46,7 +46,9 @@ def cambiar_activo(
     usuario.activo = activo
     if not activo:
         # Desactivar debe cerrar las sesiones ya abiertas, no solo impedir el login.
-        _revocar_sesiones(sesion, usuario_id, ahora or datetime.now(UTC))
+        momento = ahora or datetime.now(UTC)
+        _revocar_sesiones(sesion, usuario_id, momento)
+        usuario.sesiones_revocadas_en = momento
     sesion.flush()
     return usuario
 

@@ -14,6 +14,7 @@ from collections import deque
 from fastapi import Request
 
 from prismapme.errores import DemasiadosIntentos
+from prismapme.interfaces.api.dependencias import PoliticaDep
 
 
 class Limitador:
@@ -37,7 +38,7 @@ class Limitador:
             return True
 
 
-_limitador = Limitador(maximo=30, ventana_segundos=60)
+_limitador_publico = Limitador(maximo=30, ventana_segundos=60)
 
 
 def limitar_publico(request: Request) -> None:
@@ -46,8 +47,30 @@ def limitar_publico(request: Request) -> None:
     La ruta incluye el token del enlace (o el identificador de la evidencia), así
     que el límite es por IP y por enlace, no global por IP.
     """
+    limitador = getattr(request.app.state, "limitador_publico", _limitador_publico)
     ip = request.client.host if request.client else "desconocida"
-    if not _limitador.permitir(f"{ip}:{request.url.path}"):
+    if not limitador.permitir(f"{ip}:{request.url.path}"):
         raise DemasiadosIntentos(
             "Demasiadas solicitudes desde esta conexión. Espera un minuto."
+        )
+
+
+def limitar_login(request: Request, politica: PoliticaDep) -> None:
+    """Dependencia de FastAPI: intentos de login por IP y minuto.
+
+    El bloqueo por cuenta no frena una lista de correos distinta por intento;
+    este límite sí. El estado vive en la aplicación, no en el módulo, para que
+    cada instancia (y cada prueba) tenga su propio contador.
+    """
+    limitador = getattr(request.app.state, "limitador_login", None)
+    if limitador is None:
+        limitador = Limitador(
+            maximo=politica.intentos_login_por_minuto, ventana_segundos=60
+        )
+        request.app.state.limitador_login = limitador
+
+    ip = request.client.host if request.client else "desconocida"
+    if not limitador.permitir(f"login:{ip}"):
+        raise DemasiadosIntentos(
+            "Demasiados intentos de inicio de sesión. Espera un minuto."
         )

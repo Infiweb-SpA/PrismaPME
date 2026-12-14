@@ -16,6 +16,7 @@ from sqlalchemy import Engine
 
 from prismapme.config import Settings, get_settings
 from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
+from prismapme.interfaces.api.limites import Limitador
 from prismapme.interfaces.api.middleware import RequestContextMiddleware
 from prismapme.interfaces.api.problems import register_exception_handlers
 from prismapme.interfaces.api.router import api_router, system_router
@@ -57,6 +58,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Estado compartido por las dependencias de los routers.
     app.state.motor = motor
     app.state.fabrica_sesiones = crear_fabrica_de_sesiones(motor)
+    # Limitadores por instancia: en pruebas cada app tiene su propio contador.
+    app.state.limitador_publico = Limitador(maximo=30, ventana_segundos=60)
+    app.state.limitador_login = Limitador(
+        maximo=configuracion.intentos_login_por_minuto, ventana_segundos=60
+    )
 
     register_exception_handlers(app)
     app.add_middleware(RequestContextMiddleware)

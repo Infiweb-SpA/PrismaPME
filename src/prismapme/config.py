@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     dias_refresh: int = 7
     intentos_maximos: int = 5
     minutos_bloqueo: int = 15
+    intentos_login_por_minuto: int = 20
 
     @model_validator(mode="after")
     def _exigir_secreto_cambiado(self) -> Settings:

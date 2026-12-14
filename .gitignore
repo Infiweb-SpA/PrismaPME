@@ -224,6 +224,9 @@ __marimo__/
 *.sqlite3-wal
 *.sqlite3-shm
 
+# Reportes de cobertura del frontend
+frontend/coverage/
+
 # Respaldos generados por scripts/respaldar.py
 respaldos/
 respaldos-*/

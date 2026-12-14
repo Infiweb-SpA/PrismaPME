@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { olvidarSesion } from "../../shared/api/cliente";
 import { ProveedorSesion } from "./contexto";
 import { PaginaLogin } from "./PaginaLogin";
 
@@ -35,26 +36,42 @@ async function completar(correo: string, clave: string) {
   await usuario.click(screen.getByRole("button", { name: /ingresar/i }));
 }
 
+function sinCookie(login: (ruta: string, opciones?: RequestInit) => Response) {
+  return vi.fn(async (ruta: string, opciones?: RequestInit) => {
+    if (ruta === "/api/auth/refresh") {
+      return json({ title: "No autenticado" }, 401);
+    }
+    return login(ruta, opciones);
+  });
+}
+
 beforeEach(() => {
   localStorage.clear();
+  olvidarSesion();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("PaginaLogin", () => {
   it("rechaza un correo sin formato válido antes de llamar a la API", async () => {
-    const espia = vi.fn();
+    const espia = sinCookie(() => json({}, 404));
     vi.stubGlobal("fetch", espia);
 
     renderizar();
     await completar("no-es-correo", "demo1234");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/correo válido/i);
-    expect(espia).not.toHaveBeenCalled();
+    expect(
+      espia.mock.calls.some(([ruta]) => ruta === "/api/auth/login"),
+    ).toBe(false);
   });
 
   it("muestra el mensaje del backend con credenciales incorrectas", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
+      sinCookie(() =>
         json(
           {
             title: "No autenticado",
@@ -74,23 +91,24 @@ describe("PaginaLogin", () => {
     );
   });
 
-  it("guarda los tokens y navega al panel al iniciar sesión", async () => {
-    const espia = vi.fn(async () =>
-      json({
-        access_token: "access-1",
-        refresh_token: "refresh-1",
-        token_type: "bearer",
-        expira_en: "2026-12-11T12:00:00Z",
-        usuario: USUARIO,
-      }),
+  it("entra al panel sin persistir tokens en localStorage", async () => {
+    vi.stubGlobal(
+      "fetch",
+      sinCookie(() =>
+        json({
+          access_token: "access-1",
+          refresh_token: "refresh-1",
+          token_type: "bearer",
+          expira_en: "2026-12-11T12:00:00Z",
+          usuario: USUARIO,
+        }),
+      ),
     );
-    vi.stubGlobal("fetch", espia);
 
     renderizar();
     await completar("director@liceo.cl", "demo1234");
 
     expect(await screen.findByText("Panel privado")).toBeInTheDocument();
-    expect(localStorage.getItem("prismapme.access")).toBe("access-1");
-    expect(localStorage.getItem("prismapme.refresh")).toBe("refresh-1");
+    expect(localStorage.length).toBe(0);
   });
 });

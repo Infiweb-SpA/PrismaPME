@@ -1,9 +1,15 @@
 """Endpoints de sesión (ADR-004).
 
-- `POST /auth/login`   público
-- `POST /auth/refresh` público (el propio refresh token es la credencial)
-- `POST /auth/logout`  público e idempotente
+- `POST /auth/login`   público (limitado por IP)
+- `POST /auth/refresh` público (el refresh token es la credencial; puede venir
+  en el cuerpo o en la cookie HttpOnly)
+- `POST /auth/logout`  público e idempotente; revoca refresh y access
 - `GET  /auth/yo`      requiere access token
+
+La cookie del refresh es `HttpOnly`, `SameSite=Lax` y con `Secure` fuera de
+local. El access token nunca se persiste en el navegador: vive en memoria y se
+recupera con `/auth/refresh`. Eso reduce el daño de un XSS y evita CSRF de
+formularios cruzados (Lax no envía la cookie en POST de otro origen).
 
 Los intentos de login (exitosos y fallidos) quedan en el registro de auditoría.
 """
@@ -11,18 +17,21 @@ Los intentos de login (exitosos y fallidos) quedan en el registro de auditoría.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from prismapme.application import auditoria, auth
-from prismapme.errores import ErrorPrisma
+from prismapme.errores import ErrorPrisma, NoAutenticado
 from prismapme.interfaces.api.dependencias import (
     PoliticaDep,
     UowDep,
     UsuarioDep,
+    access_token_opcional,
     contexto_de,
 )
+from prismapme.interfaces.api.limites import limitar_login
 
 router = APIRouter(prefix="/auth", tags=["sesión"])
 
@@ -33,7 +42,9 @@ class LoginEntrada(BaseModel):
 
 
 class RefreshEntrada(BaseModel):
-    refresh_token: str = Field(min_length=10)
+    """El token puede venir en el cuerpo (clientes API) o en la cookie (web)."""
+
+    refresh_token: str | None = Field(default=None, min_length=10)
 
 
 class UsuarioSalida(BaseModel):
@@ -61,14 +72,45 @@ def _salida(par: auth.ParDeTokens) -> TokensSalida:
     )
 
 
+def _dejar_cookie(
+    respuesta: Response, par: auth.ParDeTokens, politica: auth.PoliticaSesion
+) -> None:
+    respuesta.set_cookie(
+        key=politica.nombre_cookie,
+        value=par.refresh_token,
+        max_age=politica.dias_refresh * 24 * 60 * 60,
+        path="/api/auth",
+        httponly=True,
+        secure=politica.cookie_segura,
+        samesite="lax",
+    )
+
+
+def _token_de_entrada(
+    datos: RefreshEntrada, request: Request, politica: auth.PoliticaSesion
+) -> str:
+    token = datos.refresh_token or request.cookies.get(politica.nombre_cookie)
+    if not token:
+        raise NoAutenticado("La sesión no es válida. Inicia sesión nuevamente.")
+    return token
+
+
 @router.post(
     "/login",
     response_model=TokensSalida,
     summary="Iniciar sesión",
-    description="Devuelve un access token corto y un refresh token rotativo.",
+    description=(
+        "Devuelve un access token corto y un refresh token rotativo. También "
+        "deja el refresh en una cookie HttpOnly para el navegador."
+    ),
+    dependencies=[Depends(limitar_login)],
 )
 def login(
-    datos: LoginEntrada, uow: UowDep, politica: PoliticaDep, request: Request
+    datos: LoginEntrada,
+    uow: UowDep,
+    politica: PoliticaDep,
+    request: Request,
+    respuesta: Response,
 ) -> TokensSalida:
     try:
         par = auth.autenticar(
@@ -94,6 +136,7 @@ def login(
         entidad_id=par.usuario.id,
         detalle={"correo": par.usuario.correo},
     )
+    _dejar_cookie(respuesta, par, politica)
     return _salida(par)
 
 
@@ -104,21 +147,44 @@ def login(
     description="Rota el refresh token: el anterior queda revocado.",
 )
 def refrescar(
-    datos: RefreshEntrada, uow: UowDep, politica: PoliticaDep
+    datos: RefreshEntrada,
+    uow: UowDep,
+    politica: PoliticaDep,
+    request: Request,
+    respuesta: Response,
 ) -> TokensSalida:
-    return _salida(
-        auth.refrescar(uow, token=datos.refresh_token, politica=politica)
+    par = auth.refrescar(
+        uow,
+        token=_token_de_entrada(datos, request, politica),
+        politica=politica,
     )
+    _dejar_cookie(respuesta, par, politica)
+    return _salida(par)
 
 
 @router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Cerrar sesión",
-    description="Revoca el refresh token. Es idempotente.",
+    description=(
+        "Revoca el refresh token y el access token presentado. Es idempotente."
+    ),
 )
-def logout(datos: RefreshEntrada, uow: UowDep, request: Request) -> None:
-    usuario_id = auth.cerrar_sesion(uow, token=datos.refresh_token)
+def logout(
+    datos: RefreshEntrada,
+    uow: UowDep,
+    politica: PoliticaDep,
+    request: Request,
+    respuesta: Response,
+    access_token: Annotated[str | None, Depends(access_token_opcional)],
+) -> None:
+    token = datos.refresh_token or request.cookies.get(politica.nombre_cookie)
+    usuario_id = auth.cerrar_sesion(
+        uow,
+        token=token,
+        access_token=access_token,
+        politica=politica,
+    )
     auditoria.registrar(
         uow,
         contexto=auditoria.Contexto(
@@ -130,6 +196,7 @@ def logout(datos: RefreshEntrada, uow: UowDep, request: Request) -> None:
         entidad="usuario",
         entidad_id=usuario_id,
     )
+    respuesta.delete_cookie(politica.nombre_cookie, path="/api/auth")
 
 
 @router.get(

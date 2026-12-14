@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { olvidarSesion } from "../../shared/api/cliente";
 import { ProveedorSesion } from "./contexto";
 import { RequiereSesion } from "./RequiereSesion";
 
@@ -31,25 +32,32 @@ function renderizar() {
 
 beforeEach(() => {
   localStorage.clear();
+  olvidarSesion();
+});
+
+afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("RequiereSesion", () => {
-  it("redirige al login cuando no hay sesión guardada", async () => {
-    const espia = vi.fn();
+  it("redirige al login cuando la cookie ya no sirve", async () => {
+    const espia = vi.fn(async (_ruta: string, _opciones?: RequestInit) =>
+      json({ title: "No autenticado" }, 401),
+    );
     vi.stubGlobal("fetch", espia);
 
     renderizar();
 
     expect(await screen.findByText("Formulario de acceso")).toBeInTheDocument();
-    expect(espia).not.toHaveBeenCalled();
+    expect(espia).toHaveBeenCalledTimes(1);
+    expect(espia.mock.calls[0]?.[0]).toBe("/api/auth/refresh");
   });
 
-  it("recupera la sesión desde el token y muestra el contenido", async () => {
-    localStorage.setItem("prismapme.access", "access-1");
-    localStorage.setItem("prismapme.refresh", "refresh-1");
-
+  it("recupera la sesión con la cookie y muestra el contenido", async () => {
     const espia = vi.fn(async (ruta: string, _opciones?: RequestInit) => {
+      if (ruta === "/api/auth/refresh") {
+        return json({ access_token: "access-1" });
+      }
       if (ruta === "/api/auth/yo") return json(USUARIO);
       return json({}, 404);
     });
@@ -58,25 +66,24 @@ describe("RequiereSesion", () => {
     renderizar();
 
     expect(await screen.findByText("Contenido privado")).toBeInTheDocument();
-    const llamada = espia.mock.calls[0];
-    const cabeceras = llamada?.[1]?.headers as Headers;
+    const llamadaYo = espia.mock.calls.find(([ruta]) => ruta === "/api/auth/yo");
+    const cabeceras = llamadaYo?.[1]?.headers as Headers;
     expect(cabeceras.get("Authorization")).toBe("Bearer access-1");
   });
 
-  it("limpia la sesión si el token ya no sirve", async () => {
-    localStorage.setItem("prismapme.access", "access-vencido");
-    localStorage.setItem("prismapme.refresh", "refresh-vencido");
-
+  it("no deja rastro en localStorage", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        json({ title: "No autenticado", detail: "Sesión expirada.", status: 401 }, 401),
+      vi.fn(async (ruta: string) =>
+        ruta === "/api/auth/refresh"
+          ? json({ access_token: "access-1" })
+          : json(USUARIO),
       ),
     );
 
     renderizar();
 
-    expect(await screen.findByText("Formulario de acceso")).toBeInTheDocument();
-    expect(localStorage.getItem("prismapme.access")).toBeNull();
+    expect(await screen.findByText("Contenido privado")).toBeInTheDocument();
+    expect(localStorage.length).toBe(0);
   });
 });

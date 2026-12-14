@@ -257,6 +257,7 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 | [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | SQLite como motor definitivo; expectativa de escritura a validar con prueba de carga | Aceptada |
 | [ADR-011](../adr/ADR-011-accesos-publicos.md) | Accesos públicos | Enlace reutilizable, vencimiento absoluto y cierre manual | Aceptada |
 | [ADR-012](../adr/ADR-012-evidencia-de-firma.md) | Evidencia de firma | Huella SHA-256 canónica, tabla append-only y verificación por recálculo | Aceptada |
+| [ADR-013](../adr/ADR-013-revocacion-y-cookies.md) | Revocación | Denylist `jti`, marca por usuario y refresh en cookie HttpOnly | Aceptada |
 
 **Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005 y ADR-008 requieren criterio de negocio.
 
