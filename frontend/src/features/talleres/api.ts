@@ -14,6 +14,7 @@ export type Taller = {
   fecha_fin: string | null;
   lugar: string;
   responsable: string;
+  sesion_publica_id: string | null;
   creado_en: string;
 };
 
@@ -228,6 +229,101 @@ export function revisarVersion(
 ): Promise<VersionDetalle> {
   return pedir<VersionDetalle>(
     `/api/establecimientos/${establecimientoId}/instrumentos/${instrumentoId}/versiones/${versionId}/revisar`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export type AccesoTaller = {
+  sesion_publica_id: string;
+  token: string;
+  expira_en: string;
+};
+
+export function generarAccesoTaller(
+  establecimientoId: string,
+  tallerId: string,
+): Promise<AccesoTaller> {
+  return pedir<AccesoTaller>(
+    `/api/establecimientos/${establecimientoId}/talleres/${tallerId}/acceso`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    },
+  );
+}
+
+export type Evaluacion = {
+  id: string;
+  taller_id: string;
+  version_id: string;
+  fecha: string | null;
+  creado_en: string;
+};
+
+export type ResultadoEstudiante = {
+  id: string;
+  estudiante_id: string;
+  run: string;
+  nombres: string;
+  apellidos: string;
+  puntaje_total: number;
+  puntaje_maximo: number;
+  porcentaje_logro: number;
+  creado_en: string;
+};
+
+export type EvaluacionDetalle = Evaluacion & {
+  resultados: ResultadoEstudiante[];
+};
+
+export function listarEvaluaciones(
+  establecimientoId: string,
+  tallerId: string,
+): Promise<Evaluacion[]> {
+  return pedir<Evaluacion[]>(
+    `/api/establecimientos/${establecimientoId}/talleres/${tallerId}/evaluaciones`,
+  );
+}
+
+export function crearEvaluacion(
+  establecimientoId: string,
+  tallerId: string,
+  datos: { version_id: string; fecha?: string | null },
+): Promise<Evaluacion> {
+  return pedir<Evaluacion>(
+    `/api/establecimientos/${establecimientoId}/talleres/${tallerId}/evaluaciones`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function obtenerEvaluacion(
+  establecimientoId: string,
+  evaluacionId: string,
+): Promise<EvaluacionDetalle> {
+  return pedir<EvaluacionDetalle>(
+    `/api/establecimientos/${establecimientoId}/evaluaciones/${evaluacionId}`,
+  );
+}
+
+export function evaluarEstudiante(
+  establecimientoId: string,
+  evaluacionId: string,
+  datos: {
+    estudiante_id: string;
+    resultados: { criterio_id: string; nivel_id?: string; puntaje?: number }[];
+  },
+): Promise<ResultadoEstudiante> {
+  return pedir<ResultadoEstudiante>(
+    `/api/establecimientos/${establecimientoId}/evaluaciones/${evaluacionId}/estudiantes`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

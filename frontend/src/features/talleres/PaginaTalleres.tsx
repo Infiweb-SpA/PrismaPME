@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import QRCode from "qrcode";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { ErrorApi } from "../../shared/api/cliente";
@@ -9,10 +10,31 @@ import {
   actualizarTaller,
   crearTaller,
   eliminarTaller,
+  generarAccesoTaller,
   listarTalleres,
   type Taller,
   type TipoTaller,
 } from "./api";
+
+function CodigoQr({ texto }: { texto: string }) {
+  const [imagen, setImagen] = useState<string | null>(null);
+  useEffect(() => {
+    let activo = true;
+    QRCode.toDataURL(texto, { margin: 1, width: 180 })
+      .then((url) => {
+        if (activo) setImagen(url);
+      })
+      .catch(() => {
+        if (activo) setImagen(null);
+      });
+    return () => {
+      activo = false;
+    };
+  }, [texto]);
+  return imagen ? (
+    <img className="qr" src={imagen} alt="Código QR de asistencia" />
+  ) : null;
+}
 
 const FORM_VACIO = {
   accion_pme_id: "",
@@ -81,6 +103,7 @@ export function PaginaTalleres() {
 
   const [form, setForm] = useState(FORM_VACIO);
   const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [accesos, setAccesos] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (form.accion_pme_id || listaAcciones.length === 0) return;
@@ -123,6 +146,14 @@ export function PaginaTalleres() {
   const eliminar = useMutation({
     mutationFn: (taller: Taller) => eliminarTaller(establecimientoId, taller.id),
     onSuccess: refrescar,
+  });
+
+  const generarAcceso = useMutation({
+    mutationFn: (taller: Taller) => generarAccesoTaller(establecimientoId, taller.id),
+    onSuccess: async (acceso, taller) => {
+      setAccesos((actual) => ({ ...actual, [taller.id]: acceso.token }));
+      await refrescar();
+    },
   });
 
   function alGuardar(evento: FormEvent<HTMLFormElement>) {
@@ -312,6 +343,7 @@ export function PaginaTalleres() {
             <h3>Talleres y salidas del año</h3>
             <Alerta error={talleres.error} />
             <Alerta error={eliminar.error} />
+            <Alerta error={generarAcceso.error} />
             {talleres.isPending ? <p className="texto-tenue">Cargando…</p> : null}
             {talleres.data && talleres.data.length === 0 ? (
               <p className="texto-tenue">Todavía no hay talleres en este año.</p>
@@ -350,6 +382,16 @@ export function PaginaTalleres() {
                       <td className="tabla__acciones">
                         {!soloLectura ? (
                           <>
+                            {!taller.sesion_publica_id ? (
+                              <button
+                                type="button"
+                                className="boton boton--mini boton--primario"
+                                disabled={generarAcceso.isPending}
+                                onClick={() => generarAcceso.mutate(taller)}
+                              >
+                                Generar enlace de asistencia
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               className="boton boton--mini boton--secundario"
@@ -375,6 +417,18 @@ export function PaginaTalleres() {
                 </tbody>
               </table>
             ) : null}
+            {Object.entries(accesos).map(([id, token]) => {
+              const enlace = `${window.location.origin}/p/${token}`;
+              return (
+                <div className="enlace" key={id}>
+                  <p className="texto-tenue">
+                    Enlace de asistencia (se muestra una sola vez):
+                  </p>
+                  <CodigoQr texto={enlace} />
+                  <code className="enlace__texto">{enlace}</code>
+                </div>
+              );
+            })}
           </section>
         </div>
       )}

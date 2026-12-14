@@ -6,15 +6,18 @@ from datetime import date
 
 from sqlalchemy import select
 
+from prismapme.application import accesos
+from prismapme.domain.accesos import TipoAcceso
 from prismapme.domain.nucleo.reglas import exigir_editable
 from prismapme.domain.pme.reglas import normalizar_texto, validar_fechas
 from prismapme.domain.talleres import TipoTaller
-from prismapme.errores import DatosInvalidos, NoEncontrado
+from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import (
     AccionPme,
     AnioEscolar,
     EstandarIndicativo,
     PmeEstandarSeleccionado,
+    RegistroPublico,
     Taller,
 )
 from prismapme.infrastructure.db.repository import RepositorioBase
@@ -215,6 +218,44 @@ def eliminar_taller(
 ) -> tuple[Taller, str]:
     taller = _taller(uow, establecimiento_id, taller_id)
     _anio_editable(uow, establecimiento_id, taller.anio_escolar_id)
+    if taller.sesion_publica_id is not None:
+        firmas = uow.requiere_sesion().scalars(
+            select(RegistroPublico).where(
+                RegistroPublico.sesion_id == taller.sesion_publica_id
+            )
+        ).first()
+        if firmas is not None:
+            raise Conflicto(
+                "El taller tiene asistencias firmadas; conserva la evidencia."
+            )
     codigo = _codigo_de_accion(uow, taller.accion_pme_id)
     _talleres(uow, establecimiento_id).eliminar(taller)
     return taller, codigo
+
+
+def crear_acceso_taller(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    taller_id: str,
+    creada_por_id: str,
+    minutos_vigencia: int = accesos.MINUTOS_POR_DEFECTO,
+) -> accesos.AccesoCreado:
+    taller = _taller(uow, establecimiento_id, taller_id)
+    _anio_editable(uow, establecimiento_id, taller.anio_escolar_id)
+    if taller.sesion_publica_id is not None:
+        raise Conflicto(
+            "El taller ya tiene un enlace de asistencia. "
+            "Si necesitas otro, crea un nuevo taller."
+        )
+    creado = accesos.crear(
+        uow,
+        establecimiento_id=establecimiento_id,
+        tipo=TipoAcceso.SALIDA,
+        titulo=f"Asistencia · {taller.nombre}"[:200],
+        creada_por_id=creada_por_id,
+        minutos_vigencia=minutos_vigencia,
+    )
+    taller.sesion_publica_id = creado.sesion.id
+    uow.requiere_sesion().flush()
+    return creado

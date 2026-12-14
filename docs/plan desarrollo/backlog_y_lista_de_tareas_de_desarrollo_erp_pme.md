@@ -59,7 +59,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME. → Tabla `taller` (migración 0015), `TALLER`/`SALIDA`, filtros, auditoría y pantalla `/talleres`.
 - [x] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables, con versionado del instrumento. → Tablas de instrumento, versión, criterios y niveles (migración 0016), definición por `PUT`, copia al crear versión, inmutabilidad fuera de `BORRADOR` y pantalla `/instrumentos`.
 - [x] **T3.3:** Implementar **Flujo de Validación UTP** (`BORRADOR` → `EN_REVISION` → `OBSERVADO` / `VALIDADO`) con trazabilidad de quién valida. → Transiciones en dominio, columnas de envío/revisión y observaciones (migración 0017), endpoints con `talleres.editar`/`talleres.validar` y panel de revisión en `/instrumentos`.
-- [ ] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`.
+- [x] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`. → Enlace de asistencia por taller (reutiliza F1.6/F1.7), evaluaciones con versión validada, cálculo de logro en dominio, API y pantalla `/evaluaciones`.
 
 ### FASE 4: Ingesta Appoderado (CSV/XLSX), 3 Hitos DIA y Gráficas Comparativas
 - [ ] **T4.1:** Construir **Importador CSV/XLSX de *Appoderado*** con mapeo flexible de columnas, plantillas reutilizables y previsualización/validación previa a guardar.

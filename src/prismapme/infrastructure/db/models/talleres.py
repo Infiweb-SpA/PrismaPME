@@ -7,6 +7,7 @@ from datetime import date, datetime
 from sqlalchemy import (
     Date,
     Enum,
+    Float,
     ForeignKey,
     Integer,
     String,
@@ -32,12 +33,18 @@ class Taller(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, B
     """Taller o salida pedagógica de un año, vinculado a una acción PME."""
 
     __tablename__ = "taller"
+    __table_args__ = (UniqueConstraint("sesion_publica_id"),)
 
     anio_escolar_id: Mapped[str] = mapped_column(
         ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     accion_pme_id: Mapped[str] = mapped_column(
         ForeignKey("pme_accion.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    sesion_publica_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sesion_publica.id", ondelete="SET NULL"),
+        default=None,
+        index=True,
     )
     tipo: Mapped[TipoTaller] = mapped_column(
         Enum(
@@ -165,4 +172,75 @@ class NivelCriterio(ConIdentificador, ConAlcanceDeEstablecimiento, Base):
     orden: Mapped[int] = mapped_column(Integer, nullable=False)
     nombre: Mapped[str] = mapped_column(String(80), nullable=False)
     descripcion: Mapped[str] = mapped_column(Text, default="")
+    puntaje: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Evaluacion(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Evaluación de un taller con una versión validada de su instrumento."""
+
+    __tablename__ = "evaluacion"
+    __table_args__ = (UniqueConstraint("taller_id", "version_id"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    taller_id: Mapped[str] = mapped_column(
+        ForeignKey("taller.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    version_id: Mapped[str] = mapped_column(
+        ForeignKey("instrumento_version.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    fecha: Mapped[date | None] = mapped_column(Date, default=None)
+
+
+class EvaluacionEstudiante(
+    ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base
+):
+    """Resultado de un estudiante en una evaluación, con % de logro."""
+
+    __tablename__ = "evaluacion_estudiante"
+    __table_args__ = (UniqueConstraint("evaluacion_id", "estudiante_id"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    evaluacion_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluacion.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    estudiante_id: Mapped[str] = mapped_column(
+        ForeignKey("estudiante.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    puntaje_total: Mapped[int] = mapped_column(Integer, nullable=False)
+    puntaje_maximo: Mapped[int] = mapped_column(Integer, nullable=False)
+    porcentaje_logro: Mapped[float] = mapped_column(Float, nullable=False)
+
+
+class ResultadoCriterio(ConAlcanceDeEstablecimiento, ConIdentificador, Base):
+    __tablename__ = "resultado_criterio"
+    __table_args__ = (
+        UniqueConstraint("evaluacion_estudiante_id", "criterio_id"),
+    )
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    evaluacion_estudiante_id: Mapped[str] = mapped_column(
+        ForeignKey("evaluacion_estudiante.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    criterio_id: Mapped[str] = mapped_column(
+        ForeignKey("criterio_instrumento.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    nivel_id: Mapped[str | None] = mapped_column(
+        ForeignKey("nivel_criterio.id", ondelete="RESTRICT"),
+        default=None,
+        index=True,
+    )
     puntaje: Mapped[int] = mapped_column(Integer, nullable=False)

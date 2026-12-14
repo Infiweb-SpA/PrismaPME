@@ -32,6 +32,20 @@ class TallerCrear(BaseModel):
     responsable: str = Field(default="", max_length=120)
 
 
+class AccesoTallerCrear(BaseModel):
+    minutos_vigencia: int = Field(
+        default=30,
+        ge=1,
+        le=480,
+    )
+
+
+class AccesoTallerSalida(BaseModel):
+    sesion_publica_id: str
+    token: str
+    expira_en: datetime
+
+
 class TallerActualizar(BaseModel):
     accion_pme_id: str | None = Field(default=None, min_length=1)
     tipo: TipoTaller | None = None
@@ -55,6 +69,7 @@ class TallerSalida(BaseModel):
     fecha_fin: date | None
     lugar: str
     responsable: str
+    sesion_publica_id: str | None
     creado_en: datetime
 
 
@@ -71,6 +86,7 @@ def _salida(taller: Taller, codigo_estandar: str) -> TallerSalida:
         fecha_fin=taller.fecha_fin,
         lugar=taller.lugar,
         responsable=taller.responsable,
+        sesion_publica_id=taller.sesion_publica_id,
         creado_en=taller.creado_en,
     )
 
@@ -212,4 +228,47 @@ def eliminar_taller(
         establecimiento_id=establecimiento_id,
         anio_escolar_id=taller.anio_escolar_id,
         detalle={"codigo_estandar": codigo},
+    )
+
+
+@router.post(
+    "/{establecimiento_id}/talleres/{taller_id}/acceso",
+    response_model=AccesoTallerSalida,
+    status_code=status.HTTP_201_CREATED,
+    summary="Generar enlace QR de asistencia al taller o salida",
+    description=(
+        "Reutiliza el acceso público de F1.6 (tipo SALIDA) y la evidencia de F1.7. "
+        "El token se devuelve una sola vez y hay un enlace por taller."
+    ),
+    dependencies=[Depends(ExigirPermiso("talleres.editar"))],
+)
+def crear_acceso_taller(
+    establecimiento_id: str,
+    taller_id: str,
+    datos: AccesoTallerCrear,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
+) -> AccesoTallerSalida:
+    creado = talleres.crear_acceso_taller(
+        uow,
+        establecimiento_id=establecimiento_id,
+        taller_id=taller_id,
+        creada_por_id=usuario.id,
+        minutos_vigencia=datos.minutos_vigencia,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="taller.acceso.creado",
+        entidad="taller",
+        entidad_id=taller_id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=creado.sesion.anio_escolar_id,
+        detalle={"sesion_publica_id": creado.sesion.id},
+    )
+    return AccesoTallerSalida(
+        sesion_publica_id=creado.sesion.id,
+        token=creado.token,
+        expira_en=creado.sesion.expira_en,
     )

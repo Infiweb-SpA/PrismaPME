@@ -40,9 +40,12 @@ from prismapme.infrastructure.db.models.seguridad import (
 )
 from prismapme.infrastructure.db.models.talleres import (
     CriterioInstrumento,
+    Evaluacion,
+    EvaluacionEstudiante,
     Instrumento,
     InstrumentoVersion,
     NivelCriterio,
+    ResultadoCriterio,
     Taller,
 )
 
@@ -61,6 +64,8 @@ __all__ = [
     "Estudiante",
     "EstudianteApoderado",
     "EstandarIndicativo",
+    "Evaluacion",
+    "EvaluacionEstudiante",
     "EvidenciaFirma",
     "Instrumento",
     "InstrumentoVersion",
@@ -71,6 +76,7 @@ __all__ = [
     "PmeEstandarSeleccionado",
     "RefreshToken",
     "RegistroPublico",
+    "ResultadoCriterio",
     "ReunionGestion",
     "Rol",
     "RolPermiso",
