@@ -38,6 +38,7 @@ from prismapme.infrastructure.db.models.seguridad import (
     Usuario,
     UsuarioRolEstablecimiento,
 )
+from prismapme.infrastructure.db.models.talleres import Taller
 
 __all__ = [
     "AccessTokenRevocado",
@@ -65,6 +66,7 @@ __all__ = [
     "RolPermiso",
     "SesionPublica",
     "SubdimensionEstandar",
+    "Taller",
     "Usuario",
     "UsuarioRolEstablecimiento",
 ]

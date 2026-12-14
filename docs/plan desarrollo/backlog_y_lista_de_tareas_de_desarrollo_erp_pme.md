@@ -56,7 +56,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7). → Tablas `plan_local`, `reunion_gestion` y `acuerdo_reunion` (migración 0014), enlace de asistencia tipo `REUNION`, auditoría y pantalla `/planes`.
 
 ### FASE 3: Talleres, Salidas Pedagógicas, Checklists/Rúbricas y Validación UTP
-- [ ] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME.
+- [x] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME. → Tabla `taller` (migración 0015), `TALLER`/`SALIDA`, filtros, auditoría y pantalla `/talleres`.
 - [ ] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables, con versionado del instrumento.
 - [ ] **T3.3:** Implementar **Flujo de Validación UTP** (`BORRADOR` → `EN_REVISION` → `OBSERVADO` / `VALIDADO`) con trazabilidad de quién valida.
 - [ ] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`.

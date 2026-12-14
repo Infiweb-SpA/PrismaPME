@@ -112,6 +112,12 @@ CASOS: list[tuple[str, str, dict[str, Any] | None, str]] = [
         None,
         "pme.leer",
     ),
+    (
+        "GET",
+        "/api/establecimientos/{e}/talleres?anio_escolar_id={a}",
+        None,
+        "talleres.leer",
+    ),
 ]
 
 

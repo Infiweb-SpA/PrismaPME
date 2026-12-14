@@ -9,15 +9,14 @@ Fase 2 cerrada: catálogo de 58 estándares, nómina, acciones PME y planes loca
 
 ## Fase actual
 
-**Fase 3 — Talleres, instrumentos y validación UTP.** Por detallar.
-Fase 2 cerrada el 2026-12-14 con **T2.4** (planes locales y reuniones).
-Primer slice: **T3.1** (talleres y salidas vinculados a acciones PME).
+**Fase 3 — Talleres, instrumentos y validación UTP.** Último slice cerrado: **T3.1** (talleres y salidas).
+Siguiente slice: **T3.2** (checklists y rúbricas versionadas).
 
 ## Últimos avances
 
-1. `2026-12-14 15:18` — Planes locales, reuniones, acuerdos y asistencia por QR → `bitacora/2026-12-14-1518-planes-locales-reuniones-acuerdos-y-asistencia-por-qr.md`
-2. `2026-12-14 14:58` — Acciones PME con meta, responsable, plazos, presupuesto y evidencia → `bitacora/2026-12-14-1458-acciones-pme-con-meta-responsable-plazos-presupuesto-y-evide.md`
-3. `2026-12-14 14:46` — Selección anual de estándares PME sin duplicados → `bitacora/2026-12-14-1446-seleccion-anual-de-estandares-pme-sin-duplicados.md`
+1. `2026-12-14 15:28` — Talleres y salidas pedagógicas vinculados a acciones PME → `bitacora/2026-12-14-1528-talleres-y-salidas-pedagogicas-vinculados-a-acciones-pme.md`
+2. `2026-12-14 15:18` — Planes locales, reuniones, acuerdos y asistencia por QR → `bitacora/2026-12-14-1518-planes-locales-reuniones-acuerdos-y-asistencia-por-qr.md`
+3. `2026-12-14 14:58` — Acciones PME con meta, responsable, plazos, presupuesto y evidencia → `bitacora/2026-12-14-1458-acciones-pme-con-meta-responsable-plazos-presupuesto-y-evide.md`
 
 ## Avance por fase
 
@@ -26,14 +25,14 @@ Primer slice: **T3.1** (talleres y salidas vinculados a acciones PME).
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
-| 3 — Talleres e instrumentos | 4 | 0 | Siguiente: T3.1 |
+| 3 — Talleres e instrumentos | 4 | 1 | En curso: sigue T3.2 |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**Fase 3 — Talleres, instrumentos y validación UTP.** Detallar sus slices al nivel de las fases anteriores y comenzar por **T3.1**: talleres y salidas pedagógicas vinculados a acciones PME. Después T3.2 (checklists y rúbricas versionadas), T3.3 (validación UTP con estados) y T3.4 (asistencia QR y evaluación por habilidades).
+**T3.2 — instrumentos versionados.** Constructor de listas de cotejo cuantificables y rúbricas con criterios y niveles; cada versión nace en `BORRADOR` y no se edita una vez usada. Después T3.3 (validación UTP `BORRADOR → EN_REVISION → OBSERVADO / VALIDADO`) y T3.4 (asistencia QR y evaluación con `% de logro`).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -80,6 +79,7 @@ Primer slice: **T3.1** (talleres y salidas vinculados a acciones PME).
 | `/pme` | Sesión | Catálogo de 58 estándares y selección anual del PME |
 | `/acciones` | Sesión | Acciones PME por año con meta, plazos y presupuesto |
 | `/planes` | Sesión | Planes locales, reuniones, acuerdos y asistencia QR |
+| `/talleres` | Sesión | Talleres y salidas por año vinculados a acciones PME |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -95,8 +95,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 272 pruebas, 92.16%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 51 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 279 pruebas, 92.17%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 54 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -127,4 +127,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 15:18` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 15:28` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
