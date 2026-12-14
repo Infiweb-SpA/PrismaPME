@@ -38,7 +38,13 @@ from prismapme.infrastructure.db.models.seguridad import (
     Usuario,
     UsuarioRolEstablecimiento,
 )
-from prismapme.infrastructure.db.models.talleres import Taller
+from prismapme.infrastructure.db.models.talleres import (
+    CriterioInstrumento,
+    Instrumento,
+    InstrumentoVersion,
+    NivelCriterio,
+    Taller,
+)
 
 __all__ = [
     "AccessTokenRevocado",
@@ -47,6 +53,7 @@ __all__ = [
     "AnioEscolar",
     "Apoderado",
     "AuditLog",
+    "CriterioInstrumento",
     "Curso",
     "DimensionEstandar",
     "Establecimiento",
@@ -55,6 +62,9 @@ __all__ = [
     "EstudianteApoderado",
     "EstandarIndicativo",
     "EvidenciaFirma",
+    "Instrumento",
+    "InstrumentoVersion",
+    "NivelCriterio",
     "Permiso",
     "PlanLocal",
     "PmeAnual",

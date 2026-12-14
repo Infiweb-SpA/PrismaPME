@@ -4,10 +4,22 @@ from __future__ import annotations
 
 from datetime import date
 
-from sqlalchemy import Date, Enum, ForeignKey, String, Text
+from sqlalchemy import (
+    Date,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prismapme.domain.talleres import TipoTaller
+from prismapme.domain.talleres.instrumentos import (
+    EstadoVersion,
+    TipoInstrumento,
+)
 from prismapme.infrastructure.db.base import (
     Base,
     ConAlcanceDeEstablecimiento,
@@ -47,3 +59,101 @@ class Taller(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, B
 
     def __repr__(self) -> str:
         return f"Taller(nombre={self.nombre!r}, tipo={self.tipo!r})"
+
+
+class Instrumento(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Checklist o rúbrica de un taller o salida (T3.2)."""
+
+    __tablename__ = "instrumento"
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    taller_id: Mapped[str] = mapped_column(
+        ForeignKey("taller.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    tipo: Mapped[TipoInstrumento] = mapped_column(
+        Enum(
+            TipoInstrumento,
+            name="tipo_instrumento",
+            native_enum=False,
+            length=20,
+            validate_strings=True,
+            create_constraint=True,
+        ),
+        nullable=False,
+    )
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+
+    def __repr__(self) -> str:
+        return f"Instrumento(nombre={self.nombre!r}, tipo={self.tipo!r})"
+
+
+class InstrumentoVersion(
+    ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base
+):
+    """Versión inmutable una vez que sale de BORRADOR."""
+
+    __tablename__ = "instrumento_version"
+    __table_args__ = (UniqueConstraint("instrumento_id", "numero"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    instrumento_id: Mapped[str] = mapped_column(
+        ForeignKey("instrumento.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
+    estado: Mapped[EstadoVersion] = mapped_column(
+        Enum(
+            EstadoVersion,
+            name="estado_version",
+            native_enum=False,
+            length=20,
+            validate_strings=True,
+            create_constraint=True,
+        ),
+        default=EstadoVersion.BORRADOR,
+        nullable=False,
+    )
+
+    def __repr__(self) -> str:
+        return f"InstrumentoVersion(numero={self.numero!r}, estado={self.estado!r})"
+
+
+class CriterioInstrumento(ConIdentificador, ConAlcanceDeEstablecimiento, Base):
+    __tablename__ = "criterio_instrumento"
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    version_id: Mapped[str] = mapped_column(
+        ForeignKey("instrumento_version.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    orden: Mapped[int] = mapped_column(Integer, nullable=False)
+    nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    puntaje_maximo: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class NivelCriterio(ConIdentificador, ConAlcanceDeEstablecimiento, Base):
+    __tablename__ = "nivel_criterio"
+    __table_args__ = (UniqueConstraint("criterio_id", "orden"),)
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    criterio_id: Mapped[str] = mapped_column(
+        ForeignKey("criterio_instrumento.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    orden: Mapped[int] = mapped_column(Integer, nullable=False)
+    nombre: Mapped[str] = mapped_column(String(80), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    puntaje: Mapped[int] = mapped_column(Integer, nullable=False)

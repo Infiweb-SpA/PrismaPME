@@ -24,6 +24,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Acciones PME", ruta: "/acciones", disponible: true },
   { etiqueta: "Planes locales", ruta: "/planes", disponible: true },
   { etiqueta: "Talleres y salidas", ruta: "/talleres", disponible: true },
+  { etiqueta: "Instrumentos", ruta: "/instrumentos", disponible: true },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },
   { etiqueta: "Alertas y convivencia", ruta: "/alertas", disponible: false, fase: "F5" },
   { etiqueta: "Evidencias", ruta: "/evidencias", disponible: false, fase: "F6" },

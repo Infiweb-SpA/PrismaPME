@@ -57,7 +57,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 
 ### FASE 3: Talleres, Salidas Pedagógicas, Checklists/Rúbricas y Validación UTP
 - [x] **T3.1:** Crear gestión de **Talleres y Salidas Pedagógicas** vinculados a Acciones PME. → Tabla `taller` (migración 0015), `TALLER`/`SALIDA`, filtros, auditoría y pantalla `/talleres`.
-- [ ] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables, con versionado del instrumento.
+- [x] **T3.2:** Desarrollar constructor de **Listas de Cotejo / Checklists cuantificables y Rúbricas** para medir habilidades observables, con versionado del instrumento. → Tablas de instrumento, versión, criterios y niveles (migración 0016), definición por `PUT`, copia al crear versión, inmutabilidad fuera de `BORRADOR` y pantalla `/instrumentos`.
 - [ ] **T3.3:** Implementar **Flujo de Validación UTP** (`BORRADOR` → `EN_REVISION` → `OBSERVADO` / `VALIDADO`) con trazabilidad de quién valida.
 - [ ] **T3.4:** Crear interfaz de registro de asistencia (incluyendo check-in QR) y evaluación por habilidades con cálculo automático de `% de logro`.
 
