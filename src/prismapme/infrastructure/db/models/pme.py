@@ -7,7 +7,17 @@ oficial para que su trazabilidad sea comprobable.
 
 from __future__ import annotations
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint
+from datetime import date
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prismapme.infrastructure.db.base import (
@@ -85,3 +95,29 @@ class PmeEstandarSeleccionado(
         nullable=False,
         index=True,
     )
+
+
+class AccionPme(ConIdentificador, ConAlcanceDeEstablecimiento, ConMarcasDeTiempo, Base):
+    """Acción del PME vinculada a un estándar seleccionado del año (T2.3)."""
+
+    __tablename__ = "pme_accion"
+
+    anio_escolar_id: Mapped[str] = mapped_column(
+        ForeignKey("anio_escolar.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    estandar_seleccionado_id: Mapped[str] = mapped_column(
+        ForeignKey("pme_estandar_seleccionado.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    nombre: Mapped[str] = mapped_column(String(200), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, default="")
+    meta: Mapped[str] = mapped_column(Text, nullable=False)
+    responsable: Mapped[str] = mapped_column(String(120), nullable=False)
+    fecha_inicio: Mapped[date | None] = mapped_column(Date, default=None)
+    fecha_fin: Mapped[date | None] = mapped_column(Date, default=None)
+    presupuesto_clp: Mapped[int] = mapped_column(Integer, default=0)
+    requiere_evidencia: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    def __repr__(self) -> str:
+        return f"AccionPme(nombre={self.nombre!r})"

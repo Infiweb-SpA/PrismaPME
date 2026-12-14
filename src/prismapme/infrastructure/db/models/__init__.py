@@ -19,6 +19,7 @@ from prismapme.infrastructure.db.models.nucleo import (
     EstadoAnioEscolar,
 )
 from prismapme.infrastructure.db.models.pme import (
+    AccionPme,
     DimensionEstandar,
     EstandarIndicativo,
     PmeAnual,
@@ -37,6 +38,7 @@ from prismapme.infrastructure.db.models.seguridad import (
 
 __all__ = [
     "AccessTokenRevocado",
+    "AccionPme",
     "AnioEscolar",
     "Apoderado",
     "AuditLog",

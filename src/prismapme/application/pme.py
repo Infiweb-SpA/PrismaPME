@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from sqlalchemy import select
 
 from prismapme.domain.nucleo.reglas import exigir_editable
 from prismapme.domain.pme import catalogo
-from prismapme.errores import Conflicto, NoEncontrado
+from prismapme.domain.pme.reglas import (
+    normalizar_texto,
+    validar_fechas,
+    validar_presupuesto,
+)
+from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import (
+    AccionPme,
     AnioEscolar,
     DimensionEstandar,
     EstandarIndicativo,
@@ -15,7 +23,8 @@ from prismapme.infrastructure.db.models import (
     PmeEstandarSeleccionado,
     SubdimensionEstandar,
 )
-from prismapme.infrastructure.db.unit_of_work import UnitOfWork
+from prismapme.infrastructure.db.repository import RepositorioBase
+from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 
 
 def sembrar_catalogo(uow: UnitOfWork) -> None:
@@ -277,6 +286,205 @@ def retirar_estandar(
     if seleccion is None:
         raise NoEncontrado("El estándar no está seleccionado en este año escolar.")
 
+    if sesion.scalars(
+        select(AccionPme).where(
+            AccionPme.estandar_seleccionado_id == seleccion.id
+        )
+    ).first() is not None:
+        raise Conflicto(
+            "El estándar tiene acciones PME asociadas. Elimínalas o reasígnalas antes de retirarlo."
+        )
+
     sesion.delete(seleccion)
     sesion.flush()
     return seleccion
+
+
+# --- acciones PME (T2.3) ---------------------------------------------------
+
+
+def _acciones(uow: UnitOfWork, establecimiento_id: str) -> RepositorioBase[AccionPme]:
+    return RepositorioBase(
+        AccionPme, uow.requiere_sesion(), Alcance(establecimiento_id)
+    )
+
+
+def _accion(
+    uow: UnitOfWork, establecimiento_id: str, accion_id: str
+) -> AccionPme:
+    accion = _acciones(uow, establecimiento_id).obtener(accion_id)
+    if accion is None:
+        raise NoEncontrado("La acción PME no existe en este establecimiento.")
+    return accion
+
+
+def _seleccion_segun_codigo(
+    uow: UnitOfWork, establecimiento_id: str, anio_escolar_id: str, codigo: str
+) -> tuple[PmeEstandarSeleccionado, EstandarIndicativo]:
+    estandar = obtener_estandar(uow, codigo)
+    pme_anual = _pme_anual(uow, establecimiento_id, anio_escolar_id)
+    if pme_anual is None:
+        raise Conflicto(
+            "El estándar no está seleccionado en el PME de este año escolar."
+        )
+    seleccion = uow.requiere_sesion().scalars(
+        select(PmeEstandarSeleccionado).where(
+            PmeEstandarSeleccionado.pme_anual_id == pme_anual.id,
+            PmeEstandarSeleccionado.estandar_id == estandar.id,
+        )
+    ).first()
+    if seleccion is None:
+        raise Conflicto(
+            "El estándar no está seleccionado en el PME de este año escolar."
+        )
+    return seleccion, estandar
+
+
+def _descripcion_limpia(descripcion: str | None) -> str:
+    limpio = " ".join((descripcion or "").split())
+    if len(limpio) > 2000:
+        raise DatosInvalidos("La descripción no puede superar 2000 caracteres.")
+    return limpio
+
+
+def crear_accion(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    codigo_estandar: str,
+    nombre: str,
+    meta: str,
+    responsable: str,
+    descripcion: str = "",
+    fecha_inicio: date | None = None,
+    fecha_fin: date | None = None,
+    presupuesto_clp: int = 0,
+    requiere_evidencia: bool = False,
+) -> tuple[AccionPme, str]:
+    anio = _anio_editable(uow, establecimiento_id, anio_escolar_id)
+    seleccion, estandar = _seleccion_segun_codigo(
+        uow, establecimiento_id, anio.id, codigo_estandar
+    )
+    validar_fechas(fecha_inicio, fecha_fin)
+
+    accion = _acciones(uow, establecimiento_id).agregar(
+        AccionPme(
+            anio_escolar_id=anio.id,
+            estandar_seleccionado_id=seleccion.id,
+            nombre=normalizar_texto(nombre, campo="nombre", maximo=200),
+            descripcion=_descripcion_limpia(descripcion),
+            meta=normalizar_texto(meta, campo="meta", maximo=2000),
+            responsable=normalizar_texto(responsable, campo="responsable", maximo=120),
+            fecha_inicio=fecha_inicio,
+            fecha_fin=fecha_fin,
+            presupuesto_clp=validar_presupuesto(presupuesto_clp),
+            requiere_evidencia=requiere_evidencia,
+        )
+    )
+    return accion, estandar.codigo
+
+
+def listar_acciones(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    codigo_estandar: str | None = None,
+) -> list[tuple[AccionPme, EstandarIndicativo]]:
+    anio = _anio_del_establecimiento(uow, establecimiento_id, anio_escolar_id)
+    sentencia = (
+        select(AccionPme, EstandarIndicativo)
+        .join(
+            PmeEstandarSeleccionado,
+            AccionPme.estandar_seleccionado_id == PmeEstandarSeleccionado.id,
+        )
+        .join(
+            EstandarIndicativo,
+            PmeEstandarSeleccionado.estandar_id == EstandarIndicativo.id,
+        )
+        .where(AccionPme.establecimiento_id == establecimiento_id)
+        .where(AccionPme.anio_escolar_id == anio.id)
+        .order_by(EstandarIndicativo.codigo, AccionPme.nombre)
+    )
+    if codigo_estandar:
+        sentencia = sentencia.where(EstandarIndicativo.codigo == codigo_estandar)
+    filas = uow.requiere_sesion().execute(sentencia).all()
+    return [(fila[0], fila[1]) for fila in filas]
+
+
+def actualizar_accion(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    accion_id: str,
+    codigo_estandar: str | None = None,
+    nombre: str | None = None,
+    descripcion: str | None = None,
+    meta: str | None = None,
+    responsable: str | None = None,
+    fecha_inicio: date | None = None,
+    fecha_fin: date | None = None,
+    presupuesto_clp: int | None = None,
+    requiere_evidencia: bool | None = None,
+) -> tuple[AccionPme, str]:
+    accion = _accion(uow, establecimiento_id, accion_id)
+    anio = _anio_editable(uow, establecimiento_id, accion.anio_escolar_id)
+
+    if codigo_estandar is not None:
+        seleccion, _ = _seleccion_segun_codigo(
+            uow, establecimiento_id, anio.id, codigo_estandar
+        )
+        accion.estandar_seleccionado_id = seleccion.id
+
+    if nombre is not None:
+        accion.nombre = normalizar_texto(nombre, campo="nombre", maximo=200)
+    if descripcion is not None:
+        accion.descripcion = _descripcion_limpia(descripcion)
+    if meta is not None:
+        accion.meta = normalizar_texto(meta, campo="meta", maximo=2000)
+    if responsable is not None:
+        accion.responsable = normalizar_texto(
+            responsable, campo="responsable", maximo=120
+        )
+
+    inicio = fecha_inicio if fecha_inicio is not None else accion.fecha_inicio
+    fin = fecha_fin if fecha_fin is not None else accion.fecha_fin
+    validar_fechas(inicio, fin)
+    if fecha_inicio is not None:
+        accion.fecha_inicio = fecha_inicio
+    if fecha_fin is not None:
+        accion.fecha_fin = fecha_fin
+
+    if presupuesto_clp is not None:
+        accion.presupuesto_clp = validar_presupuesto(presupuesto_clp)
+    if requiere_evidencia is not None:
+        accion.requiere_evidencia = requiere_evidencia
+
+    uow.requiere_sesion().flush()
+    _, estandar = _codigo_de_seleccion(uow, accion.estandar_seleccionado_id)
+    return accion, estandar.codigo
+
+
+def _codigo_de_seleccion(
+    uow: UnitOfWork, estandar_seleccionado_id: str
+) -> tuple[PmeEstandarSeleccionado, EstandarIndicativo]:
+    seleccion = uow.requiere_sesion().get(
+        PmeEstandarSeleccionado, estandar_seleccionado_id
+    )
+    if seleccion is None:
+        raise NoEncontrado("El estándar seleccionado no existe.")
+    estandar = uow.requiere_sesion().get(EstandarIndicativo, seleccion.estandar_id)
+    if estandar is None:
+        raise NoEncontrado("El estándar no existe en el catálogo.")
+    return seleccion, estandar
+
+
+def eliminar_accion(
+    uow: UnitOfWork, *, establecimiento_id: str, accion_id: str
+) -> tuple[AccionPme, str]:
+    accion = _accion(uow, establecimiento_id, accion_id)
+    _anio_editable(uow, establecimiento_id, accion.anio_escolar_id)
+    _, estandar = _codigo_de_seleccion(uow, accion.estandar_seleccionado_id)
+    _acciones(uow, establecimiento_id).eliminar(accion)
+    return accion, estandar.codigo

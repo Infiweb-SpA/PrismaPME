@@ -7,6 +7,7 @@ import { PaginaCursos } from "./features/academico/PaginaCursos";
 import { PaginaEstudiantes } from "./features/academico/PaginaEstudiantes";
 import { PaginaApoderados } from "./features/academico/PaginaApoderados";
 import { PaginaEstandares } from "./features/pme/PaginaEstandares";
+import { PaginaAcciones } from "./features/pme/PaginaAcciones";
 import { PaginaLogin } from "./features/auth/PaginaLogin";
 import { RequiereSesion } from "./features/auth/RequiereSesion";
 import { PaginaEstablecimientos } from "./features/nucleo/PaginaEstablecimientos";
@@ -39,6 +40,7 @@ export function App() {
           <Route path="estudiantes" element={<PaginaEstudiantes />} />
           <Route path="apoderados" element={<PaginaApoderados />} />
           <Route path="pme" element={<PaginaEstandares />} />
+          <Route path="acciones" element={<PaginaAcciones />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>

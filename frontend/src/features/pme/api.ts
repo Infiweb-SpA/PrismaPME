@@ -78,3 +78,79 @@ export function retirarEstandar(
     { method: "DELETE" },
   );
 }
+
+export type AccionPme = {
+  id: string;
+  anio_escolar_id: string;
+  codigo_estandar: string;
+  nombre: string;
+  descripcion: string;
+  meta: string;
+  responsable: string;
+  fecha_inicio: string | null;
+  fecha_fin: string | null;
+  presupuesto_clp: number;
+  requiere_evidencia: boolean;
+  creado_en: string;
+};
+
+export type AccionPmeDatos = {
+  anio_escolar_id: string;
+  codigo_estandar: string;
+  nombre: string;
+  descripcion: string;
+  meta: string;
+  responsable: string;
+  fecha_inicio: string | null;
+  fecha_fin: string | null;
+  presupuesto_clp: number;
+  requiere_evidencia: boolean;
+};
+
+export function listarAcciones(
+  establecimientoId: string,
+  anioEscolarId: string,
+): Promise<AccionPme[]> {
+  return pedir<AccionPme[]>(
+    `/api/establecimientos/${establecimientoId}/pme/acciones?anio_escolar_id=${encodeURIComponent(anioEscolarId)}`,
+  );
+}
+
+export function crearAccion(
+  establecimientoId: string,
+  datos: AccionPmeDatos,
+): Promise<AccionPme> {
+  return pedir<AccionPme>(
+    `/api/establecimientos/${establecimientoId}/pme/acciones`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function actualizarAccion(
+  establecimientoId: string,
+  accionId: string,
+  datos: Partial<Omit<AccionPmeDatos, "anio_escolar_id">>,
+): Promise<AccionPme> {
+  return pedir<AccionPme>(
+    `/api/establecimientos/${establecimientoId}/pme/acciones/${accionId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function eliminarAccion(
+  establecimientoId: string,
+  accionId: string,
+): Promise<void> {
+  return pedir<void>(
+    `/api/establecimientos/${establecimientoId}/pme/acciones/${accionId}`,
+    { method: "DELETE" },
+  );
+}
