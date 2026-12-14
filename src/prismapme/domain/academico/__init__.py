@@ -45,3 +45,34 @@ def normalizar_nombre_persona(valor: str, *, campo: str) -> str:
             f"El campo '{campo}' no puede superar {LARGO_MAXIMO_NOMBRE} caracteres."
         )
     return limpio
+
+
+LARGO_MINIMO_PARENTESCO = 2
+LARGO_MAXIMO_PARENTESCO = 40
+LARGO_MAXIMO_TELEFONO = 30
+
+
+def normalizar_parentesco(valor: str) -> str:
+    limpio = " ".join(valor.split())
+    if len(limpio) < LARGO_MINIMO_PARENTESCO:
+        raise DatosInvalidos(
+            f"El parentesco debe tener al menos {LARGO_MINIMO_PARENTESCO} caracteres."
+        )
+    if len(limpio) > LARGO_MAXIMO_PARENTESCO:
+        raise DatosInvalidos(
+            f"El parentesco no puede superar {LARGO_MAXIMO_PARENTESCO} caracteres."
+        )
+    return limpio
+
+
+def normalizar_telefono_opcional(valor: str | None) -> str | None:
+    if valor is None:
+        return None
+    limpio = " ".join(valor.split())
+    if not limpio:
+        return None
+    if len(limpio) > LARGO_MAXIMO_TELEFONO:
+        raise DatosInvalidos(
+            f"El teléfono no puede superar {LARGO_MAXIMO_TELEFONO} caracteres."
+        )
+    return limpio

@@ -46,10 +46,10 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **F1.8:** Construir suite de pruebas de seguridad: matriz RBAC parametrizada, token expirado/reutilizado/revocado y e2e de los 3 flujos públicos. → 5 roles contra endpoints reales, sesión endurecida (refresh vencido, tipo incorrecto, usuario desactivado, tiempo constante) y e2e de salida, reunión y entrevista.
 
 ### FASE 2: Catálogo de Estándares, Selección PME y Planes Locales
-- [ ] **T2.0:** Implementar la **nómina del establecimiento** con validación de RUN (módulo 11). Se ejecuta en tres slices:
+- [x] **T2.0:** Implementar la **nómina del establecimiento** con validación de RUN (módulo 11). Se ejecuta en tres slices:
   - [x] **T2.0.1:** CRUD de **cursos** por establecimiento y año, con nombre único y año cerrado de solo lectura. → Tabla `curso` (migración 0008), `academico.editar`, auditoría y pantalla `/cursos`.
   - [x] **T2.0.2:** CRUD de **estudiantes** por año y curso, con RUN válido y único dentro del año. → Tabla `estudiante` (migración 0009), módulo 11, guardia de borrado de curso y pantalla `/estudiantes`.
-  - [ ] **T2.0.3:** CRUD de **apoderados** y vínculo `estudiante_apoderado` con parentesco y titular.
+  - [x] **T2.0.3:** CRUD de **apoderados** y vínculo `estudiante_apoderado` con parentesco y titular. → Tablas `apoderado` y `estudiante_apoderado` (migración 0010), titular único y pantalla `/apoderados`.
 - [ ] **T2.1:** Cargar catálogo de los **34 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) y el catálogo base del **Manual de Buenas Prácticas Docentes**, con trazabilidad a la fuente oficial.
 - [ ] **T2.2:** Desarrollar **Selección Anual PME** para que el establecimiento elija qué estándares e indicadores priorizará y evaluará en el año.
 - [ ] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y requisito de evidencia).

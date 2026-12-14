@@ -18,6 +18,27 @@ export type Estudiante = {
   creado_en: string;
 };
 
+export type Apoderado = {
+  id: string;
+  run: string;
+  nombres: string;
+  apellidos: string;
+  correo: string | null;
+  telefono: string | null;
+  creado_en: string;
+};
+
+export type ApoderadoDeEstudiante = {
+  apoderado_id: string;
+  run: string;
+  nombres: string;
+  apellidos: string;
+  correo: string | null;
+  telefono: string | null;
+  parentesco: string;
+  es_titular: boolean;
+};
+
 const BASE = "/api/establecimientos";
 
 export function listarCursos(
@@ -113,6 +134,99 @@ export function eliminarEstudiante(
 ): Promise<void> {
   return pedir<void>(
     `${BASE}/${establecimientoId}/estudiantes/${estudianteId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function listarApoderados(
+  establecimientoId: string,
+  buscar?: string,
+): Promise<Apoderado[]> {
+  const consulta = buscar ? `?buscar=${encodeURIComponent(buscar)}` : "";
+  return pedir<Apoderado[]>(
+    `${BASE}/${establecimientoId}/apoderados${consulta}`,
+  );
+}
+
+export function crearApoderado(
+  establecimientoId: string,
+  datos: {
+    run: string;
+    nombres: string;
+    apellidos: string;
+    correo?: string;
+    telefono?: string;
+  },
+): Promise<Apoderado> {
+  return pedir<Apoderado>(`${BASE}/${establecimientoId}/apoderados`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+}
+
+export function actualizarApoderado(
+  establecimientoId: string,
+  apoderadoId: string,
+  datos: {
+    run?: string;
+    nombres?: string;
+    apellidos?: string;
+    correo?: string;
+    telefono?: string;
+  },
+): Promise<Apoderado> {
+  return pedir<Apoderado>(
+    `${BASE}/${establecimientoId}/apoderados/${apoderadoId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function eliminarApoderado(
+  establecimientoId: string,
+  apoderadoId: string,
+): Promise<void> {
+  return pedir<void>(
+    `${BASE}/${establecimientoId}/apoderados/${apoderadoId}`,
+    { method: "DELETE" },
+  );
+}
+
+export function listarApoderadosDeEstudiante(
+  establecimientoId: string,
+  estudianteId: string,
+): Promise<ApoderadoDeEstudiante[]> {
+  return pedir<ApoderadoDeEstudiante[]>(
+    `${BASE}/${establecimientoId}/estudiantes/${estudianteId}/apoderados`,
+  );
+}
+
+export function vincularApoderado(
+  establecimientoId: string,
+  estudianteId: string,
+  datos: { apoderado_id: string; parentesco: string; es_titular: boolean },
+): Promise<ApoderadoDeEstudiante> {
+  return pedir<ApoderadoDeEstudiante>(
+    `${BASE}/${establecimientoId}/estudiantes/${estudianteId}/apoderados`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function desvincularApoderado(
+  establecimientoId: string,
+  estudianteId: string,
+  apoderadoId: string,
+): Promise<void> {
+  return pedir<void>(
+    `${BASE}/${establecimientoId}/estudiantes/${estudianteId}/apoderados/${apoderadoId}`,
     { method: "DELETE" },
   );
 }

@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from prismapme.domain.academico import (
     normalizar_nivel,
     normalizar_nombre_curso,
     normalizar_nombre_persona,
+    normalizar_parentesco,
+    normalizar_telefono_opcional,
 )
 from prismapme.domain.nucleo.reglas import exigir_editable
 from prismapme.domain.nucleo.rut import normalizar_rut, validar_rut
+from prismapme.domain.seguridad.politica import validar_correo
 from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
-from prismapme.infrastructure.db.models import AnioEscolar, Curso, Estudiante
+from prismapme.infrastructure.db.models import (
+    AnioEscolar,
+    Apoderado,
+    Curso,
+    Estudiante,
+    EstudianteApoderado,
+)
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 
@@ -282,3 +291,219 @@ def eliminar_estudiante(
     exigir_editable(anio.estado)
     _estudiantes(uow, establecimiento_id).eliminar(estudiante)
     return estudiante
+
+
+# --- apoderados y vínculos -------------------------------------------------
+
+
+def _apoderados(
+    uow: UnitOfWork, establecimiento_id: str
+) -> RepositorioBase[Apoderado]:
+    return RepositorioBase(
+        Apoderado, uow.requiere_sesion(), Alcance(establecimiento_id)
+    )
+
+
+def _vinculos(
+    uow: UnitOfWork, establecimiento_id: str
+) -> RepositorioBase[EstudianteApoderado]:
+    return RepositorioBase(
+        EstudianteApoderado, uow.requiere_sesion(), Alcance(establecimiento_id)
+    )
+
+
+def _apoderado(
+    uow: UnitOfWork, establecimiento_id: str, apoderado_id: str
+) -> Apoderado:
+    apoderado = _apoderados(uow, establecimiento_id).obtener(apoderado_id)
+    if apoderado is None:
+        raise NoEncontrado("El apoderado no existe en este establecimiento.")
+    return apoderado
+
+
+def _correo_opcional(correo: str | None) -> str | None:
+    if correo is None or not correo.strip():
+        return None
+    return validar_correo(correo)
+
+
+def _exigir_run_apoderado_libre(
+    uow: UnitOfWork,
+    establecimiento_id: str,
+    run: str,
+    *,
+    excluir_id: str | None = None,
+) -> None:
+    repetidos = [
+        apoderado
+        for apoderado in _apoderados(uow, establecimiento_id).filtrar(run=run)
+        if apoderado.id != excluir_id
+    ]
+    if repetidos:
+        raise Conflicto("Ya existe un apoderado con ese RUN en el establecimiento.")
+
+
+def crear_apoderado(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    run: str,
+    nombres: str,
+    apellidos: str,
+    correo: str | None = None,
+    telefono: str | None = None,
+) -> Apoderado:
+    run_normalizado = _run_valido(run)
+    _exigir_run_apoderado_libre(uow, establecimiento_id, run_normalizado)
+
+    return _apoderados(uow, establecimiento_id).agregar(
+        Apoderado(
+            run=run_normalizado,
+            nombres=normalizar_nombre_persona(nombres, campo="nombres"),
+            apellidos=normalizar_nombre_persona(apellidos, campo="apellidos"),
+            correo=_correo_opcional(correo),
+            telefono=normalizar_telefono_opcional(telefono),
+        )
+    )
+
+
+def listar_apoderados(
+    uow: UnitOfWork, *, establecimiento_id: str, buscar: str | None = None
+) -> list[Apoderado]:
+    sentencia = _apoderados(uow, establecimiento_id).consulta()
+    if buscar and buscar.strip():
+        patron = f"%{buscar.strip()}%"
+        sentencia = sentencia.where(
+            or_(
+                Apoderado.run.ilike(patron),
+                Apoderado.nombres.ilike(patron),
+                Apoderado.apellidos.ilike(patron),
+            )
+        )
+    return list(
+        uow.requiere_sesion().scalars(
+            sentencia.order_by(Apoderado.apellidos, Apoderado.nombres)
+        )
+    )
+
+
+def actualizar_apoderado(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    apoderado_id: str,
+    run: str | None = None,
+    nombres: str | None = None,
+    apellidos: str | None = None,
+    correo: str | None = None,
+    telefono: str | None = None,
+) -> Apoderado:
+    apoderado = _apoderado(uow, establecimiento_id, apoderado_id)
+
+    if run is not None:
+        run_normalizado = _run_valido(run)
+        _exigir_run_apoderado_libre(
+            uow, establecimiento_id, run_normalizado, excluir_id=apoderado.id
+        )
+        apoderado.run = run_normalizado
+
+    if nombres is not None:
+        apoderado.nombres = normalizar_nombre_persona(nombres, campo="nombres")
+    if apellidos is not None:
+        apoderado.apellidos = normalizar_nombre_persona(apellidos, campo="apellidos")
+    if correo is not None:
+        apoderado.correo = _correo_opcional(correo)
+    if telefono is not None:
+        apoderado.telefono = normalizar_telefono_opcional(telefono)
+
+    uow.requiere_sesion().flush()
+    return apoderado
+
+
+def eliminar_apoderado(
+    uow: UnitOfWork, *, establecimiento_id: str, apoderado_id: str
+) -> Apoderado:
+    apoderado = _apoderado(uow, establecimiento_id, apoderado_id)
+    if _vinculos(uow, establecimiento_id).filtrar(apoderado_id=apoderado.id):
+        raise Conflicto(
+            "El apoderado tiene estudiantes vinculados. Desvincúlalos antes de eliminarlo."
+        )
+    _apoderados(uow, establecimiento_id).eliminar(apoderado)
+    return apoderado
+
+
+def vincular_estudiante(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    estudiante_id: str,
+    apoderado_id: str,
+    parentesco: str,
+    es_titular: bool = False,
+) -> EstudianteApoderado:
+    estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
+    anio = _anio(uow, establecimiento_id, estudiante.anio_escolar_id)
+    exigir_editable(anio.estado)
+    apoderado = _apoderado(uow, establecimiento_id, apoderado_id)
+
+    existentes = _vinculos(uow, establecimiento_id).filtrar(
+        estudiante_id=estudiante.id
+    )
+    if any(vinculo.apoderado_id == apoderado.id for vinculo in existentes):
+        raise Conflicto("Ese apoderado ya está vinculado al estudiante.")
+
+    if es_titular:
+        for vinculo in existentes:
+            vinculo.es_titular = False
+
+    return _vinculos(uow, establecimiento_id).agregar(
+        EstudianteApoderado(
+            anio_escolar_id=estudiante.anio_escolar_id,
+            estudiante_id=estudiante.id,
+            apoderado_id=apoderado.id,
+            parentesco=normalizar_parentesco(parentesco),
+            es_titular=es_titular,
+        )
+    )
+
+
+def listar_apoderados_de_estudiante(
+    uow: UnitOfWork, *, establecimiento_id: str, estudiante_id: str
+) -> list[tuple[EstudianteApoderado, Apoderado]]:
+    estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
+    sentencia = (
+        select(EstudianteApoderado, Apoderado)
+        .join(Apoderado, Apoderado.id == EstudianteApoderado.apoderado_id)
+        .where(
+            EstudianteApoderado.estudiante_id == estudiante.id,
+            EstudianteApoderado.establecimiento_id == establecimiento_id,
+        )
+        .order_by(EstudianteApoderado.es_titular.desc(), Apoderado.apellidos)
+    )
+    filas = uow.requiere_sesion().execute(sentencia).all()
+    return [(fila[0], fila[1]) for fila in filas]
+
+
+def desvincular_estudiante(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    estudiante_id: str,
+    apoderado_id: str,
+) -> EstudianteApoderado:
+    estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
+    anio = _anio(uow, establecimiento_id, estudiante.anio_escolar_id)
+    exigir_editable(anio.estado)
+    vinculo = next(
+        (
+            fila
+            for fila in _vinculos(uow, establecimiento_id).filtrar(
+                estudiante_id=estudiante.id, apoderado_id=apoderado_id
+            )
+        ),
+        None,
+    )
+    if vinculo is None:
+        raise NoEncontrado("El vínculo no existe.")
+    _vinculos(uow, establecimiento_id).eliminar(vinculo)
+    return vinculo

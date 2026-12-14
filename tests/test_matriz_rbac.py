@@ -92,6 +92,7 @@ CASOS: list[tuple[str, str, dict[str, Any] | None, str]] = [
         "academico.editar",
     ),
     ("GET", "/api/establecimientos/{e}/estudiantes", None, "academico.leer"),
+    ("GET", "/api/establecimientos/{e}/apoderados", None, "academico.leer"),
 ]
 
 

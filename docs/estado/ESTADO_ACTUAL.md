@@ -9,14 +9,14 @@ Fase 1 cerrada: sesión, roles, auditoría, accesos públicos con QR, evidencia 
 
 ## Fase actual
 
-**Fase 2 — Catálogo PME y planes locales.** Último slice cerrado: **T2.0.2** (estudiantes).
-Siguiente slice: **T2.0.3** (apoderados y vínculo).
+**Fase 2 — Catálogo PME y planes locales.** T2.0 cerrada con **T2.0.3** (apoderados y vínculo).
+Siguiente slice: **T2.1** (catálogo de los 34 estándares).
 
 ## Últimos avances
 
-1. `2026-12-14 14:08` — Estudiantes por año y curso con RUN validado → `bitacora/2026-12-14-1408-estudiantes-por-anio-y-curso-con-run-validado.md`
-2. `2026-12-14 12:47` — Cursos del año escolar con alcance, auditoría y pantalla → `bitacora/2026-12-14-1247-cursos-del-anio-escolar-con-alcance-auditoria-y-pantalla.md`
-3. `2026-12-14 12:39` — Revocación inmediata, cookies HttpOnly y cobertura en CI → `bitacora/2026-12-14-1239-revocacion-inmediata-cookies-httponly-y-cobertura-en-ci.md`
+1. `2026-12-14 14:20` — Apoderados y vínculo con estudiantes con titular único → `bitacora/2026-12-14-1420-apoderados-y-vinculo-con-estudiantes-con-titular-unico.md`
+2. `2026-12-14 14:08` — Estudiantes por año y curso con RUN validado → `bitacora/2026-12-14-1408-estudiantes-por-anio-y-curso-con-run-validado.md`
+3. `2026-12-14 12:47` — Cursos del año escolar con alcance, auditoría y pantalla → `bitacora/2026-12-14-1247-cursos-del-anio-escolar-con-alcance-auditoria-y-pantalla.md`
 
 ## Avance por fase
 
@@ -24,7 +24,7 @@ Siguiente slice: **T2.0.3** (apoderados y vínculo).
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
-| 2 — Catálogo PME y planes locales | 7 | 2 | En curso: sigue T2.0.3 |
+| 2 — Catálogo PME y planes locales | 7 | 3 | T2.0 cerrada; sigue T2.1 |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
@@ -32,7 +32,7 @@ Siguiente slice: **T2.0.3** (apoderados y vínculo).
 
 ## Qué sigue
 
-**T2.0.3 — apoderados y vínculo.** CRUD de apoderados con RUN validado y vínculo N:M con estudiantes, indicando parentesco y si es titular; sin duplicados. Después T2.1 (34 estándares) y T2.2-T2.4.
+**T2.1 — catálogo de los 34 estándares.** Cargar los 34 estándares indicativos (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial (`docs/articles-207508_estandar.pdf`) y validación funcional. Después T2.2 (selección anual), T2.3 (acciones PME) y T2.4 (planes locales).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -75,6 +75,7 @@ Siguiente slice: **T2.0.3** (apoderados y vínculo).
 | `/accesos` | Sesión | Crear enlaces, QR, registros y cierre |
 | `/cursos` | Sesión | Cursos por año escolar |
 | `/estudiantes` | Sesión | Nómina de estudiantes por año y curso |
+| `/apoderados` | Sesión | Apoderados y sus vínculos con estudiantes |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -90,8 +91,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 229 pruebas, 92.26%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 40 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 238 pruebas, 92.18%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 43 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -112,7 +113,7 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 | **F0.6 Docker** | No hay Docker instalado. Escrito, sin verificar |
 | **ADR-005 firma legal** | Decisión de negocio, no técnica |
 | **ADR-008 datos de menores** | Decisión legal; condiciona el modelo de Fase 5 |
-| **RUN sin validar contra nómina** | Requiere el CRUD de estudiantes (Fase 2) |
+| **RUN sin validar contra nómina** | La nómina existe (T2.0); falta conectar la validación en la firma pública (F1.6) |
 | **Firmas previas sin evidencia** | Las anteriores a la migración 0006 no se backfillean |
 | **Auditoría sin retención** | Crece indefinidamente; definir política con ADR-008 |
 | **Sin recuperar/cambiar clave** | La clave la fija el administrador |
@@ -121,4 +122,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 14:08` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 14:20` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
