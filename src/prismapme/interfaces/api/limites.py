@@ -40,10 +40,14 @@ class Limitador:
 _limitador = Limitador(maximo=30, ventana_segundos=60)
 
 
-def limitar_publico(request: Request, token: str) -> None:
-    """Dependencia de FastAPI: 30 solicitudes por minuto por IP y enlace."""
+def limitar_publico(request: Request) -> None:
+    """Dependencia de FastAPI: 30 solicitudes por minuto por IP y ruta.
+
+    La ruta incluye el token del enlace (o el identificador de la evidencia), así
+    que el límite es por IP y por enlace, no global por IP.
+    """
     ip = request.client.host if request.client else "desconocida"
-    if not _limitador.permitir(f"{ip}:{token[:12]}"):
+    if not _limitador.permitir(f"{ip}:{request.url.path}"):
         raise DemasiadosIntentos(
             "Demasiadas solicitudes desde esta conexión. Espera un minuto."
         )

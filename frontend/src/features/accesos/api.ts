@@ -2,6 +2,8 @@ import { pedir } from "../../shared/api/cliente";
 
 export type TipoAcceso = "SALIDA" | "REUNION" | "ENTREVISTA";
 
+export type MetodoFirma = "PANTALLA" | "ENLACE";
+
 export type Sesion = {
   id: string;
   tipo: TipoAcceso;
@@ -13,11 +15,31 @@ export type Sesion = {
 
 export type AccesoCreado = Sesion & { token: string };
 
+export type Evidencia = {
+  id: string;
+  hash_sha256: string;
+  metodo: MetodoFirma;
+  firmado_en: string;
+  ip: string | null;
+  dispositivo: string;
+  integra: boolean;
+};
+
 export type Registro = {
   id: string;
   run: string;
   nombre: string;
   creado_en: string;
+  evidencia: Evidencia | null;
+};
+
+export type Comprobante = Pick<
+  Evidencia,
+  "id" | "hash_sha256" | "metodo" | "firmado_en"
+>;
+
+export type FirmaRegistrada = Omit<Registro, "evidencia"> & {
+  evidencia: Comprobante;
 };
 
 export type Actividad = {
@@ -25,6 +47,7 @@ export type Actividad = {
   tipo: TipoAcceso;
   establecimiento: string;
   expira_en: string;
+  alcance_firma: string;
 };
 
 export function crearAcceso(
@@ -64,6 +87,15 @@ export function listarRegistros(
   );
 }
 
+export function verificarEvidencia(
+  establecimientoId: string,
+  evidenciaId: string,
+): Promise<Evidencia> {
+  return pedir<Evidencia>(
+    `/api/establecimientos/${establecimientoId}/evidencias/${evidenciaId}`,
+  );
+}
+
 export function obtenerActividad(token: string): Promise<Actividad> {
   return pedir<Actividad>(`/api/publico/${token}`);
 }
@@ -71,8 +103,8 @@ export function obtenerActividad(token: string): Promise<Actividad> {
 export function registrarFirma(
   token: string,
   datos: { run: string; nombre: string },
-): Promise<Registro> {
-  return pedir<Registro>(`/api/publico/${token}/registros`, {
+): Promise<FirmaRegistrada> {
+  return pedir<FirmaRegistrada>(`/api/publico/${token}/registros`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(datos),

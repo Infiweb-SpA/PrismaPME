@@ -276,26 +276,55 @@ export function PaginaAccesos() {
                 <p className="texto-tenue">Sin registros todavía.</p>
               ) : null}
               {registros.data && registros.data.length > 0 ? (
-                <table className="tabla">
-                  <thead>
-                    <tr>
-                      <th>RUN</th>
-                      <th>Nombre</th>
-                      <th>Hora</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {registros.data.map((registro) => (
-                      <tr key={registro.id}>
-                        <td>{registro.run}</td>
-                        <td>{registro.nombre}</td>
-                        <td>
-                          {new Date(registro.creado_en).toLocaleTimeString("es-CL")}
-                        </td>
+                <>
+                  <table className="tabla">
+                    <thead>
+                      <tr>
+                        <th>RUN</th>
+                        <th>Nombre</th>
+                        <th>Hora</th>
+                        <th>Evidencia</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {registros.data.map((registro) => (
+                        <tr key={registro.id}>
+                          <td>{registro.run}</td>
+                          <td>{registro.nombre}</td>
+                          <td>
+                            {new Date(registro.creado_en).toLocaleTimeString("es-CL")}
+                          </td>
+                          <td>
+                            {registro.evidencia ? (
+                              <span className="tabla__evidencia">
+                                <span
+                                  className={`insignia ${
+                                    registro.evidencia.integra
+                                      ? "insignia--activo"
+                                      : "insignia--cerrado"
+                                  }`}
+                                >
+                                  {registro.evidencia.integra
+                                    ? "Íntegra"
+                                    : "Alterada"}
+                                </span>
+                                <code title={registro.evidencia.hash_sha256}>
+                                  {registro.evidencia.hash_sha256.slice(0, 12)}…
+                                </code>
+                              </span>
+                            ) : (
+                              <span className="texto-tenue">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="texto-tenue">
+                    Cada firma guarda una huella SHA-256. «Alterada» significa que
+                    los datos cambiaron y la huella ya no coincide.
+                  </p>
+                </>
               ) : null}
             </div>
           ) : null}

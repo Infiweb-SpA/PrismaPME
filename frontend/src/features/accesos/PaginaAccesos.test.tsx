@@ -110,4 +110,42 @@ describe("PaginaAccesos", () => {
 
     expect(await screen.findByText("Vencida")).toBeInTheDocument();
   });
+
+  it("muestra la evidencia de cada firma y su integridad", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (ruta: string) => {
+        if (ruta === "/api/establecimientos") return json([ESTABLECIMIENTO]);
+        if (ruta === "/api/establecimientos/est-1/accesos") return json([SESION]);
+        if (ruta === "/api/establecimientos/est-1/accesos/s-1/registros") {
+          return json([
+            {
+              id: "r-1",
+              run: "12345678-5",
+              nombre: "Ana Pérez",
+              creado_en: "2026-12-14T12:10:00Z",
+              evidencia: {
+                id: "ev-1",
+                hash_sha256: "a".repeat(64),
+                metodo: "ENLACE",
+                firmado_en: "2026-12-14T12:10:00Z",
+                ip: "10.0.0.5",
+                dispositivo: "Android 14",
+                integra: true,
+              },
+            },
+          ]);
+        }
+        return json([]);
+      }),
+    );
+    renderizar();
+    const usuario = userEvent.setup();
+
+    await screen.findByText("Salida al museo");
+    await usuario.click(screen.getByRole("button", { name: /registros/i }));
+
+    expect(await screen.findByText("Íntegra")).toBeInTheDocument();
+    expect(screen.getByText("aaaaaaaaaaaa…")).toBeInTheDocument();
+  });
 });

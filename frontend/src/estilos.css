@@ -131,6 +131,12 @@ code {
   border: 1px solid #f6c9c4;
 }
 
+.alerta--info {
+  background: var(--azul-100);
+  color: var(--azul-900);
+  border: 1px solid #c9dcef;
+}
+
 .alerta code {
   background: transparent;
   border: none;
@@ -486,6 +492,50 @@ code {
 .publico__gracias h2 {
   font-size: 1rem;
   margin-bottom: 4px;
+}
+
+.comprobante {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 12px;
+  background: var(--blanco);
+  border: 1px solid #bfe5d8;
+  border-radius: var(--radio-sm);
+}
+
+.comprobante__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.comprobante__fila dt {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gris-500);
+}
+
+.comprobante__fila dd {
+  color: var(--gris-900);
+}
+
+.comprobante__hash {
+  font-size: 0.75rem;
+  word-break: break-all;
+}
+
+.tabla__evidencia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabla__evidencia code {
+  font-size: 0.75rem;
+  color: var(--gris-700);
 }
 
 .publico__pie {

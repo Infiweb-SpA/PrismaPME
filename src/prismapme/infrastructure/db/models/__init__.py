@@ -6,6 +6,7 @@ que Alembic usa para autogenerar migraciones.
 
 from prismapme.infrastructure.db.models.accesos import RegistroPublico, SesionPublica
 from prismapme.infrastructure.db.models.auditoria import AuditLog
+from prismapme.infrastructure.db.models.firmas import EvidenciaFirma
 from prismapme.infrastructure.db.models.nucleo import (
     AnioEscolar,
     Establecimiento,
@@ -25,6 +26,7 @@ __all__ = [
     "AuditLog",
     "Establecimiento",
     "EstadoAnioEscolar",
+    "EvidenciaFirma",
     "Permiso",
     "RefreshToken",
     "RegistroPublico",

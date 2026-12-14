@@ -17,6 +17,7 @@ Una decisión por archivo, para que un agente lea solo la que necesita. Nunca se
 | [ADR-009](ADR-009-portabilidad-de-base-de-datos.md) | SQLAlchemy agnóstico de dialecto | Aceptada |
 | [ADR-010](ADR-010-concurrencia.md) | Escritores concurrentes y motor SQLite | Aceptada |
 | [ADR-011](ADR-011-accesos-publicos.md) | Enlaces públicos reutilizables con vencimiento absoluto | Aceptada |
+| [ADR-012](ADR-012-evidencia-de-firma.md) | Evidencia de firma con huella SHA-256 append-only | Aceptada |
 
 ## Estados
 

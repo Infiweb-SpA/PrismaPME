@@ -13,12 +13,15 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from prismapme.application import evidencias
 from prismapme.domain.accesos import TipoAcceso
+from prismapme.domain.firmas import MetodoFirma
 from prismapme.domain.nucleo.rut import normalizar_rut, validar_rut
 from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import (
     AnioEscolar,
     EstadoAnioEscolar,
+    EvidenciaFirma,
     RegistroPublico,
     SesionPublica,
     Usuario,
@@ -39,6 +42,14 @@ LARGO_MINIMO_TITULO = 3
 class AccesoCreado:
     sesion: SesionPublica
     token: str
+
+
+@dataclass(frozen=True)
+class FirmaRegistrada:
+    """La firma y su evidencia: se crean en la misma transacción."""
+
+    registro: RegistroPublico
+    evidencia: EvidenciaFirma
 
 
 def _sesiones(uow: UnitOfWork, establecimiento_id: str) -> RepositorioBase[SesionPublica]:
@@ -170,7 +181,14 @@ def registrar(
     nombre: str,
     ip: str | None,
     user_agent: str | None,
-) -> RegistroPublico:
+    metodo: MetodoFirma = MetodoFirma.ENLACE,
+) -> FirmaRegistrada:
+    """Registra la firma y su evidencia verificable (F1.7).
+
+    El método distingue una firma recogida en pantalla (``PANTALLA``, para los
+    flujos presenciales de Fase 2/5) de una hecha con el enlace público
+    (``ENLACE``).
+    """
     entidad = por_token(uow, token)
 
     if not validar_rut(run):
@@ -192,13 +210,24 @@ def registrar(
     if repetido is not None:
         raise Conflicto("Este RUN ya registró su firma en esta actividad.")
 
+    momento = datetime.now(UTC)
     registro = RegistroPublico(
         sesion_id=entidad.id,
         run=run_normalizado,
         nombre=nombre_limpio,
         ip=ip,
         user_agent=(user_agent or "")[:300],
+        creado_en=momento,
     )
     sesion.add(registro)
     sesion.flush()
-    return registro
+
+    evidencia = evidencias.crear(
+        uow,
+        registro=registro,
+        sesion_publica=entidad,
+        metodo=metodo,
+        ip=ip,
+        dispositivo=user_agent,
+    )
+    return FirmaRegistrada(registro=registro, evidencia=evidencia)

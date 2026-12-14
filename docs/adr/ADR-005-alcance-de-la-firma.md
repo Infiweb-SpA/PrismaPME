@@ -4,6 +4,7 @@
 - **Fecha:** 2026-12-09
 - **Fase:** 0 · **Slice:** F0.1
 - **Afecta:** F1.6 (tres flujos públicos), T2.4 (actas), T5.4 (entrevistas), T6.3 (expediente)
+- **Implementación técnica:** [ADR-012](ADR-012-evidencia-de-firma.md) (F1.7). La pregunta legal sigue abierta.
 
 ## Contexto
 
@@ -37,10 +38,10 @@ El registro es append-only y se incorpora al expediente de cumplimiento como pru
 
 ## Criterios de aceptación
 
-- [ ] Toda firma genera un registro inmutable con los campos definidos.
+- [x] Toda firma genera un registro inmutable con los campos definidos.
 - [ ] El expediente exportado incluye el hash y permite verificarlo.
-- [ ] Un mismo RUN no puede firmar dos veces el mismo acto.
-- [ ] El texto de la pantalla de firma deja claro el alcance de la evidencia.
+- [x] Un mismo RUN no puede firmar dos veces el mismo acto.
+- [x] El texto de la pantalla de firma deja claro el alcance de la evidencia.
 
 ## Pregunta abierta para negocio
 

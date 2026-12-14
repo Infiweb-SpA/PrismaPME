@@ -1,7 +1,9 @@
 """Endpoints públicos (sin autenticación).
 
-Solo dos operaciones y ambas limitadas por IP: consultar la actividad y
-registrar la firma. No exponen datos personales de otras personas.
+Pocas operaciones y todas limitadas por IP: consultar la actividad, registrar la
+firma y consultar el comprobante de una evidencia. No exponen datos personales
+de otras personas: el comprobante se abre por su identificador (UUIDv7), nunca
+por el RUN.
 """
 
 from __future__ import annotations
@@ -9,12 +11,13 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
-from prismapme.application import accesos
+from prismapme.application import accesos, evidencias
 from prismapme.domain.accesos import TipoAcceso
+from prismapme.domain.firmas import TEXTO_ALCANCE_FIRMA, MetodoFirma
 from prismapme.infrastructure.db.escritura import en_transaccion
-from prismapme.infrastructure.db.models import Establecimiento, RegistroPublico
+from prismapme.infrastructure.db.models import Establecimiento, SesionPublica
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.interfaces.api.dependencias import UowDep, obtener_fabrica
 from prismapme.interfaces.api.limites import limitar_publico
@@ -27,6 +30,9 @@ class ActividadSalida(BaseModel):
     tipo: TipoAcceso
     establecimiento: str
     expira_en: datetime
+    alcance_firma: str = Field(
+        description="Texto que explica el alcance de la firma como evidencia interna."
+    )
 
 
 class RegistroEntrada(BaseModel):
@@ -34,11 +40,31 @@ class RegistroEntrada(BaseModel):
     nombre: str = Field(min_length=3, max_length=200)
 
 
+class EvidenciaComprobante(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    hash_sha256: str
+    metodo: MetodoFirma
+    firmado_en: datetime
+
+
+class EvidenciaPublicaSalida(EvidenciaComprobante):
+    run: str
+    titulo: str
+    tipo: TipoAcceso
+    establecimiento: str
+    integra: bool
+
+
 class RegistroCreadoSalida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: str
     run: str
     nombre: str
     creado_en: datetime
+    evidencia: EvidenciaComprobante
 
 
 @router.get(
@@ -57,6 +83,7 @@ def obtener_actividad(token: str, uow: UowDep) -> ActividadSalida:
         tipo=sesion.tipo,
         establecimiento=establecimiento.nombre if establecimiento else "",
         expira_en=sesion.expira_en,
+        alcance_firma=TEXTO_ALCANCE_FIRMA,
     )
 
 
@@ -66,8 +93,9 @@ def obtener_actividad(token: str, uow: UowDep) -> ActividadSalida:
     status_code=status.HTTP_201_CREATED,
     summary="Registrar asistencia o firma",
     description=(
-        "Una persona por RUN. Si el RUN ya firmó, devuelve 409. "
-        "La escritura se reintenta si SQLite está ocupado (ADR-010)."
+        "Una persona por RUN. Si el RUN ya firmó, devuelve 409. La firma deja "
+        "una evidencia con huella SHA-256 verificable. La escritura se "
+        "reintenta si SQLite está ocupado (ADR-010)."
     ),
     dependencies=[Depends(limitar_publico)],
 )
@@ -87,11 +115,46 @@ def registrar(
             user_agent=agente,
         )
 
-    registro = en_transaccion(obtener_fabrica(request), operacion)
-    assert isinstance(registro, RegistroPublico)
+    firma = en_transaccion(obtener_fabrica(request), operacion)
+    assert isinstance(firma, accesos.FirmaRegistrada)
     return RegistroCreadoSalida(
-        id=registro.id,
-        run=registro.run,
-        nombre=registro.nombre,
-        creado_en=registro.creado_en,
+        id=firma.registro.id,
+        run=firma.registro.run,
+        nombre=firma.registro.nombre,
+        creado_en=firma.registro.creado_en,
+        evidencia=EvidenciaComprobante.model_validate(firma.evidencia),
+    )
+
+
+@router.get(
+    "/evidencias/{evidencia_id}",
+    response_model=EvidenciaPublicaSalida,
+    summary="Consultar y verificar un comprobante de firma",
+    description=(
+        "Recalcula la huella SHA-256 y responde si la evidencia sigue íntegra. "
+        "Se abre con el identificador del comprobante, no con el RUN."
+    ),
+    dependencies=[Depends(limitar_publico)],
+)
+def obtener_evidencia(evidencia_id: str, uow: UowDep) -> EvidenciaPublicaSalida:
+    verificacion = evidencias.por_id(uow, evidencia_id)
+    evidencia = verificacion.evidencia
+    sesion = uow.requiere_sesion()
+    actividad = sesion.get(SesionPublica, evidencia.sesion_publica_id)
+    establecimiento = (
+        sesion.get(Establecimiento, evidencia.establecimiento_id)
+        if actividad is not None
+        else None
+    )
+
+    return EvidenciaPublicaSalida(
+        id=evidencia.id,
+        hash_sha256=evidencia.hash_sha256,
+        metodo=evidencia.metodo,
+        firmado_en=evidencia.firmado_en,
+        run=evidencia.run,
+        titulo=actividad.titulo if actividad is not None else "",
+        tipo=actividad.tipo if actividad is not None else TipoAcceso.SALIDA,
+        establecimiento=establecimiento.nombre if establecimiento else "",
+        integra=verificacion.integra,
     )

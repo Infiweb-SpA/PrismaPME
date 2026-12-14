@@ -25,7 +25,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
-| 1 | Identidad y alcance | En curso (F1.3) | 13-15 días |
+| 1 | Identidad y alcance | En curso: F1.1-F1.7 hechos, sigue F1.8 | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
@@ -256,6 +256,7 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 | [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Aceptada |
 | [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | SQLite como motor definitivo; expectativa de escritura a validar con prueba de carga | Aceptada |
 | [ADR-011](../adr/ADR-011-accesos-publicos.md) | Accesos públicos | Enlace reutilizable, vencimiento absoluto y cierre manual | Aceptada |
+| [ADR-012](../adr/ADR-012-evidencia-de-firma.md) | Evidencia de firma | Huella SHA-256 canónica, tabla append-only y verificación por recálculo | Aceptada |
 
 **Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005 y ADR-008 requieren criterio de negocio.
 
@@ -298,11 +299,11 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
-| 1 | 10 | 6 | En curso: F1.1-F1.6 hechos, sigue F1.7 | 2026-12-11 | |
+| 1 | 10 | 7 | En curso: F1.1-F1.7 hechos, sigue F1.8 | 2026-12-11 | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** ejecutar F0.1 (cerrar ADR-001 a ADR-010) porque bloquea todas las decisiones de esquema.
+**Próximo paso inmediato:** ejecutar F1.8 (suite de seguridad) para cerrar la Fase 1.

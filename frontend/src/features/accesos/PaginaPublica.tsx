@@ -6,6 +6,7 @@ import { ErrorApi } from "../../shared/api/cliente";
 import {
   obtenerActividad,
   registrarFirma,
+  type FirmaRegistrada,
   type TipoAcceso,
 } from "./api";
 
@@ -32,11 +33,11 @@ export function PaginaPublica() {
 
   const [run, setRun] = useState("");
   const [nombre, setNombre] = useState("");
-  const [listo, setListo] = useState(false);
+  const [comprobante, setComprobante] = useState<FirmaRegistrada | null>(null);
 
   const firmar = useMutation({
     mutationFn: () => registrarFirma(token, { run, nombre }),
-    onSuccess: () => setListo(true),
+    onSuccess: (firma) => setComprobante(firma),
   });
 
   function alEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -80,13 +81,42 @@ export function PaginaPublica() {
           </p>
         </header>
 
-        {listo ? (
+        {comprobante ? (
           <div className="publico__gracias" role="status">
             <h2>Registro completado</h2>
             <p>Tu asistencia quedó registrada. Puedes cerrar esta página.</p>
+
+            <dl className="comprobante">
+              <div className="comprobante__fila">
+                <dt>Comprobante</dt>
+                <dd>
+                  <code>{comprobante.evidencia.id}</code>
+                </dd>
+              </div>
+              <div className="comprobante__fila">
+                <dt>Huella SHA-256</dt>
+                <dd>
+                  <code className="comprobante__hash">
+                    {comprobante.evidencia.hash_sha256}
+                  </code>
+                </dd>
+              </div>
+              <div className="comprobante__fila">
+                <dt>Hora de la firma</dt>
+                <dd>
+                  {new Date(comprobante.evidencia.firmado_en).toLocaleString("es-CL")}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="texto-tenue">
+              Guarda estos datos como comprobante de tu firma.
+            </p>
           </div>
         ) : (
           <form className="formulario" onSubmit={alEnviar}>
+            <p className="alerta alerta--info">{actividad.data.alcance_firma}</p>
+
             <label className="campo">
               <span>RUN</span>
               <input

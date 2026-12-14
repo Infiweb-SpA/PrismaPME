@@ -42,7 +42,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
   - **F1.6.2** Firma de asistencia en reuniones de planes locales.
   - **F1.6.3** Firma digital de apoderados en entrevistas (en pantalla o mediante enlace).
   → Tres tipos sobre un mismo mecanismo de enlace reutilizable; ver ADR-011. NO es de un solo uso: el enlace sirve para muchas personas hasta vencer o cerrarse.
-- [ ] **F1.7:** Implementar **evidencia de firma** reutilizable: hash SHA-256, timestamp UTC, IP, dispositivo, método y token utilizado.
+- [x] **F1.7:** Implementar **evidencia de firma** reutilizable: hash SHA-256, timestamp UTC, IP, dispositivo, método y token utilizado. → Tabla `evidencia_firma` append-only (migración 0006), huella canónica verificable, comprobante público y vista administrativa.
 - [ ] **F1.8:** Construir suite de pruebas de seguridad: matriz RBAC parametrizada, token expirado/reutilizado/revocado y e2e de los 3 flujos públicos.
 
 ### FASE 2: Catálogo de Estándares, Selección PME y Planes Locales

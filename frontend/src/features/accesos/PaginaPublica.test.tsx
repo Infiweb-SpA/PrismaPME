@@ -11,6 +11,15 @@ const ACTIVIDAD = {
   tipo: "SALIDA",
   establecimiento: "Liceo Bicentenario",
   expira_en: "2026-12-14T13:30:00Z",
+  alcance_firma:
+    "Tu firma queda registrada como evidencia interna: quién firmó, cuándo y desde qué dispositivo. No es una firma electrónica avanzada con validez legal externa.",
+};
+
+const COMPROBANTE = {
+  id: "ev-1",
+  hash_sha256: "f".repeat(64),
+  metodo: "ENLACE",
+  firmado_en: "2026-12-14T12:10:00Z",
 };
 
 function json(cuerpo: unknown, estado = 200): Response {
@@ -45,7 +54,13 @@ describe("PaginaPublica", () => {
       if (ruta === "/api/publico/tok-123") return json(ACTIVIDAD);
       if (ruta === "/api/publico/tok-123/registros" && opciones?.method === "POST") {
         return json(
-          { id: "r-1", run: "12345678-5", nombre: "Ana Pérez", creado_en: "2026-12-14T12:10:00Z" },
+          {
+            id: "r-1",
+            run: "12345678-5",
+            nombre: "Ana Pérez",
+            creado_en: "2026-12-14T12:10:00Z",
+            evidencia: COMPROBANTE,
+          },
           201,
         );
       }
@@ -56,11 +71,14 @@ describe("PaginaPublica", () => {
     const usuario = userEvent.setup();
 
     expect(await screen.findByText("Salida al museo")).toBeInTheDocument();
+    expect(screen.getByText(/evidencia interna/i)).toBeInTheDocument();
     await usuario.type(screen.getByLabelText("RUN"), "12345678-5");
     await usuario.type(screen.getByLabelText("Nombre completo"), "Ana Pérez");
     await usuario.click(screen.getByRole("button", { name: /firmar asistencia/i }));
 
     expect(await screen.findByText(/registro completado/i)).toBeInTheDocument();
+    expect(screen.getByText(COMPROBANTE.hash_sha256)).toBeInTheDocument();
+    expect(screen.getByText(/guarda estos datos/i)).toBeInTheDocument();
     const llamada = espia.mock.calls.find(
       ([ruta, opciones]) =>
         ruta === "/api/publico/tok-123/registros" && opciones?.method === "POST",
