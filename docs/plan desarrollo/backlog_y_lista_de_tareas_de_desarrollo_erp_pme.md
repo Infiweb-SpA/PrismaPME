@@ -43,7 +43,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
   - **F1.6.3** Firma digital de apoderados en entrevistas (en pantalla o mediante enlace).
   → Tres tipos sobre un mismo mecanismo de enlace reutilizable; ver ADR-011. NO es de un solo uso: el enlace sirve para muchas personas hasta vencer o cerrarse.
 - [x] **F1.7:** Implementar **evidencia de firma** reutilizable: hash SHA-256, timestamp UTC, IP, dispositivo, método y token utilizado. → Tabla `evidencia_firma` append-only (migración 0006), huella canónica verificable, comprobante público y vista administrativa.
-- [ ] **F1.8:** Construir suite de pruebas de seguridad: matriz RBAC parametrizada, token expirado/reutilizado/revocado y e2e de los 3 flujos públicos.
+- [x] **F1.8:** Construir suite de pruebas de seguridad: matriz RBAC parametrizada, token expirado/reutilizado/revocado y e2e de los 3 flujos públicos. → 5 roles contra endpoints reales, sesión endurecida (refresh vencido, tipo incorrecto, usuario desactivado, tiempo constante) y e2e de salida, reunión y entrevista.
 
 ### FASE 2: Catálogo de Estándares, Selección PME y Planes Locales
 - [ ] **T2.0:** Implementar CRUD de **cursos, estudiantes y apoderados** con validación de RUN (módulo 11) y vínculo `estudiante_apoderado`.

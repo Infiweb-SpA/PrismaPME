@@ -25,7 +25,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | Fase | Nombre | Estado | Estimación |
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
-| 1 | Identidad y alcance | En curso: F1.1-F1.7 hechos, sigue F1.8 | 13-15 días |
+| 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
 | 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
@@ -299,11 +299,11 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
-| 1 | 10 | 7 | En curso: F1.1-F1.7 hechos, sigue F1.8 | 2026-12-11 | |
+| 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** ejecutar F1.8 (suite de seguridad) para cerrar la Fase 1.
+**Próximo paso inmediato:** iniciar la Fase 2 detallando sus slices y arrancando por T2.0 (cursos, estudiantes y apoderados).

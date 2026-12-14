@@ -43,7 +43,7 @@ Modelo híbrido:
 
 ## Criterios de aceptación
 
-- [ ] Logout invalida el refresh en base.
-- [ ] Reutilizar un refresh ya rotado cierra todas las sesiones de ese usuario.
-- [ ] Un access expirado devuelve 401 y no 403.
-- [ ] Los intentos fallidos quedan auditados.
+- [x] Logout invalida el refresh en base.
+- [x] Reutilizar un refresh ya rotado cierra todas las sesiones de ese usuario.
+- [x] Un access expirado devuelve 401 y no 403.
+- [x] Los intentos fallidos quedan auditados.

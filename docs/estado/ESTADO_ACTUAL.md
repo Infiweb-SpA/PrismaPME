@@ -5,26 +5,27 @@
 
 ## En una línea
 
-Fase 1 casi cerrada: sesión, roles, auditoría, administración, accesos públicos con QR y evidencia de firma verificable funcionando. Solo falta la suite de seguridad.
+Fase 1 cerrada: sesión, roles, auditoría, accesos públicos con QR, evidencia de firma verificable y suite de seguridad en verde. Sigue la Fase 2 (catálogo PME).
 
 ## Fase actual
 
-**Fase 1 — Identidad y alcance.** Último slice cerrado: **F1.7** (evidencia de firma).
-Siguiente slice: **F1.8** (suite de seguridad).
+**Fase 2 — Catálogo PME y planes locales.** Por iniciar.
+Fase 1 cerrada el 2026-12-14 con **F1.8** (suite de seguridad).
+Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 
 ## Últimos avances
 
-1. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
-2. `2026-12-14 12:01` — Evidencia de firma con huella SHA-256 append-only → `bitacora/2026-12-14-1201-evidencia-de-firma-con-huella-sha-256-append-only.md`
-3. `2026-12-14 11:46` — Accesos públicos reutilizables con QR y reintento de escritura → `bitacora/2026-12-14-1146-accesos-publicos.md`
+1. `2026-12-14 12:22` — Suite de seguridad: matriz RBAC, tokens y e2e públicos → `bitacora/2026-12-14-1222-suite-de-seguridad-matriz-rbac-tokens-y-e2e-publicos.md`
+2. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
+3. `2026-12-14 12:01` — Evidencia de firma con huella SHA-256 append-only → `bitacora/2026-12-14-1201-evidencia-de-firma-con-huella-sha-256-append-only.md`
 
 ## Avance por fase
 
 | Fase | Slices | Hechos | Estado |
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
-| 1 — Identidad y alcance | 10 | 7 | En curso: sigue F1.8 |
-| 2 — Catálogo PME y planes locales | 5 | 0 | No iniciada |
+| 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
+| 2 — Catálogo PME y planes locales | 5 | 0 | Siguiente: T2.0 |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
@@ -32,7 +33,15 @@ Siguiente slice: **F1.8** (suite de seguridad).
 
 ## Qué sigue
 
-**F1.8 — suite de seguridad.** Matriz RBAC parametrizada, tokens expirados, reutilizados y revocados, y e2e de los tres flujos públicos reutilizando la evidencia de F1.7. Cierra la Fase 1.
+**Fase 2 — Catálogo PME y planes locales.** Detallar sus slices al nivel de la Fase 1 y comenzar por **T2.0**: CRUD de cursos, estudiantes y apoderados con validación de RUN y vínculo estudiante-apoderado. Después T2.1 (34 estándares) y T2.2-T2.4.
+
+## Seguridad probada (F1.8)
+
+- **Matriz RBAC parametrizada**: 5 roles × 11 endpoints, con la expectativa derivada del catálogo; un rol revocado pierde el acceso en el acto.
+- **Sesión**: refresh vencido, rotado, reutilizado y revocado; token usado en el endpoint equivocado; token con otro secreto o `type` incorrecto; usuario desactivado sin sesión.
+- **E2E de los tres flujos** (salida, reunión y entrevista): crear, firmar, verificar comprobantes y cerrar; un RUN firma una sola vez.
+- Login con verificación ficticia para no revelar por tiempo si el correo existe.
+- Un access token sigue vigente hasta 15 minutos tras el logout (consecuencia de ADR-004).
 
 ## Accesos públicos (ADR-011)
 
@@ -75,7 +84,7 @@ Credenciales de demostración: `director@liceo.cl` / `demo1234`.
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 169 pruebas
+.\.venv\Scripts\python.exe -m pytest            # 198 pruebas
 cd frontend; npm run test; npm run typecheck; npm run build; cd ..   # 34 pruebas
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
@@ -101,10 +110,12 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 | **Firmas previas sin evidencia** | Las anteriores a la migración 0006 no se backfillean |
 | **Auditoría sin retención** | Crece indefinidamente; definir política con ADR-008 |
 | **Sin recuperar/cambiar clave** | La clave la fija el administrador |
+| **Access vigente tras logout** | Sigue sirviendo hasta 15 min; revocarlo exigiría lista por `jti` |
+| **Sin límite por IP en login** | Hoy solo hay bloqueo por cuenta |
 | **Tokens en `localStorage`** | Un XSS podría leerlos; revisar con CSP |
 | **Limitador en memoria** | Con varias instancias habría que compartirlo |
 | **Cobertura mínima** | Sin umbral acordado |
 
 ## Última actualización
 
-`2026-12-14 12:11` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 12:22` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

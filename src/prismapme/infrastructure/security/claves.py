@@ -11,6 +11,10 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 
 _hasher = PasswordHasher()
 
+# Hash ficticio de una clave aleatoria: se verifica cuando el usuario no existe,
+# para que el tiempo de respuesta no revele si el correo está registrado.
+_HASH_FICTICIO = _hasher.hash("clave-ficticia-para-igualar-tiempos")
+
 
 def hashear(clave: str) -> str:
     return _hasher.hash(clave)
@@ -21,6 +25,11 @@ def verificar(hash_guardado: str, clave: str) -> bool:
         return _hasher.verify(hash_guardado, clave)
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
+
+
+def verificar_ficticio(clave: str) -> None:
+    """Gasta el mismo trabajo que una verificación real y descarta el resultado."""
+    verificar(_HASH_FICTICIO, clave)
 
 
 def necesita_rehash(hash_guardado: str) -> bool:

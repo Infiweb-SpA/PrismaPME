@@ -25,7 +25,7 @@ from prismapme.errores import Conflicto, DatosInvalidos, DemasiadosIntentos, NoA
 from prismapme.infrastructure.db.models import RefreshToken, Usuario
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
-from prismapme.infrastructure.security.claves import hashear, verificar
+from prismapme.infrastructure.security.claves import hashear, verificar, verificar_ficticio
 from prismapme.infrastructure.security.tokens import (
     crear_access_token,
     generar_refresh_token,
@@ -153,7 +153,9 @@ def autenticar(
         )
 
     if usuario is None or not usuario.activo:
-        # Mismo mensaje que una clave incorrecta: no se revela si el correo existe.
+        # Mismo mensaje que una clave incorrecta y mismo costo de verificación:
+        # no se revela ni por texto ni por tiempo si el correo existe.
+        verificar_ficticio(clave)
         raise NoAutenticado("Correo o clave incorrectos.")
 
     if not verificar(usuario.hash_clave, clave):

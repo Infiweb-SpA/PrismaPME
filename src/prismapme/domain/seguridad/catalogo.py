@@ -108,6 +108,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "psicosocial.leer",
             "psicosocial.editar",
             "evidencias.leer",
+            "accesos.leer",
             "accesos.administrar",
         }
     ),
