@@ -91,6 +91,7 @@ CASOS: list[tuple[str, str, dict[str, Any] | None, str]] = [
         {"anio_escolar_id": "{a}", "nombre": "Curso matriz"},
         "academico.editar",
     ),
+    ("GET", "/api/establecimientos/{e}/estudiantes", None, "academico.leer"),
 ]
 
 

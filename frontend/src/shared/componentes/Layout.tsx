@@ -18,6 +18,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Usuarios", ruta: "/usuarios", disponible: true },
   { etiqueta: "Accesos públicos", ruta: "/accesos", disponible: true },
   { etiqueta: "Cursos", ruta: "/cursos", disponible: true },
+  { etiqueta: "Estudiantes", ruta: "/estudiantes", disponible: true },
   { etiqueta: "PME y estándares", ruta: "/pme", disponible: false, fase: "F2" },
   { etiqueta: "Talleres y rúbricas", ruta: "/talleres", disponible: false, fase: "F3" },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },

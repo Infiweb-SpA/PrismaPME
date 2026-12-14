@@ -4,10 +4,15 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from prismapme.domain.academico import normalizar_nivel, normalizar_nombre_curso
+from prismapme.domain.academico import (
+    normalizar_nivel,
+    normalizar_nombre_curso,
+    normalizar_nombre_persona,
+)
 from prismapme.domain.nucleo.reglas import exigir_editable
-from prismapme.errores import Conflicto, NoEncontrado
-from prismapme.infrastructure.db.models import AnioEscolar, Curso
+from prismapme.domain.nucleo.rut import normalizar_rut, validar_rut
+from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
+from prismapme.infrastructure.db.models import AnioEscolar, Curso, Estudiante
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
 
@@ -122,5 +127,158 @@ def eliminar(
     curso = _curso(uow, establecimiento_id, curso_id)
     anio = _anio(uow, establecimiento_id, curso.anio_escolar_id)
     exigir_editable(anio.estado)
+    if _estudiantes(uow, establecimiento_id).filtrar(curso_id=curso.id):
+        raise Conflicto(
+            "El curso tiene estudiantes. Reasígnalos o elimínalos antes de borrarlo."
+        )
     _cursos(uow, establecimiento_id).eliminar(curso)
     return curso
+
+
+# --- estudiantes -----------------------------------------------------------
+
+
+def _estudiantes(
+    uow: UnitOfWork, establecimiento_id: str
+) -> RepositorioBase[Estudiante]:
+    return RepositorioBase(
+        Estudiante, uow.requiere_sesion(), Alcance(establecimiento_id)
+    )
+
+
+def _estudiante(
+    uow: UnitOfWork, establecimiento_id: str, estudiante_id: str
+) -> Estudiante:
+    estudiante = _estudiantes(uow, establecimiento_id).obtener(estudiante_id)
+    if estudiante is None:
+        raise NoEncontrado("El estudiante no existe en este establecimiento.")
+    return estudiante
+
+
+def _curso_del_anio(
+    uow: UnitOfWork, establecimiento_id: str, curso_id: str, anio_escolar_id: str
+) -> Curso:
+    curso = _cursos(uow, establecimiento_id).obtener(curso_id)
+    if curso is None or curso.anio_escolar_id != anio_escolar_id:
+        raise NoEncontrado("El curso no existe en el año escolar seleccionado.")
+    return curso
+
+
+def _run_valido(run: str) -> str:
+    if not validar_rut(run):
+        raise DatosInvalidos("El RUN no es válido: revisa el dígito verificador.")
+    return normalizar_rut(run)
+
+
+def _exigir_run_libre(
+    uow: UnitOfWork,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    run: str,
+    *,
+    excluir_id: str | None = None,
+) -> None:
+    repetidos = [
+        estudiante
+        for estudiante in _estudiantes(uow, establecimiento_id).filtrar(
+            anio_escolar_id=anio_escolar_id, run=run
+        )
+        if estudiante.id != excluir_id
+    ]
+    if repetidos:
+        raise Conflicto("Ya existe un estudiante con ese RUN en el año escolar.")
+
+
+def crear_estudiante(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    curso_id: str,
+    run: str,
+    nombres: str,
+    apellidos: str,
+) -> Estudiante:
+    anio = _anio(uow, establecimiento_id, anio_escolar_id)
+    exigir_editable(anio.estado)
+    _curso_del_anio(uow, establecimiento_id, curso_id, anio.id)
+
+    run_normalizado = _run_valido(run)
+    _exigir_run_libre(uow, establecimiento_id, anio.id, run_normalizado)
+
+    return _estudiantes(uow, establecimiento_id).agregar(
+        Estudiante(
+            anio_escolar_id=anio.id,
+            curso_id=curso_id,
+            run=run_normalizado,
+            nombres=normalizar_nombre_persona(nombres, campo="nombres"),
+            apellidos=normalizar_nombre_persona(apellidos, campo="apellidos"),
+        )
+    )
+
+
+def listar_estudiantes(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    anio_escolar_id: str | None = None,
+    curso_id: str | None = None,
+) -> list[Estudiante]:
+    sentencia = _estudiantes(uow, establecimiento_id).consulta()
+    if anio_escolar_id is not None:
+        sentencia = sentencia.where(Estudiante.anio_escolar_id == anio_escolar_id)
+    if curso_id is not None:
+        sentencia = sentencia.where(Estudiante.curso_id == curso_id)
+    return list(
+        uow.requiere_sesion().scalars(
+            sentencia.order_by(Estudiante.apellidos, Estudiante.nombres)
+        )
+    )
+
+
+def actualizar_estudiante(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    estudiante_id: str,
+    run: str | None = None,
+    nombres: str | None = None,
+    apellidos: str | None = None,
+    curso_id: str | None = None,
+) -> Estudiante:
+    estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
+    anio = _anio(uow, establecimiento_id, estudiante.anio_escolar_id)
+    exigir_editable(anio.estado)
+
+    if curso_id is not None:
+        _curso_del_anio(uow, establecimiento_id, curso_id, anio.id)
+        estudiante.curso_id = curso_id
+
+    if run is not None:
+        run_normalizado = _run_valido(run)
+        _exigir_run_libre(
+            uow,
+            establecimiento_id,
+            estudiante.anio_escolar_id,
+            run_normalizado,
+            excluir_id=estudiante.id,
+        )
+        estudiante.run = run_normalizado
+
+    if nombres is not None:
+        estudiante.nombres = normalizar_nombre_persona(nombres, campo="nombres")
+    if apellidos is not None:
+        estudiante.apellidos = normalizar_nombre_persona(apellidos, campo="apellidos")
+
+    uow.requiere_sesion().flush()
+    return estudiante
+
+
+def eliminar_estudiante(
+    uow: UnitOfWork, *, establecimiento_id: str, estudiante_id: str
+) -> Estudiante:
+    estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
+    anio = _anio(uow, establecimiento_id, estudiante.anio_escolar_id)
+    exigir_editable(anio.estado)
+    _estudiantes(uow, establecimiento_id).eliminar(estudiante)
+    return estudiante
