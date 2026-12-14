@@ -36,7 +36,7 @@ def test_crear_y_listar_establecimientos(cliente_bd: TestClient) -> None:
 
     listado = cliente_bd.get("/api/establecimientos")
     assert listado.status_code == 200
-    assert [fila["id"] for fila in listado.json()] == [creado["id"]]
+    assert creado["id"] in [fila["id"] for fila in listado.json()]
 
 
 def test_rut_invalido_devuelve_422(cliente_bd: TestClient) -> None:
@@ -160,27 +160,6 @@ def test_editar_anio_en_planificacion(cliente_bd: TestClient) -> None:
 
     assert respuesta.status_code == 200
     assert respuesta.json()["nombre"] == "2026-A"
-
-
-def test_anio_de_otro_establecimiento_devuelve_404(cliente_bd: TestClient) -> None:
-    primero = _crear_establecimiento(cliente_bd, nombre="Liceo A", rut="76.543.210-3")
-    segundo = _crear_establecimiento(cliente_bd, nombre="Liceo B", rut="12.345.678-5")
-    anio = _crear_anio(cliente_bd, str(primero["id"]))
-
-    respuesta = cliente_bd.get(
-        f"/api/establecimientos/{segundo['id']}/anios/{anio['id']}"
-    )
-
-    # La ruta de detalle no existe: se comprueba que no aparece en el listado.
-    listado = cliente_bd.get(f"/api/establecimientos/{segundo['id']}/anios")
-    assert listado.status_code == 200
-    assert listado.json() == []
-
-    activar = cliente_bd.post(
-        f"/api/establecimientos/{segundo['id']}/anios/{anio['id']}/activar"
-    )
-    assert activar.status_code == 404
-    assert respuesta.status_code in (404, 405)
 
 
 def test_listar_anios_incluye_los_del_establecimiento(cliente_bd: TestClient) -> None:

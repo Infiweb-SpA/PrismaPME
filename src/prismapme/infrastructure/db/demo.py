@@ -16,8 +16,9 @@ from datetime import date
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
-from prismapme.application import auth
+from prismapme.application import auth, rbac
 from prismapme.config import get_settings
+from prismapme.domain.seguridad.catalogo import RolSistema
 from prismapme.infrastructure.db.engine import crear_fabrica_de_sesiones, crear_motor
 from prismapme.infrastructure.db.models import (
     AnioEscolar,
@@ -75,6 +76,15 @@ def sembrar(fabrica: sessionmaker[Session]) -> dict[str, str]:
                 clave=CLAVE_ADMIN,
             )
             logger.info("usuario de demostración creado")
+
+        rbac.sembrar_catalogo(uow)
+        administrador = usuarios.filtrar(correo=CORREO_ADMIN)[0]
+        rbac.asignar_rol(
+            uow,
+            usuario_id=administrador.id,
+            rol_nombre=RolSistema.SOSTENEDOR.value,
+            establecimiento_id=establecimiento.id,
+        )
 
         return {
             "establecimiento_id": establecimiento.id,

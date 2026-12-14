@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prismapme.infrastructure.db.base import Base, ConIdentificador, ConMarcasDeTiempo
@@ -41,3 +41,59 @@ class RefreshToken(ConIdentificador, ConMarcasDeTiempo, Base):
 
     def __repr__(self) -> str:
         return f"RefreshToken(id={self.id!r}, usuario_id={self.usuario_id!r})"
+
+
+class Rol(ConIdentificador, Base):
+    """Rol del sistema. Los cinco roles base son de sistema y no se editan."""
+
+    __tablename__ = "rol"
+
+    nombre: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    descripcion: Mapped[str] = mapped_column(String(200), default="")
+    es_sistema: Mapped[bool] = mapped_column(default=True)
+
+    def __repr__(self) -> str:
+        return f"Rol(nombre={self.nombre!r})"
+
+
+class Permiso(ConIdentificador, Base):
+    """Permiso granular con forma ``recurso.accion``."""
+
+    __tablename__ = "permiso"
+
+    codigo: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    descripcion: Mapped[str] = mapped_column(String(200), default="")
+
+    def __repr__(self) -> str:
+        return f"Permiso(codigo={self.codigo!r})"
+
+
+class RolPermiso(ConIdentificador, Base):
+    __tablename__ = "rol_permiso"
+    __table_args__ = (UniqueConstraint("rol_id", "permiso_id"),)
+
+    rol_id: Mapped[str] = mapped_column(
+        ForeignKey("rol.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    permiso_id: Mapped[str] = mapped_column(
+        ForeignKey("permiso.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+
+
+class UsuarioRolEstablecimiento(ConIdentificador, ConMarcasDeTiempo, Base):
+    """Asignación de un rol a un usuario dentro de un establecimiento."""
+
+    __tablename__ = "usuario_rol_establecimiento"
+    __table_args__ = (UniqueConstraint("usuario_id", "rol_id", "establecimiento_id"),)
+
+    usuario_id: Mapped[str] = mapped_column(
+        ForeignKey("usuario.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rol_id: Mapped[str] = mapped_column(
+        ForeignKey("rol.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    establecimiento_id: Mapped[str] = mapped_column(
+        ForeignKey("establecimiento.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )

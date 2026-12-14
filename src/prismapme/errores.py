@@ -47,6 +47,13 @@ class NoAutenticado(ErrorPrisma):
     titulo = "No autenticado"
 
 
+class Prohibido(ErrorPrisma):
+    """El usuario está autenticado pero no tiene el permiso requerido."""
+
+    estado_http = 403
+    titulo = "Acceso denegado"
+
+
 class DemasiadosIntentos(ErrorPrisma):
     """La cuenta está bloqueada temporalmente por intentos fallidos."""
 

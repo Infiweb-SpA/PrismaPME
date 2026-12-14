@@ -10,9 +10,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+from prismapme.application import rbac
 from prismapme.domain.nucleo.estados import EstadoAnioEscolar
 from prismapme.domain.nucleo.reglas import exigir_editable, exigir_transicion
 from prismapme.domain.nucleo.rut import normalizar_rut, validar_rut
+from prismapme.domain.seguridad.catalogo import RolSistema
 from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import AnioEscolar, Establecimiento
 from prismapme.infrastructure.db.repository import RepositorioBase
@@ -33,8 +35,13 @@ def _anios(uow: UnitOfWork, establecimiento_id: str) -> RepositorioBase[AnioEsco
 # --- establecimientos ------------------------------------------------------
 
 
-def listar_establecimientos(uow: UnitOfWork) -> list[Establecimiento]:
-    return _establecimientos(uow).listar()
+def listar_establecimientos(
+    uow: UnitOfWork, *, autorizados: set[str] | None = None
+) -> list[Establecimiento]:
+    entidades = _establecimientos(uow).listar()
+    if autorizados is None:
+        return entidades
+    return [entidad for entidad in entidades if entidad.id in autorizados]
 
 
 def obtener_establecimiento(uow: UnitOfWork, establecimiento_id: str) -> Establecimiento:
@@ -45,7 +52,7 @@ def obtener_establecimiento(uow: UnitOfWork, establecimiento_id: str) -> Estable
 
 
 def crear_establecimiento(
-    uow: UnitOfWork, *, nombre: str, rut: str | None = None
+    uow: UnitOfWork, *, nombre: str, rut: str | None = None, creador_id: str | None = None
 ) -> Establecimiento:
     nombre_limpio = " ".join(nombre.split())
     if len(nombre_limpio) < 2:
@@ -67,6 +74,30 @@ def crear_establecimiento(
     return repositorio.agregar(
         Establecimiento(nombre=nombre_limpio, rut=rut_normalizado)
     )
+
+
+def crear_establecimiento_con_dueno(
+    uow: UnitOfWork,
+    *,
+    nombre: str,
+    rut: str | None,
+    creador_id: str,
+) -> Establecimiento:
+    """Crea el establecimiento y deja al creador como Sostenedor de él.
+
+    Quien crea un establecimiento debe poder administrarlo; de lo contrario
+    quedaría sin acceso a lo que acaba de crear.
+    """
+    establecimiento = crear_establecimiento(
+        uow, nombre=nombre, rut=rut, creador_id=creador_id
+    )
+    rbac.asignar_rol(
+        uow,
+        usuario_id=creador_id,
+        rol_nombre=RolSistema.SOSTENEDOR.value,
+        establecimiento_id=establecimiento.id,
+    )
+    return establecimiento
 
 
 # --- año escolar -----------------------------------------------------------

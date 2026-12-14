@@ -5,14 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Path, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, sessionmaker
 
-from prismapme.application import auth
+from prismapme.application import auth, rbac
 from prismapme.config import Settings, get_settings
-from prismapme.errores import NoAutenticado
-from prismapme.infrastructure.db.models import Usuario
+from prismapme.errores import NoAutenticado, NoEncontrado, Prohibido
+from prismapme.infrastructure.db.models import Establecimiento, Usuario
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.infrastructure.security.tokens import leer_access_token
 
@@ -71,3 +71,38 @@ def usuario_actual(
 
 
 UsuarioDep = Annotated[Usuario, Depends(usuario_actual)]
+
+
+class ExigirPermiso:
+    """Exige un permiso dentro del establecimiento indicado en la ruta."""
+
+    def __init__(self, codigo: str) -> None:
+        self.codigo = codigo
+
+    def __call__(
+        self,
+        establecimiento_id: Annotated[str, Path()],
+        usuario: UsuarioDep,
+        uow: UowDep,
+    ) -> None:
+        sesion = uow.requiere_sesion()
+        # Distinguir "no existe" de "no tienes permiso": 404 en vez de 403.
+        if sesion.get(Establecimiento, establecimiento_id) is None:
+            raise NoEncontrado("El establecimiento no existe.")
+
+        permisos = rbac.permisos_en(sesion, usuario.id, establecimiento_id)
+        if self.codigo not in permisos:
+            raise Prohibido(
+                f"Falta el permiso '{self.codigo}' en este establecimiento."
+            )
+
+class ExigirPermisoGlobal:
+    """Exige un permiso en al menos uno de los establecimientos del usuario."""
+
+    def __init__(self, codigo: str) -> None:
+        self.codigo = codigo
+
+    def __call__(self, usuario: UsuarioDep, uow: UowDep) -> None:
+        permisos = rbac.permisos_globales(uow.requiere_sesion(), usuario.id)
+        if self.codigo not in permisos:
+            raise Prohibido(f"Falta el permiso '{self.codigo}'.")

@@ -9,12 +9,23 @@ from prismapme.infrastructure.db.models.nucleo import (
     Establecimiento,
     EstadoAnioEscolar,
 )
-from prismapme.infrastructure.db.models.seguridad import RefreshToken, Usuario
+from prismapme.infrastructure.db.models.seguridad import (
+    Permiso,
+    RefreshToken,
+    Rol,
+    RolPermiso,
+    Usuario,
+    UsuarioRolEstablecimiento,
+)
 
 __all__ = [
     "AnioEscolar",
     "Establecimiento",
     "EstadoAnioEscolar",
+    "Permiso",
     "RefreshToken",
+    "Rol",
+    "RolPermiso",
     "Usuario",
+    "UsuarioRolEstablecimiento",
 ]
