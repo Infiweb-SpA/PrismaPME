@@ -17,6 +17,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Establecimientos", ruta: "/establecimientos", disponible: true },
   { etiqueta: "Usuarios", ruta: "/usuarios", disponible: true },
   { etiqueta: "Accesos públicos", ruta: "/accesos", disponible: true },
+  { etiqueta: "Cursos", ruta: "/cursos", disponible: true },
   { etiqueta: "PME y estándares", ruta: "/pme", disponible: false, fase: "F2" },
   { etiqueta: "Talleres y rúbricas", ruta: "/talleres", disponible: false, fase: "F3" },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },
@@ -75,7 +76,7 @@ export function Layout() {
           )}
         </nav>
 
-        <p className="lateral__pie">Fase 1 · Identidad y alcance</p>
+        <p className="lateral__pie">Fase 2 · Catálogo PME y planes locales</p>
       </aside>
 
       <div className="contenido">

@@ -84,6 +84,13 @@ CASOS: list[tuple[str, str, dict[str, Any] | None, str]] = [
         "accesos.administrar",
     ),
     ("GET", "/api/establecimientos/{e}/accesos", None, "accesos.leer"),
+    ("GET", "/api/establecimientos/{e}/cursos", None, "academico.leer"),
+    (
+        "POST",
+        "/api/establecimientos/{e}/cursos",
+        {"anio_escolar_id": "{a}", "nombre": "Curso matriz"},
+        "academico.editar",
+    ),
 ]
 
 
@@ -118,8 +125,22 @@ def test_la_api_respeta_la_matriz_de_permisos(
 
     for metodo, plantilla, cuerpo, permiso in CASOS:
         ruta = plantilla.format(e=establecimiento, a=anio, u=objetivo)
+        cuerpo_formateado = (
+            {
+                clave: (
+                    valor.format(e=establecimiento, a=anio, u=objetivo)
+                    if isinstance(valor, str)
+                    else valor
+                )
+                for clave, valor in cuerpo.items()
+            }
+            if cuerpo is not None
+            else None
+        )
         permitido = permiso in MATRIZ_PERMISOS[rol]
-        respuesta = cliente_bd.request(metodo, ruta, json=cuerpo, headers=cabecera)
+        respuesta = cliente_bd.request(
+            metodo, ruta, json=cuerpo_formateado, headers=cabecera
+        )
         etiqueta = f"{rol.value} {metodo} {ruta}"
 
         if permitido:

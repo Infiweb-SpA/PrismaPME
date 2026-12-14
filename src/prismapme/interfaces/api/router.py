@@ -10,6 +10,9 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from prismapme.interfaces.api.routes import (
+    academico as rutas_academico,
+)
+from prismapme.interfaces.api.routes import (
     accesos as rutas_accesos,
 )
 from prismapme.interfaces.api.routes import (
@@ -35,3 +38,4 @@ api_router.include_router(roles.router)
 api_router.include_router(usuarios.router)
 api_router.include_router(auditoria.router)
 api_router.include_router(rutas_accesos.router)
+api_router.include_router(rutas_academico.router)

@@ -26,7 +26,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
 | 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
-| 2 | Catálogo PME y planes locales | Esbozada | 10-12 días |
+| 2 | Catálogo PME y planes locales | En curso (T2.0.2) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
 | 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
@@ -147,16 +147,20 @@ El detalle al nivel de la Fase 1 se escribe al iniciar cada fase. Aquí queda el
 
 ### Fase 2 — Catálogo PME y planes locales (10-12 días)
 
-| ID | Entrega |
-|---|---|
-| T2.0 | CRUD de cursos, estudiantes y apoderados con validación de RUN y vínculo estudiante-apoderado |
-| T2.1 | Catálogo de los 34 estándares (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional |
-| T2.2 | Selección anual de estándares e indicadores priorizados |
-| T2.3 | CRUD de acciones PME con metas, responsables, plazos, presupuesto y **requisito** de evidencia (sin adjuntos todavía) |
-| T2.4 | Planes locales, reuniones, acuerdos y firma de asistencia reutilizando F1.6.2 |
+| ID | Entrega | Criterio de aceptación |
+|---|---|---|
+| T2.0.1 | Cursos del año escolar | CRUD por establecimiento y año; nombre único dentro del año; no se escribe en un año cerrado; alcance obligatorio |
+| T2.0.2 | Estudiantes | CRUD por año y curso; RUN válido (módulo 11) y único dentro del año; el curso debe ser del mismo año |
+| T2.0.3 | Apoderados y vínculo | CRUD de apoderados; vínculo N:M con parentesco y titular; un estudiante puede tener varios; sin duplicados |
+| T2.1 | Catálogo de los 34 estándares (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional | |
+| T2.2 | Selección anual de estándares e indicadores priorizados | |
+| T2.3 | CRUD de acciones PME con metas, responsables, plazos, presupuesto y **requisito** de evidencia (sin adjuntos todavía) | |
+| T2.4 | Planes locales, reuniones, acuerdos y firma de asistencia reutilizando F1.6.2 | |
+
+T2.0 se parte en tres slices verticales porque cubre cuatro entidades y un vínculo. Cada uno cierra con migración, dominio, caso de uso, API, pantalla, pruebas y demo. La nómina completa (T2.0.3) desbloquea la validación del RUN de F1.6.
 
 **Depende de:** Fase 0, Fase 1 (F1.1 año escolar, F1.6.2 firma, F1.7 evidencia).
-**Desbloquea:** Fase 3 (talleres vinculados a acciones), Fase 6 (expediente).
+**Desbloquea:** Fase 3 (talleres vinculados a acciones), Fase 4 (nómina para DIA) y Fase 6 (expediente).
 
 ### Fase 3 — Talleres, instrumentos y validación UTP (12-14 días)
 
@@ -301,10 +305,10 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
 | 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
-| 2 | 5 | 0 | No iniciada | | |
+| 2 | 7 | 1 | En curso: T2.0.1 hecho, sigue T2.0.2 | 2026-12-14 | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** iniciar la Fase 2 detallando sus slices y arrancando por T2.0 (cursos, estudiantes y apoderados).
+**Próximo paso inmediato:** ejecutar T2.0.2 (estudiantes por año y curso con RUN validado).

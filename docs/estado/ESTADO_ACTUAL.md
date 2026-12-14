@@ -9,15 +9,14 @@ Fase 1 cerrada: sesión, roles, auditoría, accesos públicos con QR, evidencia 
 
 ## Fase actual
 
-**Fase 2 — Catálogo PME y planes locales.** Por iniciar.
-Fase 1 cerrada el 2026-12-14 con **F1.8** (suite de seguridad).
-Primer slice: **T2.0** (cursos, estudiantes y apoderados).
+**Fase 2 — Catálogo PME y planes locales.** Último slice cerrado: **T2.0.1** (cursos).
+Siguiente slice: **T2.0.2** (estudiantes).
 
 ## Últimos avances
 
-1. `2026-12-14 12:39` — Revocación inmediata, cookies HttpOnly y cobertura en CI → `bitacora/2026-12-14-1239-revocacion-inmediata-cookies-httponly-y-cobertura-en-ci.md`
-2. `2026-12-14 12:22` — Suite de seguridad: matriz RBAC, tokens y e2e públicos → `bitacora/2026-12-14-1222-suite-de-seguridad-matriz-rbac-tokens-y-e2e-publicos.md`
-3. `2026-12-14 12:11` — Verificación masiva de evidencias y comprobante público → `bitacora/2026-12-14-1211-verificacion-masiva-de-evidencias-y-comprobante-publico.md`
+1. `2026-12-14 12:47` — Cursos del año escolar con alcance, auditoría y pantalla → `bitacora/2026-12-14-1247-cursos-del-anio-escolar-con-alcance-auditoria-y-pantalla.md`
+2. `2026-12-14 12:39` — Revocación inmediata, cookies HttpOnly y cobertura en CI → `bitacora/2026-12-14-1239-revocacion-inmediata-cookies-httponly-y-cobertura-en-ci.md`
+3. `2026-12-14 12:22` — Suite de seguridad: matriz RBAC, tokens y e2e públicos → `bitacora/2026-12-14-1222-suite-de-seguridad-matriz-rbac-tokens-y-e2e-publicos.md`
 
 ## Avance por fase
 
@@ -25,7 +24,7 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
-| 2 — Catálogo PME y planes locales | 5 | 0 | Siguiente: T2.0 |
+| 2 — Catálogo PME y planes locales | 7 | 1 | En curso: sigue T2.0.2 |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
@@ -33,7 +32,7 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 
 ## Qué sigue
 
-**Fase 2 — Catálogo PME y planes locales.** Detallar sus slices al nivel de la Fase 1 y comenzar por **T2.0**: CRUD de cursos, estudiantes y apoderados con validación de RUN y vínculo estudiante-apoderado. Después T2.1 (34 estándares) y T2.2-T2.4.
+**T2.0.2 — estudiantes.** CRUD por año y curso; RUN validado con módulo 11 y único dentro del año; el curso debe pertenecer al mismo año. Además, eliminar un curso con estudiantes debe devolver 409, no un error de base. Después T2.0.3 (apoderados y vínculo) y T2.1 (34 estándares).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -74,6 +73,7 @@ Primer slice: **T2.0** (cursos, estudiantes y apoderados).
 | `/establecimientos` | Sesión | Altas, años y activación |
 | `/usuarios` | Sesión | Cuentas, activar/desactivar y roles |
 | `/accesos` | Sesión | Crear enlaces, QR, registros y cierre |
+| `/cursos` | Sesión | Cursos por año escolar |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -89,8 +89,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 210 pruebas, 91.94%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 34 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 219 pruebas, 92.25%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 37 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -120,4 +120,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-14 12:39` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 12:47` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
