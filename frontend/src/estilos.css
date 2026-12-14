@@ -538,6 +538,18 @@ code {
   color: var(--gris-700);
 }
 
+.estandares__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.estandares__bloque h4 {
+  font-size: 0.95rem;
+  color: var(--azul-900);
+}
+
 .publico__pie {
   border-top: 1px solid var(--gris-200);
   padding-top: 12px;

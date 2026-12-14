@@ -12,7 +12,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 
 ## Modelo de Datos Core (Entidades Principales)
 1. **Núcleo, Seguridad y Despliegue:** `establecimientos`, `anio_escolar`, `usuarios`, `roles`, `permisos`, `usuario_rol_establecimiento`, `tokens_acceso_publico`, `audit_logs`, `respaldos_sistema`.
-2. **Marco PME y Planes Locales:** `dimensiones`, `subdimensiones`, `estandares_indicativos` (34 estándares), `pme_anual`, `pme_estandares_seleccionados`, `pme_acciones`, `manual_buenas_practicas`, `planes_locales`, `reuniones_gestion`, `reunion_asistentes_firmas`, `reunion_acuerdos`.
+2. **Marco PME y Planes Locales:** `dimensiones`, `subdimensiones`, `estandares_indicativos` (58 estándares), `pme_anual`, `pme_estandares_seleccionados`, `pme_acciones`, `manual_buenas_practicas`, `planes_locales`, `reuniones_gestion`, `reunion_asistentes_firmas`, `reunion_acuerdos`.
 3. **Académico, DIA y Appoderado:** `cursos`, `estudiantes`, `apoderados`, `estudiante_apoderado`, `hitos_dia` (`INICIAL`, `INTERMEDIO`, `FINAL`), `ingestas_appoderado`, `registros_academicos`, `resultados_dia`.
 4. **Talleres, Salidas y Validación UTP:** `talleres_salidas`, `instrumentos_evaluacion` (`CHECKLIST` | `RUBRICA`, estado UTP), `evaluaciones_habilidades`, `asistencia_talleres_salidas`.
 5. **Alertas, Psicosocial, Convivencia y Entrevistas:** `reglas_alerta`, `alertas_generadas`, `derivaciones_psicosociales`, `convivencia_registros` (`FORMATIVA_REPARADORA` | `DISCIPLINARIA`), `entrevistas_apoderados`.
@@ -50,7 +50,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
   - [x] **T2.0.1:** CRUD de **cursos** por establecimiento y año, con nombre único y año cerrado de solo lectura. → Tabla `curso` (migración 0008), `academico.editar`, auditoría y pantalla `/cursos`.
   - [x] **T2.0.2:** CRUD de **estudiantes** por año y curso, con RUN válido y único dentro del año. → Tabla `estudiante` (migración 0009), módulo 11, guardia de borrado de curso y pantalla `/estudiantes`.
   - [x] **T2.0.3:** CRUD de **apoderados** y vínculo `estudiante_apoderado` con parentesco y titular. → Tablas `apoderado` y `estudiante_apoderado` (migración 0010), titular único y pantalla `/apoderados`.
-- [ ] **T2.1:** Cargar catálogo de los **34 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) y el catálogo base del **Manual de Buenas Prácticas Docentes**, con trazabilidad a la fuente oficial.
+- [x] **T2.1:** Cargar catálogo de los **58 Estándares Indicativos de Desempeño** (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional. → Tablas globales (migración 0011), enunciado y página del PDF por estándar, API `/api/catalogo/estandares` y pantalla `/pme`; ADR-014. El catálogo base del **Manual de Buenas Prácticas Docentes** no está en este PDF y queda pendiente como fuente aparte.
 - [ ] **T2.2:** Desarrollar **Selección Anual PME** para que el establecimiento elija qué estándares e indicadores priorizará y evaluará en el año.
 - [ ] **T2.3:** Desarrollar CRUD de **Acciones PME** (metas, responsables, plazos, presupuesto y requisito de evidencia).
 - [ ] **T2.4:** Desarrollar **Planes Locales y Reuniones de Gestión** con registro de decisiones/acuerdos y firma de asistencia vía QR (reutiliza F1.6.2 y F1.7).

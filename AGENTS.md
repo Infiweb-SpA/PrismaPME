@@ -133,6 +133,7 @@ Copy-Item .env.example .env
 | `.\.venv\Scripts\python.exe scripts\restaurar.py <respaldo> --forzar` | Restaurar |
 | `python scripts/limpiar_tokens.py` | Poda de tokens vencidos (cron) |
 | `python scripts/verificar_evidencias.py` | Integridad de las evidencias de firma |
+| `python scripts/cargar_catalogo.py` | Carga idempotente del catálogo de estándares |
 | `python scripts/verificar_proyecto.py` | Consistencia documental |
 | `python scripts/nuevo_avance.py --help` | Registrar un avance |
 

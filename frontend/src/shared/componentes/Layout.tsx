@@ -20,7 +20,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Cursos", ruta: "/cursos", disponible: true },
   { etiqueta: "Estudiantes", ruta: "/estudiantes", disponible: true },
   { etiqueta: "Apoderados", ruta: "/apoderados", disponible: true },
-  { etiqueta: "PME y estándares", ruta: "/pme", disponible: false, fase: "F2" },
+  { etiqueta: "PME y estándares", ruta: "/pme", disponible: true },
   { etiqueta: "Talleres y rúbricas", ruta: "/talleres", disponible: false, fase: "F3" },
   { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: false, fase: "F4" },
   { etiqueta: "Alertas y convivencia", ruta: "/alertas", disponible: false, fase: "F5" },

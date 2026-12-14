@@ -18,6 +18,11 @@ from prismapme.infrastructure.db.models.nucleo import (
     Establecimiento,
     EstadoAnioEscolar,
 )
+from prismapme.infrastructure.db.models.pme import (
+    DimensionEstandar,
+    EstandarIndicativo,
+    SubdimensionEstandar,
+)
 from prismapme.infrastructure.db.models.seguridad import (
     AccessTokenRevocado,
     Permiso,
@@ -34,10 +39,12 @@ __all__ = [
     "Apoderado",
     "AuditLog",
     "Curso",
+    "DimensionEstandar",
     "Establecimiento",
     "EstadoAnioEscolar",
     "Estudiante",
     "EstudianteApoderado",
+    "EstandarIndicativo",
     "EvidenciaFirma",
     "Permiso",
     "RefreshToken",
@@ -45,6 +52,7 @@ __all__ = [
     "Rol",
     "RolPermiso",
     "SesionPublica",
+    "SubdimensionEstandar",
     "Usuario",
     "UsuarioRolEstablecimiento",
 ]

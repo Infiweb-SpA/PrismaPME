@@ -26,7 +26,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 |---|---|---|---|
 | 0 | Fundaciones técnicas | Casi cerrada: F0.6 sin verificar | 7-9 días |
 | 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
-| 2 | Catálogo PME y planes locales | En curso (T2.1) | 10-12 días |
+| 2 | Catálogo PME y planes locales | En curso (T2.2) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | Esbozada | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | Esbozada | 14-16 días |
 | 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
@@ -152,7 +152,7 @@ El detalle al nivel de la Fase 1 se escribe al iniciar cada fase. Aquí queda el
 | T2.0.1 | Cursos del año escolar | CRUD por establecimiento y año; nombre único dentro del año; no se escribe en un año cerrado; alcance obligatorio |
 | T2.0.2 | Estudiantes | CRUD por año y curso; RUN válido (módulo 11) y único dentro del año; el curso debe ser del mismo año |
 | T2.0.3 | Apoderados y vínculo | CRUD de apoderados; vínculo N:M con parentesco y titular; un estudiante puede tener varios; sin duplicados |
-| T2.1 | Catálogo de los 34 estándares (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial y validación funcional | |
+| T2.1 | Catálogo de los **58** estándares oficiales (4 dimensiones, 12 subdimensiones) con trazabilidad a la página del PDF y validación funcional | |
 | T2.2 | Selección anual de estándares e indicadores priorizados | |
 | T2.3 | CRUD de acciones PME con metas, responsables, plazos, presupuesto y **requisito** de evidencia (sin adjuntos todavía) | |
 | T2.4 | Planes locales, reuniones, acuerdos y firma de asistencia reutilizando F1.6.2 | |
@@ -237,7 +237,7 @@ Tareas continuas, no pertenecen a una fase y no se cierran nunca.
 | SQLite con un solo escritor y ráfagas de firma QR | Alto | ADR-010: medir escritores concurrentes; SQLAlchemy agnóstico de dialecto para migrar a Postgres |
 | Datos clínicos de menores mal protegidos | Crítico | ADR-008; acceso por campo, auditoría de lectura, cifrado en reposo |
 | Formato de archivo Appoderado cambia entre colegios | Alto | Mapeo flexible + plantillas + previsualización antes de guardar (T4.1) |
-| Catálogo de 34 estándares mal cargado | Alto | Validación funcional contra el PDF oficial y trazabilidad de cada registro a su fuente |
+| Catálogo de estándares mal cargado | Alto | Validación funcional contra el PDF oficial y trazabilidad de cada registro a su fuente (ADR-014) |
 | Interpretación de "firma" como documento legal | Medio | ADR-005: definir el techo como evidencia interna; no prometer firma electrónica avanzada |
 | Comparativas que crecen sin control | Medio | T4.3 limitada a las tres comparativas del flujo 4; cualquier otra entra al backlog |
 
@@ -262,6 +262,7 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 | [ADR-011](../adr/ADR-011-accesos-publicos.md) | Accesos públicos | Enlace reutilizable, vencimiento absoluto y cierre manual | Aceptada |
 | [ADR-012](../adr/ADR-012-evidencia-de-firma.md) | Evidencia de firma | Huella SHA-256 canónica, tabla append-only y verificación por recálculo | Aceptada |
 | [ADR-013](../adr/ADR-013-revocacion-y-cookies.md) | Revocación | Denylist `jti`, marca por usuario y refresh en cookie HttpOnly | Aceptada |
+| [ADR-014](../adr/ADR-014-catalogo-de-estandares.md) | Catálogo de estándares | 58 estándares del Decreto 27/2020 con página del PDF como trazabilidad | Aceptada |
 
 **Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005 y ADR-008 requieren criterio de negocio.
 
@@ -305,10 +306,10 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
 | 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
-| 2 | 7 | 3 | T2.0 cerrado (3/3), sigue T2.1 | 2026-12-14 | |
+| 2 | 7 | 4 | T2.0 y T2.1 hechos, sigue T2.2 | 2026-12-14 | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** ejecutar T2.1 (catálogo de los 34 estándares indicativos).
+**Próximo paso inmediato:** ejecutar T2.2 (selección anual de estándares e indicadores priorizados).

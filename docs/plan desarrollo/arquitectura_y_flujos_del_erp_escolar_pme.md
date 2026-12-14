@@ -56,7 +56,7 @@ El módulo analítico está diseñado para responder comparaciones claras sobre 
 ## 5. Flujos Operativos Principales
 
 ### Flujo 1: Selección Anual de Estándares PME, Acciones y Planes Locales
-1. Catálogo precargado de los **34 Estándares Indicativos de Desempeño** (4 Dimensiones, 12 Subdimensiones).
+1. Catálogo precargado de los **58 Estándares Indicativos de Desempeño** (4 Dimensiones, 12 Subdimensiones).
 2. Selección anual por parte del establecimiento de un subconjunto priorizado de estándares/indicadores a evaluar y trabajar en el año.
 3. Definición de **Acciones PME** (metas, responsables, plazos, presupuesto, evidencias) y **Planes Locales** con reuniones, acuerdos y firmas de asistencia vía QR.
 

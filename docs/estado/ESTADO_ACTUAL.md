@@ -9,14 +9,14 @@ Fase 1 cerrada: sesión, roles, auditoría, accesos públicos con QR, evidencia 
 
 ## Fase actual
 
-**Fase 2 — Catálogo PME y planes locales.** T2.0 cerrada con **T2.0.3** (apoderados y vínculo).
-Siguiente slice: **T2.1** (catálogo de los 34 estándares).
+**Fase 2 — Catálogo PME y planes locales.** Último slice cerrado: **T2.1** (catálogo de 58 estándares).
+Siguiente slice: **T2.2** (selección anual).
 
 ## Últimos avances
 
-1. `2026-12-14 14:20` — Apoderados y vínculo con estudiantes con titular único → `bitacora/2026-12-14-1420-apoderados-y-vinculo-con-estudiantes-con-titular-unico.md`
-2. `2026-12-14 14:08` — Estudiantes por año y curso con RUN validado → `bitacora/2026-12-14-1408-estudiantes-por-anio-y-curso-con-run-validado.md`
-3. `2026-12-14 12:47` — Cursos del año escolar con alcance, auditoría y pantalla → `bitacora/2026-12-14-1247-cursos-del-anio-escolar-con-alcance-auditoria-y-pantalla.md`
+1. `2026-12-14 14:36` — Catálogo de 58 estándares oficiales con trazabilidad al PDF → `bitacora/2026-12-14-1436-catalogo-de-58-estandares-oficiales-con-trazabilidad-al-pdf.md`
+2. `2026-12-14 14:20` — Apoderados y vínculo con estudiantes con titular único → `bitacora/2026-12-14-1420-apoderados-y-vinculo-con-estudiantes-con-titular-unico.md`
+3. `2026-12-14 14:08` — Estudiantes por año y curso con RUN validado → `bitacora/2026-12-14-1408-estudiantes-por-anio-y-curso-con-run-validado.md`
 
 ## Avance por fase
 
@@ -24,7 +24,7 @@ Siguiente slice: **T2.1** (catálogo de los 34 estándares).
 |---|---|---|---|
 | 0 — Fundaciones | 7 | 6 | Cerrada salvo F0.6 (sin verificar Docker) |
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
-| 2 — Catálogo PME y planes locales | 7 | 3 | T2.0 cerrada; sigue T2.1 |
+| 2 — Catálogo PME y planes locales | 7 | 4 | En curso: sigue T2.2 |
 | 3 — Talleres e instrumentos | 4 | 0 | No iniciada |
 | 4 — Ingesta DIA y comparativas | 4 | 0 | No iniciada |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
@@ -32,7 +32,7 @@ Siguiente slice: **T2.1** (catálogo de los 34 estándares).
 
 ## Qué sigue
 
-**T2.1 — catálogo de los 34 estándares.** Cargar los 34 estándares indicativos (4 dimensiones, 12 subdimensiones) con trazabilidad a la fuente oficial (`docs/articles-207508_estandar.pdf`) y validación funcional. Después T2.2 (selección anual), T2.3 (acciones PME) y T2.4 (planes locales).
+**T2.2 — selección anual.** Que cada establecimiento elija, para un año escolar, los estándares e indicadores priorizados de su PME (sin duplicados y con año editable). Después T2.3 (acciones PME) y T2.4 (planes locales). El catálogo oficial tiene **58 estándares** (4 dimensiones, 12 subdimensiones), no 34 (ADR-014).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -76,6 +76,7 @@ Siguiente slice: **T2.1** (catálogo de los 34 estándares).
 | `/cursos` | Sesión | Cursos por año escolar |
 | `/estudiantes` | Sesión | Nómina de estudiantes por año y curso |
 | `/apoderados` | Sesión | Apoderados y sus vínculos con estudiantes |
+| `/pme` | Sesión | Catálogo de 58 estándares indicativos |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -91,8 +92,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 238 pruebas, 92.18%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 43 pruebas, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 247 pruebas, 92.19%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 45 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -104,7 +105,7 @@ python scripts/verificar_proyecto.py
 | ADR-005 | Alcance legal de la firma | **Negocio** |
 | ADR-008 | Datos sensibles de menores | **Negocio y legal** |
 
-Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definitivo), ADR-011 (enlaces públicos), ADR-012 (evidencia de firma) y ADR-013 (revocación y cookies).
+Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definitivo), ADR-011 (enlaces públicos), ADR-012 (evidencia de firma), ADR-013 (revocación y cookies) y ADR-014 (catálogo de estándares).
 
 ## Bloqueos
 
@@ -119,7 +120,8 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 | **Sin recuperar/cambiar clave** | La clave la fija el administrador |
 | **Limitador en memoria** | Con varias instancias habría que compartirlo |
 | **CSRF si hay API cruzada** | Hoy SameSite=Lax y mismo origen bastan; agregar token si cambia |
+| **Manual de Buenas Prácticas Docentes** | Se menciona en el backlog pero no está en el PDF oficial; requiere fuente propia |
 
 ## Última actualización
 
-`2026-12-14 14:20` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-14 14:36` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
