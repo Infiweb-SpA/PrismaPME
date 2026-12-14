@@ -15,6 +15,7 @@ from prismapme.domain.seguridad.catalogo import RolSistema
 from prismapme.infrastructure.db import models  # noqa: F401  (registra las tablas)
 from prismapme.infrastructure.db.base import Base
 from prismapme.infrastructure.db.demo import CLAVE_ADMIN, CORREO_ADMIN
+from prismapme.infrastructure.db.inmutabilidad import aplicar_disparadores_auditoria
 from prismapme.infrastructure.db.models import Establecimiento
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import UnitOfWork
@@ -54,6 +55,7 @@ def api_bd(tmp_path: Path) -> Iterator[TestClient]:
     )
     app = create_app(ajustes)
     Base.metadata.create_all(motor_de(app))
+    aplicar_disparadores_auditoria(motor_de(app))
 
     with UnitOfWork(app.state.fabrica_sesiones) as uow:
         usuario = auth.crear_usuario(

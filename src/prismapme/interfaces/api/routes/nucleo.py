@@ -9,16 +9,17 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from prismapme.application import nucleo, rbac
+from prismapme.application import auditoria, nucleo, rbac
 from prismapme.domain.nucleo.estados import EstadoAnioEscolar
 from prismapme.interfaces.api.dependencias import (
     ExigirPermiso,
     ExigirPermisoGlobal,
     UowDep,
     UsuarioDep,
+    contexto_de,
 )
 
 router = APIRouter(prefix="/establecimientos", tags=["núcleo"])
@@ -94,13 +95,22 @@ def listar_establecimientos(uow: UowDep, usuario: UsuarioDep) -> list[Establecim
     dependencies=[Depends(ExigirPermisoGlobal("nucleo.crear"))],
 )
 def crear_establecimiento(
-    datos: EstablecimientoCrear, uow: UowDep, usuario: UsuarioDep
+    datos: EstablecimientoCrear, uow: UowDep, usuario: UsuarioDep, request: Request
 ) -> EstablecimientoSalida:
     entidad = nucleo.crear_establecimiento_con_dueno(
         uow,
         nombre=datos.nombre,
         rut=datos.rut,
         creador_id=usuario.id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="establecimiento.creado",
+        entidad="establecimiento",
+        entidad_id=entidad.id,
+        establecimiento_id=entidad.id,
+        detalle={"nombre": entidad.nombre, "rut": entidad.rut},
     )
     return _salida_establecimiento(entidad)
 
@@ -135,7 +145,11 @@ def listar_anios(establecimiento_id: str, uow: UowDep) -> list[AnioSalida]:
     dependencies=[Depends(ExigirPermiso("nucleo.crear"))],
 )
 def crear_anio(
-    establecimiento_id: str, datos: AnioCrear, uow: UowDep
+    establecimiento_id: str,
+    datos: AnioCrear,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
 ) -> AnioSalida:
     anio = nucleo.crear_anio(
         uow,
@@ -143,6 +157,16 @@ def crear_anio(
         nombre=datos.nombre,
         fecha_inicio=datos.fecha_inicio,
         fecha_fin=datos.fecha_fin,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="anio.creado",
+        entidad="anio_escolar",
+        entidad_id=anio.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=anio.id,
+        detalle={"nombre": anio.nombre},
     )
     return _salida_anio(anio)
 
@@ -155,10 +179,25 @@ def crear_anio(
     dependencies=[Depends(ExigirPermiso("nucleo.editar"))],
 )
 def actualizar_anio(
-    establecimiento_id: str, anio_id: str, datos: AnioActualizar, uow: UowDep
+    establecimiento_id: str,
+    anio_id: str,
+    datos: AnioActualizar,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
 ) -> AnioSalida:
     cambios = datos.model_dump(exclude_unset=True)
     anio = nucleo.actualizar_anio(uow, establecimiento_id, anio_id, cambios)
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="anio.actualizado",
+        entidad="anio_escolar",
+        entidad_id=anio.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=anio.id,
+        detalle={"campos": sorted(cambios)},
+    )
     return _salida_anio(anio)
 
 
@@ -169,8 +208,20 @@ def actualizar_anio(
     description="Solo puede haber un año activo por establecimiento.",
     dependencies=[Depends(ExigirPermiso("nucleo.editar"))],
 )
-def activar_anio(establecimiento_id: str, anio_id: str, uow: UowDep) -> AnioSalida:
-    return _salida_anio(nucleo.activar_anio(uow, establecimiento_id, anio_id))
+def activar_anio(
+    establecimiento_id: str, anio_id: str, uow: UowDep, usuario: UsuarioDep, request: Request
+) -> AnioSalida:
+    anio = nucleo.activar_anio(uow, establecimiento_id, anio_id)
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="anio.activado",
+        entidad="anio_escolar",
+        entidad_id=anio.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=anio.id,
+    )
+    return _salida_anio(anio)
 
 
 @router.post(
@@ -180,5 +231,17 @@ def activar_anio(establecimiento_id: str, anio_id: str, uow: UowDep) -> AnioSali
     description="El año cerrado queda en solo lectura y no se puede reactivar.",
     dependencies=[Depends(ExigirPermiso("nucleo.editar"))],
 )
-def cerrar_anio(establecimiento_id: str, anio_id: str, uow: UowDep) -> AnioSalida:
-    return _salida_anio(nucleo.cerrar_anio(uow, establecimiento_id, anio_id))
+def cerrar_anio(
+    establecimiento_id: str, anio_id: str, uow: UowDep, usuario: UsuarioDep, request: Request
+) -> AnioSalida:
+    anio = nucleo.cerrar_anio(uow, establecimiento_id, anio_id)
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="anio.cerrado",
+        entidad="anio_escolar",
+        entidad_id=anio.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=anio.id,
+    )
+    return _salida_anio(anio)

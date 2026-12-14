@@ -225,10 +225,13 @@ def refrescar(
 
 def cerrar_sesion(
     uow: UnitOfWork, *, token: str, ahora: datetime | None = None
-) -> None:
+) -> str | None:
+    """Revoca el refresh y devuelve el usuario dueño, si se encontró."""
     momento = ahora or datetime.now(UTC)
     registro = _por_hash(uow.requiere_sesion(), hash_refresh_token(token))
-    if registro is None or registro.revocado_en is not None:
-        return
-    registro.revocado_en = momento
-    uow.requiere_sesion().flush()
+    if registro is None:
+        return None
+    if registro.revocado_en is None:
+        registro.revocado_en = momento
+        uow.requiere_sesion().flush()
+    return registro.usuario_id

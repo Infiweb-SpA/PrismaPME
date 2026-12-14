@@ -4,6 +4,7 @@ Importar este paquete registra todas las tablas en ``Base.metadata``, que es lo
 que Alembic usa para autogenerar migraciones.
 """
 
+from prismapme.infrastructure.db.models.auditoria import AuditLog
 from prismapme.infrastructure.db.models.nucleo import (
     AnioEscolar,
     Establecimiento,
@@ -20,6 +21,7 @@ from prismapme.infrastructure.db.models.seguridad import (
 
 __all__ = [
     "AnioEscolar",
+    "AuditLog",
     "Establecimiento",
     "EstadoAnioEscolar",
     "Permiso",

@@ -1,17 +1,22 @@
 """Asignación de roles dentro de un establecimiento (F1.3).
 
 La pantalla de administración llega en F1.5; aquí se resuelve la API y las
-reglas de autorización.
+reglas de autorización. Cada cambio queda en auditoría.
 """
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 
-from prismapme.application import rbac
+from prismapme.application import auditoria, rbac
 from prismapme.domain.seguridad.catalogo import RolSistema
-from prismapme.interfaces.api.dependencias import ExigirPermiso, UowDep
+from prismapme.interfaces.api.dependencias import (
+    ExigirPermiso,
+    UowDep,
+    UsuarioDep,
+    contexto_de,
+)
 
 router = APIRouter(prefix="/establecimientos", tags=["roles"])
 
@@ -53,13 +58,27 @@ def listar_asignaciones(establecimiento_id: str, uow: UowDep) -> list[Asignacion
     dependencies=[Depends(ExigirPermiso("usuarios.administrar"))],
 )
 def asignar_rol(
-    establecimiento_id: str, usuario_id: str, datos: RolEntrada, uow: UowDep
+    establecimiento_id: str,
+    usuario_id: str,
+    datos: RolEntrada,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
 ) -> None:
     rbac.asignar_rol(
         uow,
         usuario_id=usuario_id,
         rol_nombre=datos.rol.value,
         establecimiento_id=establecimiento_id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="rol.asignado",
+        entidad="usuario_rol_establecimiento",
+        entidad_id=usuario_id,
+        establecimiento_id=establecimiento_id,
+        detalle={"usuario_id": usuario_id, "rol": datos.rol.value},
     )
 
 
@@ -71,11 +90,25 @@ def asignar_rol(
     dependencies=[Depends(ExigirPermiso("usuarios.administrar"))],
 )
 def revocar_rol(
-    establecimiento_id: str, usuario_id: str, rol: RolSistema, uow: UowDep
+    establecimiento_id: str,
+    usuario_id: str,
+    rol: RolSistema,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
 ) -> None:
     rbac.revocar_rol(
         uow,
         usuario_id=usuario_id,
         rol_nombre=rol.value,
         establecimiento_id=establecimiento_id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="rol.revocado",
+        entidad="usuario_rol_establecimiento",
+        entidad_id=usuario_id,
+        establecimiento_id=establecimiento_id,
+        detalle={"usuario_id": usuario_id, "rol": rol.value},
     )

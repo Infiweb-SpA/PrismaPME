@@ -4,17 +4,25 @@
 - `POST /auth/refresh` público (el propio refresh token es la credencial)
 - `POST /auth/logout`  público e idempotente
 - `GET  /auth/yo`      requiere access token
+
+Los intentos de login (exitosos y fallidos) quedan en el registro de auditoría.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from prismapme.application import auth
-from prismapme.interfaces.api.dependencias import PoliticaDep, UowDep, UsuarioDep
+from prismapme.application import auditoria, auth
+from prismapme.errores import ErrorPrisma
+from prismapme.interfaces.api.dependencias import (
+    PoliticaDep,
+    UowDep,
+    UsuarioDep,
+    contexto_de,
+)
 
 router = APIRouter(prefix="/auth", tags=["sesión"])
 
@@ -59,10 +67,34 @@ def _salida(par: auth.ParDeTokens) -> TokensSalida:
     summary="Iniciar sesión",
     description="Devuelve un access token corto y un refresh token rotativo.",
 )
-def login(datos: LoginEntrada, uow: UowDep, politica: PoliticaDep) -> TokensSalida:
-    return _salida(
-        auth.autenticar(uow, correo=datos.correo, clave=datos.clave, politica=politica)
+def login(
+    datos: LoginEntrada, uow: UowDep, politica: PoliticaDep, request: Request
+) -> TokensSalida:
+    try:
+        par = auth.autenticar(
+            uow, correo=datos.correo, clave=datos.clave, politica=politica
+        )
+    except ErrorPrisma as error:
+        auditoria.registrar(
+            uow,
+            contexto=contexto_de(request),
+            accion="sesion.fallida",
+            entidad="usuario",
+            detalle={"correo": datos.correo, "motivo": error.detalle},
+        )
+        # El intento fallido debe persistir aunque la petición termine en error.
+        uow.confirmar()
+        raise
+
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, par.usuario),
+        accion="sesion.iniciada",
+        entidad="usuario",
+        entidad_id=par.usuario.id,
+        detalle={"correo": par.usuario.correo},
     )
+    return _salida(par)
 
 
 @router.post(
@@ -85,8 +117,19 @@ def refrescar(
     summary="Cerrar sesión",
     description="Revoca el refresh token. Es idempotente.",
 )
-def logout(datos: RefreshEntrada, uow: UowDep) -> None:
-    auth.cerrar_sesion(uow, token=datos.refresh_token)
+def logout(datos: RefreshEntrada, uow: UowDep, request: Request) -> None:
+    usuario_id = auth.cerrar_sesion(uow, token=datos.refresh_token)
+    auditoria.registrar(
+        uow,
+        contexto=auditoria.Contexto(
+            usuario_id=usuario_id,
+            ip=request.client.host if request.client else None,
+            request_id=getattr(request.state, "request_id", None),
+        ),
+        accion="sesion.cerrada",
+        entidad="usuario",
+        entidad_id=usuario_id,
+    )
 
 
 @router.get(

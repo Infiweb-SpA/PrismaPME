@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Path, Request
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session, sessionmaker
 
-from prismapme.application import auth, rbac
+from prismapme.application import auditoria, auth, rbac
 from prismapme.config import Settings, get_settings
 from prismapme.errores import NoAutenticado, NoEncontrado, Prohibido
 from prismapme.infrastructure.db.models import Establecimiento, Usuario
@@ -73,6 +73,15 @@ def usuario_actual(
 UsuarioDep = Annotated[Usuario, Depends(usuario_actual)]
 
 
+def contexto_de(request: Request, usuario: Usuario | None = None) -> auditoria.Contexto:
+    """Contexto de auditoría: quién, desde qué IP y con qué identificador."""
+    return auditoria.Contexto(
+        usuario_id=usuario.id if usuario is not None else None,
+        ip=request.client.host if request.client else None,
+        request_id=getattr(request.state, "request_id", None),
+    )
+
+
 class ExigirPermiso:
     """Exige un permiso dentro del establecimiento indicado en la ruta."""
 
@@ -81,10 +90,12 @@ class ExigirPermiso:
 
     def __call__(
         self,
-        establecimiento_id: Annotated[str, Path()],
+        establecimiento_id: str,
         usuario: UsuarioDep,
         uow: UowDep,
     ) -> None:
+        # Sin `Path()`/`Query()`: FastAPI lo toma de la ruta si existe allí y
+        # como parámetro de consulta si no (por ejemplo, en /auditoria).
         sesion = uow.requiere_sesion()
         # Distinguir "no existe" de "no tienes permiso": 404 en vez de 403.
         if sesion.get(Establecimiento, establecimiento_id) is None:
