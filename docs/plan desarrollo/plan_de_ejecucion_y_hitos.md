@@ -255,6 +255,7 @@ Cada decisión vive en su propio archivo en `docs/adr/`, con contexto, alternati
 | [ADR-008](../adr/ADR-008-datos-sensibles.md) | Datos sensibles | Acceso por campo, auditoría de lectura, cifrado en reposo | Propuesta |
 | [ADR-009](../adr/ADR-009-portabilidad-de-base-de-datos.md) | Base de datos | SQLAlchemy agnóstico de dialecto, sin features exclusivas de SQLite | Aceptada |
 | [ADR-010](../adr/ADR-010-concurrencia.md) | Concurrencia | SQLite como motor definitivo; expectativa de escritura a validar con prueba de carga | Aceptada |
+| [ADR-011](../adr/ADR-011-accesos-publicos.md) | Accesos públicos | Enlace reutilizable, vencimiento absoluto y cierre manual | Aceptada |
 
 **Cómo aprobar:** ver `docs/adr/README.md`. Un ADR solo pasa a `Aceptada` con revisión humana; ADR-005 y ADR-008 requieren criterio de negocio.
 
@@ -297,7 +298,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | Fase | Slices | Hechos | Estado | Inicio | Cierre |
 |---|---|---|---|---|---|
 | 0 | 7 | 6 | F0.1-F0.5 y F0.7 hechos; F0.6 escrito sin verificar | 2026-12-09 | |
-| 1 | 10 | 5 | En curso: F1.1-F1.5 hechos, sigue F1.6 | 2026-12-11 | |
+| 1 | 10 | 6 | En curso: F1.1-F1.6 hechos, sigue F1.7 | 2026-12-11 | |
 | 2 | 5 | 0 | No iniciada | | |
 | 3 | 4 | 0 | No iniciada | | |
 | 4 | 4 | 0 | No iniciada | | |

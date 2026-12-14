@@ -47,6 +47,8 @@ PERMISOS: dict[str, str] = {
     "evidencias.leer": "Ver el repositorio de evidencias",
     "evidencias.exportar": "Exportar expedientes y respaldos",
     "auditoria.leer": "Consultar el registro de auditoría",
+    "accesos.leer": "Ver enlaces públicos y sus registros",
+    "accesos.administrar": "Crear, cerrar y revocar enlaces públicos",
 }
 
 _TODOS = frozenset(PERMISOS)
@@ -67,6 +69,8 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "evidencias.leer",
             "evidencias.exportar",
             "auditoria.leer",
+            "accesos.leer",
+            "accesos.administrar",
         }
     ),
     RolSistema.UTP: frozenset(
@@ -80,6 +84,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "talleres.leer",
             "talleres.validar",
             "evidencias.leer",
+            "accesos.leer",
         }
     ),
     RolSistema.DOCENTE: frozenset(
@@ -91,6 +96,8 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "convivencia.leer",
             "convivencia.editar",
             "evidencias.leer",
+            "accesos.leer",
+            "accesos.administrar",
         }
     ),
     RolSistema.PSICOSOCIAL: frozenset(
@@ -101,6 +108,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "psicosocial.leer",
             "psicosocial.editar",
             "evidencias.leer",
+            "accesos.administrar",
         }
     ),
 }

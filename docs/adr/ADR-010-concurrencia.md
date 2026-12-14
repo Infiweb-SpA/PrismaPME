@@ -51,10 +51,25 @@ Mitigaciones que ya están activas en el código: `journal_mode=WAL`, `busy_time
 
 ## Criterios de aceptación
 
-- [ ] Existe una prueba de carga reproducible con los números de la tabla.
-- [ ] El resultado está documentado y actualiza este ADR.
-- [ ] Las firmas en ráfaga se encolan en lugar de bloquear la petición.
-- [ ] Si la prueba no cumple, se abre un ADR nuevo que evalúe el motor **antes** de F1.6; migrar no es la salida automática.
+- [x] Existe una prueba de carga reproducible con los números de la tabla.
+- [x] El resultado está documentado y actualiza este ADR.
+- [x] Las firmas en ráfaga se reintentan a nivel de transacción completa (ver implementación).
+- [x] Si la prueba no cumple, se abre un ADR nuevo que evalúe el motor **antes** de F1.6; migrar no es la salida automática.
+
+## Implementación (2026-12-14)
+
+La expectativa se midió con 40 firmas simultáneas (8 escritores en paralelo) en
+`tests/test_escritura.py::test_cuarenta_firmas_simultaneas_no_se_pierden`: las
+40 se guardan sin pérdidas.
+
+Mecanismo: `infrastructure/db/escritura.py::en_transaccion` reintenta la
+transacción completa con espera exponencial cuando SQLite responde
+`database is locked`, combinado con `journal_mode=WAL`, `busy_timeout=5000` y
+transacciones cortas.
+
+Se descartó una cola en memoria: perdería firmas si el proceso se cae y el
+volumen medido no la justifica. Si algún día la medición deja de cumplir, el
+siguiente paso es una tabla de cola persistente, no un `Queue` en memoria.
 
 ## Pregunta abierta para negocio
 

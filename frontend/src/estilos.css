@@ -410,6 +410,89 @@ code {
   color: var(--gris-900);
 }
 
+/* ---------- accesos públicos ---------- */
+
+.enlace {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  border-top: 1px solid var(--gris-200);
+  padding-top: 14px;
+}
+
+.qr {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--gris-200);
+  border-radius: 8px;
+  background: var(--blanco);
+  padding: 6px;
+}
+
+.enlace__texto {
+  width: 100%;
+  word-break: break-all;
+  font-size: 0.78rem;
+}
+
+.registros {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--gris-200);
+  padding-top: 14px;
+}
+
+.registros h4 {
+  font-size: 0.9rem;
+}
+
+.publico {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 20% 10%, #dce9f7 0%, transparent 45%),
+    var(--gris-100);
+}
+
+.publico__tarjeta {
+  width: min(480px, 100%);
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.publico__cabecera h1 {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.publico__gracias {
+  background: var(--verde-100);
+  border: 1px solid #bfe5d8;
+  border-radius: var(--radio-sm);
+  padding: 16px;
+  color: var(--verde-700);
+}
+
+.publico__gracias h2 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.publico__pie {
+  border-top: 1px solid var(--gris-200);
+  padding-top: 12px;
+}
+
 .pagina {
   padding: 24px;
   overflow-y: auto;

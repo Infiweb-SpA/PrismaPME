@@ -10,9 +10,13 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from prismapme.interfaces.api.routes import (
+    accesos as rutas_accesos,
+)
+from prismapme.interfaces.api.routes import (
     auditoria,
     auth,
     nucleo,
+    publico,
     roles,
     system,
     usuarios,
@@ -23,8 +27,11 @@ system_router.include_router(system.router)
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
+# Público sin autenticación: otras personas firman con un enlace temporal.
+api_router.include_router(publico.router)
 # Cada endpoint de negocio declara su permiso; no hay "autenticado = permitido".
 api_router.include_router(nucleo.router)
 api_router.include_router(roles.router)
 api_router.include_router(usuarios.router)
 api_router.include_router(auditoria.router)
+api_router.include_router(rutas_accesos.router)
