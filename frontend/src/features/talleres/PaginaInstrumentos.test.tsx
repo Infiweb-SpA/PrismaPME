@@ -232,4 +232,64 @@ describe("PaginaInstrumentos", () => {
     );
     expect(nuevaVersion).toBeDefined();
   });
+
+  it("observa una versión en revisión con observaciones", async () => {
+    const enRevision = {
+      ...INSTRUMENTO,
+      versiones: [{ ...INSTRUMENTO.versiones[0], estado: "EN_REVISION" }],
+    };
+    let revisada = false;
+    const espia = vi.fn(async (ruta: string, opciones?: RequestInit) => {
+      const fija = base(ruta);
+      if (fija) return fija;
+      if (ruta === "/api/establecimientos/est-1/talleres/taller-1/instrumentos") {
+        return json([enRevision]);
+      }
+      if (
+        ruta ===
+          "/api/establecimientos/est-1/instrumentos/inst-1/versiones/v-1/revisar" &&
+        opciones?.method === "POST"
+      ) {
+        revisada = true;
+        return json({
+          ...DETALLE,
+          estado: "OBSERVADO",
+          observaciones: "Falta nivel inicial",
+          revisada_por_nombre: "Utp",
+        });
+      }
+      if (ruta === "/api/establecimientos/est-1/instrumentos/inst-1/versiones/v-1") {
+        return json({
+          ...DETALLE,
+          estado: revisada ? "OBSERVADO" : "EN_REVISION",
+          observaciones: revisada ? "Falta nivel inicial" : null,
+          revisada_por_nombre: revisada ? "Utp" : null,
+        });
+      }
+      return json({}, 404);
+    });
+    vi.stubGlobal("fetch", espia);
+    renderizar();
+    const usuario = userEvent.setup();
+
+    const observaciones = await screen.findByLabelText(
+      /observaciones de revisión/i,
+    );
+    await usuario.type(observaciones, "Falta nivel inicial");
+    await usuario.click(screen.getByRole("button", { name: /^observar$/i }));
+
+    const llamada = espia.mock.calls.find(
+      ([ruta, opciones]) =>
+        ruta ===
+          "/api/establecimientos/est-1/instrumentos/inst-1/versiones/v-1/revisar" &&
+        opciones?.method === "POST",
+    );
+    expect(JSON.parse(String(llamada?.[1]?.body))).toEqual({
+      resultado: "OBSERVADO",
+      observaciones: "Falta nivel inicial",
+    });
+    expect(
+      await screen.findByText(/Observaciones: Falta nivel inicial/i),
+    ).toBeInTheDocument();
+  });
 });

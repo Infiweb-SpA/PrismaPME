@@ -123,6 +123,11 @@ export type VersionDetalle = {
   estado: EstadoVersion;
   creado_en: string;
   criterios: Criterio[];
+  enviada_en?: string | null;
+  enviada_por_nombre?: string | null;
+  revisada_en?: string | null;
+  revisada_por_nombre?: string | null;
+  observaciones?: string | null;
 };
 
 export type DefinicionEntrada = {
@@ -198,6 +203,33 @@ export function definirVersionInstrumento(
     `/api/establecimientos/${establecimientoId}/instrumentos/${instrumentoId}/versiones/${versionId}`,
     {
       method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  );
+}
+
+export function enviarVersionRevision(
+  establecimientoId: string,
+  instrumentoId: string,
+  versionId: string,
+): Promise<VersionDetalle> {
+  return pedir<VersionDetalle>(
+    `/api/establecimientos/${establecimientoId}/instrumentos/${instrumentoId}/versiones/${versionId}/enviar-revision`,
+    { method: "POST" },
+  );
+}
+
+export function revisarVersion(
+  establecimientoId: string,
+  instrumentoId: string,
+  versionId: string,
+  datos: { resultado: "OBSERVADO" | "VALIDADO"; observaciones?: string },
+): Promise<VersionDetalle> {
+  return pedir<VersionDetalle>(
+    `/api/establecimientos/${establecimientoId}/instrumentos/${instrumentoId}/versiones/${versionId}/revisar`,
+    {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),
     },

@@ -9,9 +9,11 @@ import {
   crearVersionInstrumento,
   definirVersionInstrumento,
   eliminarInstrumento,
+  enviarVersionRevision,
   listarInstrumentos,
   listarTalleres,
   obtenerVersionInstrumento,
+  revisarVersion,
   type EstadoVersion,
   type TipoInstrumento,
 } from "./api";
@@ -128,6 +130,7 @@ export function PaginaInstrumentos() {
     descripcion: "",
   });
   const [criterios, setCriterios] = useState<CriterioForm[]>([]);
+  const [observacionesRevision, setObservacionesRevision] = useState("");
 
   useEffect(() => {
     if (!detalle.data) return;
@@ -203,6 +206,32 @@ export function PaginaInstrumentos() {
         })),
       }),
     onSuccess: async () => {
+      await consultas.invalidateQueries({
+        queryKey: ["version-instrumento", establecimientoId, instrumentoId, versionId],
+      });
+    },
+  });
+
+  const enviarRevision = useMutation({
+    mutationFn: () =>
+      enviarVersionRevision(establecimientoId, instrumentoId, versionId),
+    onSuccess: async () => {
+      await refrescarInstrumentos();
+      await consultas.invalidateQueries({
+        queryKey: ["version-instrumento", establecimientoId, instrumentoId, versionId],
+      });
+    },
+  });
+
+  const revisar = useMutation({
+    mutationFn: (resultado: "OBSERVADO" | "VALIDADO") =>
+      revisarVersion(establecimientoId, instrumentoId, versionId, {
+        resultado,
+        observaciones: observacionesRevision || undefined,
+      }),
+    onSuccess: async () => {
+      setObservacionesRevision("");
+      await refrescarInstrumentos();
       await consultas.invalidateQueries({
         queryKey: ["version-instrumento", establecimientoId, instrumentoId, versionId],
       });
@@ -438,11 +467,75 @@ export function PaginaInstrumentos() {
                     <Alerta error={nuevaVersion.error} />
                     <Alerta error={detalle.error} />
                     <Alerta error={guardar.error} />
+                    <Alerta error={enviarRevision.error} />
+                    <Alerta error={revisar.error} />
                     {version && !editable ? (
                       <p className="alerta alerta--info">
                         Esta versión está en {ETIQUETA_ESTADO[version.estado]} y es de
                         solo lectura. Crea una nueva versión para cambiarla.
                       </p>
+                    ) : null}
+
+                    {detalle.data ? (
+                      <>
+                        {detalle.data.enviada_por_nombre ? (
+                          <p className="texto-tenue">
+                            Enviada a revisión por {detalle.data.enviada_por_nombre}
+                            {detalle.data.enviada_en
+                              ? ` el ${new Date(detalle.data.enviada_en).toLocaleString("es-CL")}`
+                              : ""}
+                            .
+                          </p>
+                        ) : null}
+                        {detalle.data.revisada_por_nombre ? (
+                          <p className="texto-tenue">
+                            Revisada por {detalle.data.revisada_por_nombre}
+                            {detalle.data.revisada_en
+                              ? ` el ${new Date(detalle.data.revisada_en).toLocaleString("es-CL")}`
+                              : ""}
+                            .
+                          </p>
+                        ) : null}
+                        {detalle.data.observaciones ? (
+                          <p className="alerta alerta--info">
+                            Observaciones: {detalle.data.observaciones}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : null}
+
+                    {version?.estado === "EN_REVISION" && !soloLectura ? (
+                      <div className="estandares__bloque">
+                        <label className="campo">
+                          <span>Observaciones de revisión</span>
+                          <textarea
+                            value={observacionesRevision}
+                            onChange={(evento) =>
+                              setObservacionesRevision(evento.target.value)
+                            }
+                            rows={2}
+                            placeholder="Obligatorias si observas la versión"
+                          />
+                        </label>
+                        <div className="tabla__acciones">
+                          <button
+                            type="button"
+                            className="boton boton--primario"
+                            disabled={revisar.isPending}
+                            onClick={() => revisar.mutate("VALIDADO")}
+                          >
+                            Validar
+                          </button>
+                          <button
+                            type="button"
+                            className="boton boton--secundario"
+                            disabled={revisar.isPending}
+                            onClick={() => revisar.mutate("OBSERVADO")}
+                          >
+                            Observar
+                          </button>
+                        </div>
+                      </div>
                     ) : null}
 
                     {detalle.isPending ? (
@@ -583,6 +676,14 @@ export function PaginaInstrumentos() {
                             onClick={() => guardar.mutate()}
                           >
                             Guardar definición
+                          </button>
+                          <button
+                            type="button"
+                            className="boton boton--secundario"
+                            disabled={enviarRevision.isPending}
+                            onClick={() => enviarRevision.mutate()}
+                          >
+                            Enviar a revisión
                           </button>
                         </div>
                       </>

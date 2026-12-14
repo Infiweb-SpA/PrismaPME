@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, select
 
@@ -11,11 +12,13 @@ from prismapme.domain.talleres.instrumentos import (
     CriterioDefinicion,
     EstadoVersion,
     TipoInstrumento,
+    exigir_transicion,
     normalizar_definicion,
+    normalizar_observaciones,
     validar_descripcion_instrumento,
     validar_nombre_instrumento,
 )
-from prismapme.errores import Conflicto, NoEncontrado
+from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import (
     AnioEscolar,
     CriterioInstrumento,
@@ -347,4 +350,61 @@ def definir_version(
                 )
             )
     sesion.flush()
+    return version
+
+
+# --- flujo de validación UTP (T3.3) ---------------------------------------
+
+
+def enviar_a_revision(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    instrumento_id: str,
+    version_id: str,
+    usuario_id: str,
+) -> InstrumentoVersion:
+    instrumento = _instrumento(uow, establecimiento_id, instrumento_id)
+    _anio_editable(uow, establecimiento_id, instrumento.anio_escolar_id)
+    version = _version(uow, establecimiento_id, instrumento.id, version_id)
+    exigir_transicion(version.estado, EstadoVersion.EN_REVISION)
+
+    if not _criterios_de(uow, version.id):
+        raise Conflicto("La versión no tiene criterios definidos.")
+
+    version.estado = EstadoVersion.EN_REVISION
+    version.enviada_en = datetime.now(UTC)
+    version.enviada_por_id = usuario_id
+    uow.requiere_sesion().flush()
+    return version
+
+
+def revisar_version(
+    uow: UnitOfWork,
+    *,
+    establecimiento_id: str,
+    instrumento_id: str,
+    version_id: str,
+    usuario_id: str,
+    resultado: EstadoVersion,
+    observaciones: str | None = None,
+) -> InstrumentoVersion:
+    if resultado not in (EstadoVersion.OBSERVADO, EstadoVersion.VALIDADO):
+        raise DatosInvalidos(
+            "El resultado de la revisión debe ser OBSERVADO o VALIDADO."
+        )
+
+    instrumento = _instrumento(uow, establecimiento_id, instrumento_id)
+    _anio_editable(uow, establecimiento_id, instrumento.anio_escolar_id)
+    version = _version(uow, establecimiento_id, instrumento.id, version_id)
+    exigir_transicion(version.estado, resultado)
+
+    limpio = normalizar_observaciones(
+        observaciones, obligatorias=(resultado is EstadoVersion.OBSERVADO)
+    )
+    version.estado = resultado
+    version.revisada_en = datetime.now(UTC)
+    version.revisada_por_id = usuario_id
+    version.observaciones = limpio
+    uow.requiere_sesion().flush()
     return version

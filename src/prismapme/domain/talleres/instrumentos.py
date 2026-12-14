@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from prismapme.errores import DatosInvalidos
+from prismapme.errores import Conflicto, DatosInvalidos
 
 
 class TipoInstrumento(StrEnum):
@@ -19,6 +19,25 @@ class EstadoVersion(StrEnum):
     EN_REVISION = "EN_REVISION"
     OBSERVADO = "OBSERVADO"
     VALIDADO = "VALIDADO"
+
+
+# Solo estas transiciones son válidas. Una versión observada no se reutiliza:
+# quien corrige crea una nueva versión en BORRADOR.
+TRANSICIONES: dict[EstadoVersion, frozenset[EstadoVersion]] = {
+    EstadoVersion.BORRADOR: frozenset({EstadoVersion.EN_REVISION}),
+    EstadoVersion.EN_REVISION: frozenset(
+        {EstadoVersion.OBSERVADO, EstadoVersion.VALIDADO}
+    ),
+    EstadoVersion.OBSERVADO: frozenset(),
+    EstadoVersion.VALIDADO: frozenset(),
+}
+
+
+def exigir_transicion(desde: EstadoVersion, hacia: EstadoVersion) -> None:
+    if hacia not in TRANSICIONES[desde]:
+        raise Conflicto(
+            f"No se puede pasar de {desde.value} a {hacia.value}."
+        )
 
 
 @dataclass(frozen=True)
@@ -130,3 +149,18 @@ def validar_nombre_instrumento(nombre: str) -> str:
 
 def validar_descripcion_instrumento(descripcion: str | None) -> str:
     return _texto_opcional(descripcion, campo="descripción")
+
+
+def normalizar_observaciones(
+    observaciones: str | None, *, obligatorias: bool
+) -> str | None:
+    limpio = " ".join((observaciones or "").split())
+    if not limpio:
+        if obligatorias:
+            raise DatosInvalidos("Indica las observaciones de la revisión.")
+        return None
+    if len(limpio) < 2:
+        raise DatosInvalidos("Las observaciones deben tener al menos 2 caracteres.")
+    if len(limpio) > 2000:
+        raise DatosInvalidos("Las observaciones no pueden superar 2000 caracteres.")
+    return limpio

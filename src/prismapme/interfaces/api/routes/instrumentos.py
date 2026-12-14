@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
@@ -19,7 +20,9 @@ from prismapme.infrastructure.db.models import (
     Instrumento,
     InstrumentoVersion,
     NivelCriterio,
+    Usuario,
 )
+from prismapme.infrastructure.db.unit_of_work import UnitOfWork
 from prismapme.interfaces.api.dependencias import (
     ExigirPermiso,
     UowDep,
@@ -100,6 +103,18 @@ class VersionDetalleSalida(BaseModel):
     estado: EstadoVersion
     creado_en: datetime
     criterios: list[CriterioSalida]
+    enviada_en: datetime | None = None
+    enviada_por_id: str | None = None
+    enviada_por_nombre: str | None = None
+    revisada_en: datetime | None = None
+    revisada_por_id: str | None = None
+    revisada_por_nombre: str | None = None
+    observaciones: str | None = None
+
+
+class RevisionEntrada(BaseModel):
+    resultado: Literal["OBSERVADO", "VALIDADO"]
+    observaciones: str | None = Field(default=None, max_length=2000)
 
 
 def _resumen_version(version: InstrumentoVersion) -> VersionResumenSalida:
@@ -126,7 +141,15 @@ def _salida_instrumento(
     )
 
 
+def _nombre_usuario(uow: UnitOfWork, usuario_id: str | None) -> str | None:
+    if usuario_id is None:
+        return None
+    usuario = uow.requiere_sesion().get(Usuario, usuario_id)
+    return usuario.nombre if usuario is not None else None
+
+
 def _salida_version(
+    uow: UnitOfWork,
     version: InstrumentoVersion,
     criterios: list[tuple[CriterioInstrumento, list[NivelCriterio]]],
 ) -> VersionDetalleSalida:
@@ -156,6 +179,13 @@ def _salida_version(
             )
             for criterio, niveles in criterios
         ],
+        enviada_en=version.enviada_en,
+        enviada_por_id=version.enviada_por_id,
+        enviada_por_nombre=_nombre_usuario(uow, version.enviada_por_id),
+        revisada_en=version.revisada_en,
+        revisada_por_id=version.revisada_por_id,
+        revisada_por_nombre=_nombre_usuario(uow, version.revisada_por_id),
+        observaciones=version.observaciones,
     )
 
 
@@ -314,7 +344,7 @@ def crear_version(
         anio_escolar_id=instrumento.anio_escolar_id,
         detalle={"numero": version_detalle.numero},
     )
-    return _salida_version(version_detalle, criterios)
+    return _salida_version(uow, version_detalle, criterios)
 
 
 @router.get(
@@ -335,7 +365,7 @@ def obtener_version(
         instrumento_id=instrumento_id,
         version_id=version_id,
     )
-    return _salida_version(version, criterios)
+    return _salida_version(uow, version, criterios)
 
 
 @router.put(
@@ -396,4 +426,92 @@ def definir_version(
         anio_escolar_id=instrumento.anio_escolar_id,
         detalle={"criterios": len(guardados)},
     )
-    return _salida_version(version_detalle, guardados)
+    return _salida_version(uow, version_detalle, guardados)
+
+
+@router.post(
+    "/{establecimiento_id}/instrumentos/{instrumento_id}/versiones/{version_id}/enviar-revision",
+    response_model=VersionDetalleSalida,
+    summary="Enviar versión a revisión UTP",
+    description="Transición BORRADOR → EN_REVISION. La versión debe tener criterios.",
+    dependencies=[Depends(ExigirPermiso("talleres.editar"))],
+)
+def enviar_revision(
+    establecimiento_id: str,
+    instrumento_id: str,
+    version_id: str,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
+) -> VersionDetalleSalida:
+    version = instrumentos.enviar_a_revision(
+        uow,
+        establecimiento_id=establecimiento_id,
+        instrumento_id=instrumento_id,
+        version_id=version_id,
+        usuario_id=usuario.id,
+    )
+    instrumento, version_detalle, criterios = instrumentos.detalle_version(
+        uow,
+        establecimiento_id=establecimiento_id,
+        instrumento_id=instrumento_id,
+        version_id=version.id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="instrumento.version.enviada_revision",
+        entidad="instrumento_version",
+        entidad_id=version_detalle.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=instrumento.anio_escolar_id,
+        detalle={"numero": version_detalle.numero},
+    )
+    return _salida_version(uow, version_detalle, criterios)
+
+
+@router.post(
+    "/{establecimiento_id}/instrumentos/{instrumento_id}/versiones/{version_id}/revisar",
+    response_model=VersionDetalleSalida,
+    summary="Revisar versión (UTP)",
+    description=(
+        "Transición EN_REVISION → OBSERVADO o VALIDADO. Observar exige "
+        "observaciones; validar las admite opcionales. Registra quién y cuándo."
+    ),
+    dependencies=[Depends(ExigirPermiso("talleres.validar"))],
+)
+def revisar_version(
+    establecimiento_id: str,
+    instrumento_id: str,
+    version_id: str,
+    datos: RevisionEntrada,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
+) -> VersionDetalleSalida:
+    version = instrumentos.revisar_version(
+        uow,
+        establecimiento_id=establecimiento_id,
+        instrumento_id=instrumento_id,
+        version_id=version_id,
+        usuario_id=usuario.id,
+        resultado=EstadoVersion(datos.resultado),
+        observaciones=datos.observaciones,
+    )
+    instrumento, version_detalle, criterios = instrumentos.detalle_version(
+        uow,
+        establecimiento_id=establecimiento_id,
+        instrumento_id=instrumento_id,
+        version_id=version.id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="instrumento.version.revisada",
+        entidad="instrumento_version",
+        entidad_id=version_detalle.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=instrumento.anio_escolar_id,
+        detalle={"resultado": version_detalle.estado.value},
+    )
+    return _salida_version(uow, version_detalle, criterios)

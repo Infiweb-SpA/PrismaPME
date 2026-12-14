@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import (
     Date,
@@ -119,6 +119,15 @@ class InstrumentoVersion(
         default=EstadoVersion.BORRADOR,
         nullable=False,
     )
+    enviada_en: Mapped[datetime | None] = mapped_column(default=None)
+    enviada_por_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL"), default=None, index=True
+    )
+    revisada_en: Mapped[datetime | None] = mapped_column(default=None)
+    revisada_por_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuario.id", ondelete="SET NULL"), default=None, index=True
+    )
+    observaciones: Mapped[str | None] = mapped_column(Text, default=None)
 
     def __repr__(self) -> str:
         return f"InstrumentoVersion(numero={self.numero!r}, estado={self.estado!r})"
