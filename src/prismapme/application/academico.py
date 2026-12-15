@@ -20,6 +20,7 @@ from prismapme.infrastructure.db.models import (
     AnioEscolar,
     Apoderado,
     Curso,
+    DerivacionPsicosocial,
     Estudiante,
     EstudianteApoderado,
     ResultadoDia,
@@ -304,6 +305,16 @@ def eliminar_estudiante(
     if tiene_alertas is not None:
         raise Conflicto(
             "El estudiante tiene alertas generadas. Elimínalas antes de borrarlo."
+        )
+    tiene_derivacion = uow.requiere_sesion().scalars(
+        select(DerivacionPsicosocial.id).where(
+            DerivacionPsicosocial.estudiante_id == estudiante.id
+        )
+    ).first()
+    if tiene_derivacion is not None:
+        raise Conflicto(
+            "El estudiante tiene registros asociados que impiden eliminarlo. "
+            "Solicita apoyo al equipo responsable."
         )
     _estudiantes(uow, establecimiento_id).eliminar(estudiante)
     return estudiante

@@ -17,6 +17,7 @@ import { PaginaDia } from "./features/dia/PaginaDia";
 import { PaginaComparativas } from "./features/comparativas/PaginaComparativas";
 import { PaginaReglasAlerta } from "./features/alertas/PaginaReglasAlerta";
 import { PaginaAlertas } from "./features/alertas/PaginaAlertas";
+import { PaginaPsicosocial } from "./features/psicosocial/PaginaPsicosocial";
 import { PaginaLogin } from "./features/auth/PaginaLogin";
 import { RequiereSesion } from "./features/auth/RequiereSesion";
 import { PaginaEstablecimientos } from "./features/nucleo/PaginaEstablecimientos";
@@ -59,6 +60,7 @@ export function App() {
           <Route path="comparativas" element={<PaginaComparativas />} />
           <Route path="alertas" element={<PaginaAlertas />} />
           <Route path="reglas-alerta" element={<PaginaReglasAlerta />} />
+          <Route path="psicosocial" element={<PaginaPsicosocial />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>

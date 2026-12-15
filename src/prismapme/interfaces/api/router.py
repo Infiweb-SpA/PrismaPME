@@ -55,6 +55,9 @@ from prismapme.interfaces.api.routes import (
     pme_seleccion as rutas_pme_seleccion,
 )
 from prismapme.interfaces.api.routes import (
+    psicosocial as rutas_psicosocial,
+)
+from prismapme.interfaces.api.routes import (
     talleres as rutas_talleres,
 )
 
@@ -83,3 +86,4 @@ api_router.include_router(rutas_ingesta.router)
 api_router.include_router(rutas_dia.router)
 api_router.include_router(rutas_comparativas.router)
 api_router.include_router(rutas_alertas.router)
+api_router.include_router(rutas_psicosocial.router)

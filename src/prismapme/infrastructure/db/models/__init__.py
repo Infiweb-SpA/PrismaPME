@@ -39,6 +39,11 @@ from prismapme.infrastructure.db.models.pme import (
     ReunionGestion,
     SubdimensionEstandar,
 )
+from prismapme.infrastructure.db.models.psicosocial import (
+    DerivacionPsicosocial,
+    FichaPsicosocial,
+    SeguimientoPsicosocial,
+)
 from prismapme.infrastructure.db.models.seguridad import (
     AccessTokenRevocado,
     Permiso,
@@ -69,6 +74,7 @@ __all__ = [
     "AuditLog",
     "CriterioInstrumento",
     "Curso",
+    "DerivacionPsicosocial",
     "DimensionEstandar",
     "Establecimiento",
     "EstadoAnioEscolar",
@@ -78,6 +84,7 @@ __all__ = [
     "Evaluacion",
     "EvaluacionEstudiante",
     "EvidenciaFirma",
+    "FichaPsicosocial",
     "Instrumento",
     "InstrumentoVersion",
     "IngestaAppoderado",
@@ -97,6 +104,7 @@ __all__ = [
     "ReunionGestion",
     "Rol",
     "RolPermiso",
+    "SeguimientoPsicosocial",
     "SesionPublica",
     "SubdimensionEstandar",
     "Taller",

@@ -31,6 +31,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Comparativas", ruta: "/comparativas", disponible: true },
   { etiqueta: "Alertas", ruta: "/alertas", disponible: true },
   { etiqueta: "Reglas de alerta", ruta: "/reglas-alerta", disponible: true },
+  { etiqueta: "Psicosocial", ruta: "/psicosocial", disponible: true },
   { etiqueta: "Evidencias", ruta: "/evidencias", disponible: false, fase: "F6" },
 ];
 

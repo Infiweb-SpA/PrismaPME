@@ -73,7 +73,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 ### FASE 5: Motor de Alertas, Derivación Psicosocial, Convivencia Formativa y Entrevistas
 - [x] **T5.0:** Implementar **configuración de reglas de alerta** (umbral, tipo, destinatario y activación por año). → CRUD por establecimiento y año con tipo, operador, umbral 0..100, destinatario por rol y activa; permisos `alertas.*`; API y pantalla `/alertas`.
 - [x] **T5.1:** Implementar **Motor de Reglas y Alertas Automáticas** sobre cargas de *Appoderado*, hitos DIA, habilidades y convivencia, vinculando sugerencias del *Manual de Buenas Prácticas Docentes*. → Evaluación de reglas activas con deduplicación por regla/estudiante/período, estados, filtros, sugerencias genéricas (Manual pendiente de fuente) y pantalla `/alertas`.
-- [ ] **T5.2:** Implementar **Derivación y Seguimiento Psicosocial** con acceso restringido por campo y auditoría de lectura.
+- [x] **T5.2:** Implementar **Derivación y Seguimiento Psicosocial** con acceso restringido por campo y auditoría de lectura. → Tablas separadas, textos clínicos cifrados en reposo, permisos `psicosocial.*`, transiciones de estado, lectura auditada y pantalla `/psicosocial`; retención/consentimiento de ADR-008 siguen pendientes de negocio/legal.
 - [ ] **T5.3:** Implementar **Convivencia Formativa y Medidas Reparadoras** (ej. actividades formativas/charlas supervisadas hacia cursos menores) y su seguimiento.
 - [ ] **T5.4:** Implementar **Libro Digital de Entrevistas con Apoderados** con compromisos, fechas de seguimiento y firma digital presencial o por enlace (reutiliza F1.6.3 y F1.7).
 

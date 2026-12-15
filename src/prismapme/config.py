@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     # Sesión (ADR-004). El secreto debe cambiar fuera del entorno local.
     jwt_secreto: str = SECRETO_DESARROLLO
     jwt_algoritmo: str = "HS256"
+    # Cifrado en reposo de campos clínicos (ADR-008). Si está vacía se deriva
+    # de jwt_secreto; en producción conviene fijar una clave propia.
+    psicosocial_clave: str = ""
     minutos_access: int = 15
     dias_refresh: int = 7
     intentos_maximos: int = 5

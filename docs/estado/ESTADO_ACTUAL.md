@@ -5,18 +5,18 @@
 
 ## En una línea
 
-Fase 5 en curso: reglas de alerta (T5.0) y motor de alertas automáticas (T5.1) listos. Sigue T5.2 (psicosocial, revisando ADR-008).
+Fase 5 en curso: alertas (T5.0-T5.1) y derivación/seguimiento psicosocial cifrado con lectura auditada (T5.2) listos. Sigue T5.3 (convivencia formativa).
 
 ## Fase actual
 
-**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Último slice cerrado: **T5.1** (motor de reglas y alertas).
-Siguiente slice: **T5.2** (derivación psicosocial; revisar ADR-008).
+**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Último slice cerrado: **T5.2** (derivación/seguimiento psicosocial).
+Siguiente slice: **T5.3** (convivencia formativa y medidas reparadoras).
 
 ## Últimos avances
 
-1. `2026-12-15 11:34` — Motor de reglas y alertas automáticas con deduplicación, estado y sugerencias → `bitacora/2026-12-15-1134-motor-de-reglas-y-alertas-automaticas-con-deduplicacion-esta.md`
-2. `2026-12-15 10:47` — Configuración de reglas de alerta por año con permisos `alertas.*` → `bitacora/2026-12-15-1047-configuracion-de-reglas-de-alerta-por-ano-con-permisos-alert.md`
-3. `2026-12-15 10:15` — Motor de gráficas comparativas en React con filtros y exportación CSV → `bitacora/2026-12-15-1015-motor-de-graficas-comparativas-en-react-con-filtros-y-export.md`
+1. `2026-12-15 11:54` — Derivación y seguimiento psicosocial con cifrado en reposo y auditoría de lectura → `bitacora/2026-12-15-1154-derivacion-y-seguimiento-psicosocial-con-cifrado-en-reposo-y.md`
+2. `2026-12-15 11:34` — Motor de reglas y alertas automáticas con deduplicación, estado y sugerencias → `bitacora/2026-12-15-1134-motor-de-reglas-y-alertas-automaticas-con-deduplicacion-esta.md`
+3. `2026-12-15 10:47` — Configuración de reglas de alerta por año con permisos `alertas.*` → `bitacora/2026-12-15-1047-configuracion-de-reglas-de-alerta-por-ano-con-permisos-alert.md`
 
 ## Avance por fase
 
@@ -27,12 +27,12 @@ Siguiente slice: **T5.2** (derivación psicosocial; revisar ADR-008).
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
 | 3 — Talleres e instrumentos | 4 | 4 | **Cerrada** el 2026-12-14 |
 | 4 — Ingesta DIA y comparativas | 4 | 4 | **Cerrada** el 2026-12-15 |
-| 5 — Alertas y convivencia | 5 | 2 | En curso: sigue T5.2 |
+| 5 — Alertas y convivencia | 5 | 3 | En curso: sigue T5.3 |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**T5.2 — Derivación y seguimiento psicosocial.** Revisar primero ADR-008 (datos sensibles de menores); implementar fichas en tablas separadas con permisos `psicosocial.*`, acceso por campo fuera de listados generales, auditoría de lectura, estados de derivación y seguimiento. Cifrado en reposo y retención quedan sujetos a definición legal. Después T5.3 (convivencia formativa y medidas reparadoras) y T5.4 (libro digital de entrevistas con firma, reutilizando F1.6.3/F1.7).
+**T5.3 — Convivencia formativa.** Registros de convivencia con estudiante, medida formativa/reparadora, responsable, fechas y seguimiento; permisos `convivencia.*`, año cerrado en solo lectura y auditoría. Después T5.4 (libro digital de entrevistas con firma, reutilizando F1.6.3/F1.7). ADR-008: capa técnica de T5.2 implementada (tablas separadas, cifrado en reposo, auditoría de lectura); consentimiento, retención y validación legal siguen pendientes de negocio/legal.
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -87,24 +87,27 @@ Siguiente slice: **T5.2** (derivación psicosocial; revisar ADR-008).
 | `/comparativas` | Sesión | Gráficas comparativas estudiante, curso y nivel con filtros y exportación CSV |
 | `/alertas` | Sesión | Alertas generadas: evaluar reglas, filtrar, ver sugerencias y cambiar estado |
 | `/reglas-alerta` | Sesión | Reglas de alerta por año: tipo, operador, umbral, destinatario y activación |
+| `/psicosocial` | Sesión (`psicosocial.*`) | Derivaciones, ficha clínica cifrada y seguimientos; lectura de ficha auditada |
 
 ## ⚠️ Al actualizar una base existente
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m prismapme.infrastructure.db.demo
 ```
 
 Credenciales de demostración: `director@liceo.cl` / `demo1234`.
 El proceso `demo` vuelve a sembrar el catálogo de roles/permisos de forma idempotente (necesario tras agregar permisos como `alertas.*`).
+Los campos clínicos psicosociales se cifran con `PRISMAPME_PSICOSOCIAL_CLAVE` (si está vacía se deriva de `PRISMAPME_JWT_SECRETO`); rotar esa clave deja ilegibles los textos ya cifrados.
 
 Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir: cada persona inicia sesión una vez tras desplegar ADR-013.
 
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 345 pruebas, 93.40%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 75 pruebas, 85.34/78.78/82.63/85.26, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 350 pruebas, 93.66%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 78 pruebas, 85.72/79.14/83.38/85.69, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -124,7 +127,7 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 |---|---|
 | **F0.6 Docker** | No hay Docker instalado. Escrito, sin verificar |
 | **ADR-005 firma legal** | Decisión de negocio, no técnica |
-| **ADR-008 datos de menores** | Decisión legal; condiciona el modelo de Fase 5 |
+| **ADR-008 datos de menores** | Decisión legal; T5.2 implementó tablas separadas, cifrado en reposo y auditoría de lectura; faltan consentimiento, retención y validación legal |
 | **RUN sin validar contra nómina** | La nómina existe (T2.0); falta conectar la validación en la firma pública (F1.6) |
 | **Firmas previas sin evidencia** | Las anteriores a la migración 0006 no se backfillean |
 | **Auditoría sin retención** | Crece indefinidamente; definir política con ADR-008 |
@@ -135,4 +138,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-15 11:34` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-15 11:54` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

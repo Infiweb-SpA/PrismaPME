@@ -29,7 +29,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | 2 | Catálogo PME y planes locales | **Cerrada** el 2026-12-14 (T2.1-T2.4) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | **Cerrada** el 2026-12-14 (T3.1-T3.4) | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | **Cerrada** el 2026-12-15 (T4.1-T4.4) | 14-16 días |
-| 5 | Alertas, psicosocial, convivencia y entrevistas | En curso (T5.0-T5.1 hechos, sigue T5.2) | 12-14 días |
+| 5 | Alertas, psicosocial, convivencia y entrevistas | En curso (T5.0-T5.2 hechos, sigue T5.3) | 12-14 días |
 | 6 | Evidencias, dashboards y expediente | Esbozada | 10-12 días |
 
 Las estimaciones asumen **un desarrollador full-time** y no incluyen validación funcional con el establecimiento.
@@ -309,7 +309,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | 2 | 7 | 7 | Cerrada: T2.0-T2.4 (T2.0 en 3 sub-slices) | 2026-12-14 | 2026-12-14 |
 | 3 | 4 | 4 | Cerrada: T3.1-T3.4 | 2026-12-14 | 2026-12-14 |
 | 4 | 4 | 4 | Cerrada: T4.1-T4.4 | 2026-12-14 | 2026-12-15 |
-| 5 | 5 | 2 | T5.0-T5.1 hechos, sigue T5.2 | 2026-12-15 | |
+| 5 | 5 | 3 | T5.0-T5.2 hechos, sigue T5.3 | 2026-12-15 | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** revisar ADR-008 y ejecutar T5.2 (derivación y seguimiento psicosocial con acceso restringido por campo y auditoría de lectura).
+**Próximo paso inmediato:** ejecutar T5.3 (convivencia formativa y medidas reparadoras con seguimiento).
