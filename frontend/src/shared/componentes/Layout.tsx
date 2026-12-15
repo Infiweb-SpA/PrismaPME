@@ -29,7 +29,7 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Importación Appoderado", ruta: "/importaciones", disponible: true },
   { etiqueta: "Hitos DIA", ruta: "/dia", disponible: true },
   { etiqueta: "Comparativas", ruta: "/comparativas", disponible: true },
-  { etiqueta: "Alertas y convivencia", ruta: "/alertas", disponible: false, fase: "F5" },
+  { etiqueta: "Reglas de alerta", ruta: "/alertas", disponible: true },
   { etiqueta: "Evidencias", ruta: "/evidencias", disponible: false, fase: "F6" },
 ];
 

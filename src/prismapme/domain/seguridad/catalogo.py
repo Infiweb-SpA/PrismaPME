@@ -41,6 +41,8 @@ PERMISOS: dict[str, str] = {
     "talleres.leer": "Ver talleres y salidas",
     "talleres.editar": "Crear talleres e instrumentos de evaluación",
     "talleres.validar": "Validar instrumentos (UTP)",
+    "alertas.leer": "Ver reglas y alertas",
+    "alertas.editar": "Configurar reglas de alerta",
     "convivencia.leer": "Ver registros de convivencia",
     "convivencia.editar": "Registrar medidas formativas y reparadoras",
     "psicosocial.leer": "Ver derivaciones y fichas confidenciales",
@@ -67,6 +69,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "academico.leer",
             "academico.editar",
             "talleres.leer",
+            "alertas.leer",
             "convivencia.leer",
             "evidencias.leer",
             "evidencias.exportar",
@@ -86,6 +89,8 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "academico.importar",
             "talleres.leer",
             "talleres.validar",
+            "alertas.leer",
+            "alertas.editar",
             "evidencias.leer",
             "accesos.leer",
         }
@@ -96,6 +101,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
             "academico.leer",
             "talleres.leer",
             "talleres.editar",
+            "alertas.leer",
             "convivencia.leer",
             "convivencia.editar",
             "evidencias.leer",
@@ -106,6 +112,7 @@ MATRIZ_PERMISOS: dict[RolSistema, frozenset[str]] = {
     RolSistema.PSICOSOCIAL: frozenset(
         {
             "nucleo.leer",
+            "alertas.leer",
             "convivencia.leer",
             "convivencia.editar",
             "psicosocial.leer",

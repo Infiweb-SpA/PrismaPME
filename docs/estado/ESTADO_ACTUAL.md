@@ -5,19 +5,18 @@
 
 ## En una línea
 
-Fase 4 cerrada: importador de Appoderado, 3 hitos DIA y comparativas con visualización React en `/comparativas`. Sigue la Fase 5 (alertas, psicosocial, convivencia y entrevistas).
+Fase 5 en curso: configuración de reglas de alerta lista (T5.0) con permisos `alertas.*`. Sigue T5.1 (motor de reglas y alertas).
 
 ## Fase actual
 
-**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Por detallar.
-Fase 4 cerrada el 2026-12-15 con **T4.4** (motor de gráficas comparativas).
-Primer slice: **T5.0** (configuración de reglas de alerta).
+**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Último slice cerrado: **T5.0** (reglas de alerta).
+Siguiente slice: **T5.1** (motor de reglas y alertas automáticas).
 
 ## Últimos avances
 
-1. `2026-12-15 10:15` — Motor de gráficas comparativas en React con filtros y exportación CSV → `bitacora/2026-12-15-1015-motor-de-graficas-comparativas-en-react-con-filtros-y-export.md`
-2. `2026-12-15 09:45` — Comparativas estudiante, curso y nivel sobre DIA, Appoderado y talleres → `bitacora/2026-12-15-0945-comparativas-estudiante-curso-y-nivel-sobre-dia-appoderado-y.md`
-3. `2026-12-15 09:22` — Hitos DIA inicial, intermedio y final por estudiante y resumen por curso → `bitacora/2026-12-15-0922-hitos-dia-inicial-intermedio-y-final-por-estudiante-y-resume.md`
+1. `2026-12-15 10:47` — Configuración de reglas de alerta por año con permisos `alertas.*` → `bitacora/2026-12-15-1047-configuracion-de-reglas-de-alerta-por-ano-con-permisos-alert.md`
+2. `2026-12-15 10:15` — Motor de gráficas comparativas en React con filtros y exportación CSV → `bitacora/2026-12-15-1015-motor-de-graficas-comparativas-en-react-con-filtros-y-export.md`
+3. `2026-12-15 09:45` — Comparativas estudiante, curso y nivel sobre DIA, Appoderado y talleres → `bitacora/2026-12-15-0945-comparativas-estudiante-curso-y-nivel-sobre-dia-appoderado-y.md`
 
 ## Avance por fase
 
@@ -28,12 +27,12 @@ Primer slice: **T5.0** (configuración de reglas de alerta).
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
 | 3 — Talleres e instrumentos | 4 | 4 | **Cerrada** el 2026-12-14 |
 | 4 — Ingesta DIA y comparativas | 4 | 4 | **Cerrada** el 2026-12-15 |
-| 5 — Alertas y convivencia | 5 | 0 | Siguiente: T5.0 |
+| 5 — Alertas y convivencia | 5 | 1 | En curso: sigue T5.1 |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Detallar sus slices y comenzar por **T5.0**: configuración de reglas de alerta (umbral, tipo, destinatario y activación por año). Después T5.1 (motor de reglas y alertas sobre Appoderado, DIA, habilidades y convivencia), T5.2 (derivación psicosocial con acceso restringido y auditoría de lectura), T5.3 (convivencia formativa y medidas reparadoras) y T5.4 (libro digital de entrevistas con firma, reutilizando F1.6.3/F1.7).
+**T5.1 — Motor de reglas y alertas automáticas.** Evaluar las reglas activas del año (`TipoAlerta`, `OperadorAlerta`, umbral) contra Appoderado, hitos DIA y logro de talleres (convivencia cuando exista en T5.3), generando alertas con destinatario por rol, estado y sin duplicados por regla/período. Sugerencias del Manual de Buenas Prácticas Docentes condicionadas a conseguir su fuente propia. Después T5.2 (derivación psicosocial, condicionada por ADR-008), T5.3 (convivencia formativa) y T5.4 (libro digital de entrevistas con firma).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -86,6 +85,7 @@ Primer slice: **T5.0** (configuración de reglas de alerta).
 | `/importaciones` | Sesión | Importador CSV/XLSX de Appoderado con plantillas y previsualización |
 | `/dia` | Sesión | Hitos DIA por estudiante, puntaje global/indicadores y resumen por curso |
 | `/comparativas` | Sesión | Gráficas comparativas estudiante, curso y nivel con filtros y exportación CSV |
+| `/alertas` | Sesión | Reglas de alerta por año: tipo, operador, umbral, destinatario y activación |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -95,14 +95,15 @@ Primer slice: **T5.0** (configuración de reglas de alerta).
 ```
 
 Credenciales de demostración: `director@liceo.cl` / `demo1234`.
+El proceso `demo` vuelve a sembrar el catálogo de roles/permisos de forma idempotente (necesario tras agregar permisos como `alertas.*`).
 
 Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir: cada persona inicia sesión una vez tras desplegar ADR-013.
 
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 332 pruebas, 92.94%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 69 pruebas, 84.41/77.95/81.25/84.30, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 341 pruebas, 93.21%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 72 pruebas, 85.04/78.45/82.03/84.97, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -133,4 +134,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-15 10:15` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-15 10:47` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

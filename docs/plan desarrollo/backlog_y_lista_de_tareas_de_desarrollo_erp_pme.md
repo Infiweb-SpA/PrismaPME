@@ -71,7 +71,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 - [x] **T4.4:** Desarrollar en **React** el **Motor de Gráficas Comparativas**: visualización interactiva de las tres comparativas, con filtros y exportación. → Pantalla `/comparativas` con gráficas SVG, filtros por año/curso/hito/métrica/indicador y exportación CSV por comparativa.
 
 ### FASE 5: Motor de Alertas, Derivación Psicosocial, Convivencia Formativa y Entrevistas
-- [ ] **T5.0:** Implementar **configuración de reglas de alerta** (umbral, tipo, destinatario y activación por año).
+- [x] **T5.0:** Implementar **configuración de reglas de alerta** (umbral, tipo, destinatario y activación por año). → CRUD por establecimiento y año con tipo, operador, umbral 0..100, destinatario por rol y activa; permisos `alertas.*`; API y pantalla `/alertas`.
 - [ ] **T5.1:** Implementar **Motor de Reglas y Alertas Automáticas** sobre cargas de *Appoderado*, hitos DIA, habilidades y convivencia, vinculando sugerencias del *Manual de Buenas Prácticas Docentes*.
 - [ ] **T5.2:** Implementar **Derivación y Seguimiento Psicosocial** con acceso restringido por campo y auditoría de lectura.
 - [ ] **T5.3:** Implementar **Convivencia Formativa y Medidas Reparadoras** (ej. actividades formativas/charlas supervisadas hacia cursos menores) y su seguimiento.

@@ -11,6 +11,7 @@ from prismapme.infrastructure.db.models.academico import (
     EstudianteApoderado,
 )
 from prismapme.infrastructure.db.models.accesos import RegistroPublico, SesionPublica
+from prismapme.infrastructure.db.models.alertas import ReglaAlerta
 from prismapme.infrastructure.db.models.auditoria import AuditLog
 from prismapme.infrastructure.db.models.dia import (
     ResultadoDia,
@@ -86,6 +87,7 @@ __all__ = [
     "PmeAnual",
     "PmeEstandarSeleccionado",
     "RefreshToken",
+    "ReglaAlerta",
     "RegistroAcademico",
     "RegistroPublico",
     "ResultadoCriterio",

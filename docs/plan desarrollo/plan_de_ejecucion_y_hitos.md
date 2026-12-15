@@ -29,7 +29,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | 2 | Catálogo PME y planes locales | **Cerrada** el 2026-12-14 (T2.1-T2.4) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | **Cerrada** el 2026-12-14 (T3.1-T3.4) | 12-14 días |
 | 4 | Ingesta Appoderado, DIA y comparativas | **Cerrada** el 2026-12-15 (T4.1-T4.4) | 14-16 días |
-| 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
+| 5 | Alertas, psicosocial, convivencia y entrevistas | En curso (T5.0 hecho, sigue T5.1) | 12-14 días |
 | 6 | Evidencias, dashboards y expediente | Esbozada | 10-12 días |
 
 Las estimaciones asumen **un desarrollador full-time** y no incluyen validación funcional con el establecimiento.
@@ -190,13 +190,13 @@ T4.3 y T4.4 se separan porque la agregación es negocio testeable y la visualiza
 
 ### Fase 5 — Alertas, psicosocial, convivencia y entrevistas (12-14 días)
 
-| ID | Entrega |
-|---|---|
-| T5.0 | Configuración de reglas de alerta (umbral, tipo, destinatario, activación por año) |
-| T5.1 | Motor de reglas y alertas automáticas sobre Appoderado, DIA, habilidades y convivencia, con sugerencia del manual de buenas prácticas |
-| T5.2 | Derivación y seguimiento psicosocial con acceso restringido por campo y auditoría de lectura |
-| T5.3 | Convivencia formativa y medidas reparadoras con seguimiento |
-| T5.4 | Libro digital de entrevistas con compromisos, fechas de seguimiento y firma (reutiliza F1.6.3 y F1.7) |
+| ID | Entrega | Criterio de aceptación |
+|---|---|---|
+| T5.0 | Configuración de reglas de alerta (umbral, tipo, destinatario, activación por año) | CRUD de reglas por establecimiento y año con `tipo`, `operador`, `umbral` 0..100, `destinatario` por rol y `activa`; nombre único por año; filtros por tipo/destinatario/estado; año cerrado en solo lectura; permisos `alertas.editar`/`alertas.leer`; auditoría `regla_alerta.*`; pantalla `/alertas` |
+| T5.1 | Motor de reglas y alertas automáticas sobre Appoderado, DIA, habilidades y convivencia, con sugerencia del manual de buenas prácticas | Evalúa reglas activas del año contra datos de estudiantes/cursos; genera alertas con estado y destinatario por rol; evita duplicados por regla/período; sugiere estrategias del Manual (requiere fuente propia) |
+| T5.2 | Derivación y seguimiento psicosocial con acceso restringido por campo y auditoría de lectura | Fichas en tablas separadas con permisos `psicosocial.*`, campos clínicos fuera de listados generales, auditoría de lectura y seguimiento de estados; cifrado en reposo según ADR-008 (pendiente validación legal) |
+| T5.3 | Convivencia formativa y medidas reparadoras con seguimiento | Registros con estudiante, medida formativa/reparadora, responsable, fechas y seguimiento; permisos `convivencia.*`; año cerrado en solo lectura; auditoría |
+| T5.4 | Libro digital de entrevistas con compromisos, fechas de seguimiento y firma (reutiliza F1.6.3 y F1.7) | Entrevistas por estudiante/apoderado con compromisos, fechas de seguimiento y firma presencial o por enlace reutilizando F1.6.3/F1.7; auditoría y permisos por rol |
 
 **Depende de:** Fase 4 (datos), Fase 1 (firma), ADR-008 (datos sensibles).
 
@@ -309,7 +309,7 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | 2 | 7 | 7 | Cerrada: T2.0-T2.4 (T2.0 en 3 sub-slices) | 2026-12-14 | 2026-12-14 |
 | 3 | 4 | 4 | Cerrada: T3.1-T3.4 | 2026-12-14 | 2026-12-14 |
 | 4 | 4 | 4 | Cerrada: T4.1-T4.4 | 2026-12-14 | 2026-12-15 |
-| 5 | 5 | 0 | Siguiente: T5.0 | | |
+| 5 | 5 | 1 | T5.0 hecho, sigue T5.1 | 2026-12-15 | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** detallar los slices de la Fase 5 y arrancar por T5.0 (configuración de reglas de alerta).
+**Próximo paso inmediato:** ejecutar T5.1 (motor de reglas y alertas automáticas sobre Appoderado, DIA, habilidades y convivencia, con destinatario y estado).

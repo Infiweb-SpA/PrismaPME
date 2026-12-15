@@ -16,6 +16,9 @@ from prismapme.interfaces.api.routes import (
     accesos as rutas_accesos,
 )
 from prismapme.interfaces.api.routes import (
+    alertas as rutas_alertas,
+)
+from prismapme.interfaces.api.routes import (
     auditoria,
     auth,
     nucleo,
@@ -79,3 +82,4 @@ api_router.include_router(rutas_evaluaciones.router)
 api_router.include_router(rutas_ingesta.router)
 api_router.include_router(rutas_dia.router)
 api_router.include_router(rutas_comparativas.router)
+api_router.include_router(rutas_alertas.router)
