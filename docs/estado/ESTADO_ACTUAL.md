@@ -5,18 +5,18 @@
 
 ## En una línea
 
-Fase 3 cerrada y Fase 4 en curso: importador CSV/XLSX de Appoderado y 3 hitos DIA listos (T4.1-T4.2). Sigue T4.3 (agregaciones comparativas).
+Fase 4 en curso: importador de Appoderado, 3 hitos DIA y comparativas (lógica y API) listos (T4.1-T4.3). Sigue T4.4 (visualización React).
 
 ## Fase actual
 
-**Fase 4 — Ingesta Appoderado, DIA y comparativas.** Último slice cerrado: **T4.2** (3 hitos DIA).
-Siguiente slice: **T4.3** (agregaciones comparativas sin interfaz).
+**Fase 4 — Ingesta Appoderado, DIA y comparativas.** Último slice cerrado: **T4.3** (comparativas en dominio, casos de uso y API).
+Siguiente slice: **T4.4** (visualización React con filtros y exportación).
 
 ## Últimos avances
 
-1. `2026-12-15 09:22` — Hitos DIA inicial, intermedio y final por estudiante y resumen por curso → `bitacora/2026-12-15-0922-hitos-dia-inicial-intermedio-y-final-por-estudiante-y-resume.md`
-2. `2026-12-14 19:41` — Importador CSV/XLSX de Appoderado con plantillas y previsualización → `bitacora/2026-12-14-1941-importador-csv-xlsx-de-appoderado-con-plantillas-y-previsual.md`
-3. `2026-12-14 19:27` — Asistencia QR por taller y evaluación con porcentaje de logro → `bitacora/2026-12-14-1927-asistencia-qr-por-taller-y-evaluacion-con-porcentaje-de-logr.md`
+1. `2026-12-15 09:45` — Comparativas estudiante, curso y nivel sobre DIA, Appoderado y talleres → `bitacora/2026-12-15-0945-comparativas-estudiante-curso-y-nivel-sobre-dia-appoderado-y.md`
+2. `2026-12-15 09:22` — Hitos DIA inicial, intermedio y final por estudiante y resumen por curso → `bitacora/2026-12-15-0922-hitos-dia-inicial-intermedio-y-final-por-estudiante-y-resume.md`
+3. `2026-12-14 19:41` — Importador CSV/XLSX de Appoderado con plantillas y previsualización → `bitacora/2026-12-14-1941-importador-csv-xlsx-de-appoderado-con-plantillas-y-previsual.md`
 
 ## Avance por fase
 
@@ -26,13 +26,13 @@ Siguiente slice: **T4.3** (agregaciones comparativas sin interfaz).
 | 1 — Identidad y alcance | 10 | 10 | **Cerrada** el 2026-12-14 |
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
 | 3 — Talleres e instrumentos | 4 | 4 | **Cerrada** el 2026-12-14 |
-| 4 — Ingesta DIA y comparativas | 4 | 2 | En curso: sigue T4.3 |
+| 4 — Ingesta DIA y comparativas | 4 | 3 | En curso: sigue T4.4 |
 | 5 — Alertas y convivencia | 5 | 0 | No iniciada |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**T4.3 — Agregaciones comparativas.** Implementar en dominio/casos de uso (sin interfaz) las comparaciones estudiante vs. sí mismo (evolución entre hitos), curso vs. curso y nivel/ciclo vs. nivel/ciclo, con pruebas. Después T4.4 (visualización React en `/dia` con filtros y exportación).
+**T4.4 — Motor de gráficas comparativas.** Visualización interactiva en React dentro de `/dia` de las tres comparativas (estudiante vs. sí mismo, curso vs. curso, nivel vs. nivel), con filtros por año/curso e indicador y exportación. Los datos ya están disponibles en `GET /api/establecimientos/{id}/comparativas/{estudiante/{eid}|cursos|niveles}?anio_escolar_id=...`.
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -83,7 +83,7 @@ Siguiente slice: **T4.3** (agregaciones comparativas sin interfaz).
 | `/instrumentos` | Sesión | Checklists y rúbricas versionadas por taller |
 | `/evaluaciones` | Sesión | Evaluaciones por habilidades y `% de logro` |
 | `/importaciones` | Sesión | Importador CSV/XLSX de Appoderado con plantillas y previsualización |
-| `/dia` | Sesión | Hitos DIA por estudiante, puntaje global/indicadores y resumen por curso |
+| `/dia` | Sesión | Hitos DIA por estudiante, puntaje global/indicadores y resumen por curso (comparativas en T4.4) |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -99,7 +99,7 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 324 pruebas, 92.38%
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 332 pruebas, 92.94%
 cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 64 pruebas, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
@@ -131,4 +131,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-15 09:22` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-15 09:45` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
