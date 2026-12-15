@@ -27,7 +27,8 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Instrumentos", ruta: "/instrumentos", disponible: true },
   { etiqueta: "Evaluaciones", ruta: "/evaluaciones", disponible: true },
   { etiqueta: "Importación Appoderado", ruta: "/importaciones", disponible: true },
-  { etiqueta: "DIA y comparativas", ruta: "/dia", disponible: true },
+  { etiqueta: "Hitos DIA", ruta: "/dia", disponible: true },
+  { etiqueta: "Comparativas", ruta: "/comparativas", disponible: true },
   { etiqueta: "Alertas y convivencia", ruta: "/alertas", disponible: false, fase: "F5" },
   { etiqueta: "Evidencias", ruta: "/evidencias", disponible: false, fase: "F6" },
 ];

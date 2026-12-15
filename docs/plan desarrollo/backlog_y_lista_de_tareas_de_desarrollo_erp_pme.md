@@ -68,7 +68,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
   - **Estudiante vs. Sí Mismo** (evolución longitudinal entre hitos/períodos).
   - **Curso vs. Curso** (ej. 8°A vs. 8°B).
   - **Nivel / Ciclo vs. Nivel / Ciclo** (ej. 5° Básico vs. 8° Básico).
-- [ ] **T4.4:** Desarrollar en **React** el **Motor de Gráficas Comparativas**: visualización interactiva de las tres comparativas, con filtros y exportación.
+- [x] **T4.4:** Desarrollar en **React** el **Motor de Gráficas Comparativas**: visualización interactiva de las tres comparativas, con filtros y exportación. → Pantalla `/comparativas` con gráficas SVG, filtros por año/curso/hito/métrica/indicador y exportación CSV por comparativa.
 
 ### FASE 5: Motor de Alertas, Derivación Psicosocial, Convivencia Formativa y Entrevistas
 - [ ] **T5.0:** Implementar **configuración de reglas de alerta** (umbral, tipo, destinatario y activación por año).
