@@ -21,6 +21,7 @@ from prismapme.infrastructure.db.models import (
     Curso,
     Estudiante,
     EstudianteApoderado,
+    ResultadoDia,
 )
 from prismapme.infrastructure.db.repository import RepositorioBase
 from prismapme.infrastructure.db.unit_of_work import Alcance, UnitOfWork
@@ -289,6 +290,13 @@ def eliminar_estudiante(
     estudiante = _estudiante(uow, establecimiento_id, estudiante_id)
     anio = _anio(uow, establecimiento_id, estudiante.anio_escolar_id)
     exigir_editable(anio.estado)
+    tiene_dia = uow.requiere_sesion().scalars(
+        select(ResultadoDia.id).where(ResultadoDia.estudiante_id == estudiante.id)
+    ).first()
+    if tiene_dia is not None:
+        raise Conflicto(
+            "El estudiante tiene resultados DIA. Elimínalos antes de borrarlo."
+        )
     _estudiantes(uow, establecimiento_id).eliminar(estudiante)
     return estudiante
 

@@ -13,6 +13,7 @@ import { PaginaTalleres } from "./features/talleres/PaginaTalleres";
 import { PaginaInstrumentos } from "./features/talleres/PaginaInstrumentos";
 import { PaginaEvaluaciones } from "./features/talleres/PaginaEvaluaciones";
 import { PaginaImportaciones } from "./features/ingesta/PaginaImportaciones";
+import { PaginaDia } from "./features/dia/PaginaDia";
 import { PaginaLogin } from "./features/auth/PaginaLogin";
 import { RequiereSesion } from "./features/auth/RequiereSesion";
 import { PaginaEstablecimientos } from "./features/nucleo/PaginaEstablecimientos";
@@ -51,6 +52,7 @@ export function App() {
           <Route path="instrumentos" element={<PaginaInstrumentos />} />
           <Route path="evaluaciones" element={<PaginaEvaluaciones />} />
           <Route path="importaciones" element={<PaginaImportaciones />} />
+          <Route path="dia" element={<PaginaDia />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Route>

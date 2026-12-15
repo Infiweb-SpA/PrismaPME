@@ -12,6 +12,10 @@ from prismapme.infrastructure.db.models.academico import (
 )
 from prismapme.infrastructure.db.models.accesos import RegistroPublico, SesionPublica
 from prismapme.infrastructure.db.models.auditoria import AuditLog
+from prismapme.infrastructure.db.models.dia import (
+    ResultadoDia,
+    ResultadoDiaIndicador,
+)
 from prismapme.infrastructure.db.models.firmas import EvidenciaFirma
 from prismapme.infrastructure.db.models.ingesta import (
     IngestaAppoderado,
@@ -85,6 +89,8 @@ __all__ = [
     "RegistroAcademico",
     "RegistroPublico",
     "ResultadoCriterio",
+    "ResultadoDia",
+    "ResultadoDiaIndicador",
     "ReunionGestion",
     "Rol",
     "RolPermiso",

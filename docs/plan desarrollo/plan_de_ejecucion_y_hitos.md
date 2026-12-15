@@ -28,7 +28,7 @@ Este documento responde **cómo y en qué orden se construye**. El backlog respo
 | 1 | Identidad y alcance | **Cerrada** el 2026-12-14 (F1.1-F1.8) | 13-15 días |
 | 2 | Catálogo PME y planes locales | **Cerrada** el 2026-12-14 (T2.1-T2.4) | 10-12 días |
 | 3 | Talleres, instrumentos y validación UTP | **Cerrada** el 2026-12-14 (T3.1-T3.4) | 12-14 días |
-| 4 | Ingesta Appoderado, DIA y comparativas | En curso (T4.1 hecho, sigue T4.2) | 14-16 días |
+| 4 | Ingesta Appoderado, DIA y comparativas | En curso (T4.1-T4.2 hechos, sigue T4.3) | 14-16 días |
 | 5 | Alertas, psicosocial, convivencia y entrevistas | Esbozada | 12-14 días |
 | 6 | Evidencias, dashboards y expediente | Esbozada | 10-12 días |
 
@@ -308,8 +308,8 @@ Se actualiza al cerrar cada slice. Un slice solo pasa a `Hecho` con el DoD compl
 | 1 | 10 | 10 | Cerrada: F1.1-F1.8 (F1.6 en sus tres variantes) | 2026-12-11 | 2026-12-14 |
 | 2 | 7 | 7 | Cerrada: T2.0-T2.4 (T2.0 en 3 sub-slices) | 2026-12-14 | 2026-12-14 |
 | 3 | 4 | 4 | Cerrada: T3.1-T3.4 | 2026-12-14 | 2026-12-14 |
-| 4 | 4 | 1 | T4.1 hecho, sigue T4.2 | 2026-12-14 | |
+| 4 | 4 | 2 | T4.1-T4.2 hechos, sigue T4.3 | 2026-12-14 | |
 | 5 | 5 | 0 | No iniciada | | |
 | 6 | 5 | 0 | No iniciada | | |
 
-**Próximo paso inmediato:** ejecutar T4.2 (hitos anuales DIA inicial, intermedio y final por estudiante y curso).
+**Próximo paso inmediato:** ejecutar T4.3 (agregaciones comparativas estudiante vs. sí mismo, curso vs. curso y nivel vs. nivel).

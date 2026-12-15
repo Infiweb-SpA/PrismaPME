@@ -63,7 +63,7 @@ Este documento define el stack, la arquitectura, las entidades base y el alcance
 
 ### FASE 4: Ingesta Appoderado (CSV/XLSX), 3 Hitos DIA y Gráficas Comparativas
 - [x] **T4.1:** Construir **Importador CSV/XLSX de *Appoderado*** con mapeo flexible de columnas, plantillas reutilizables y previsualización/validación previa a guardar. → Lector CSV/XLSX, plantillas por establecimiento, previsualización con errores por fila, confirmación todo o nada, API y pantalla `/importaciones`.
-- [ ] **T4.2:** Implementar gestión de los **3 Hitos Anuales DIA** (*Inicial*, *Intermedio*, *Final*) por estudiante y por curso.
+- [x] **T4.2:** Implementar gestión de los **3 Hitos Anuales DIA** (*Inicial*, *Intermedio*, *Final*) por estudiante y por curso. → Resultado único por estudiante, hito y año con puntaje global y/o por indicador; resumen por curso; año cerrado en solo lectura; API y pantalla `/dia`.
 - [ ] **T4.3:** Implementar las **agregaciones comparativas** (la lógica de negocio, sin interfaz):
   - **Estudiante vs. Sí Mismo** (evolución longitudinal entre hitos/períodos).
   - **Curso vs. Curso** (ej. 8°A vs. 8°B).
