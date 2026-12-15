@@ -10,11 +10,15 @@ from prismapme.domain.alertas import (
     DESTINATARIOS_ALERTA,
     TIPOS_ALERTA,
     DestinatarioAlerta,
+    EstadoAlerta,
     OperadorAlerta,
     TipoAlerta,
+    construir_mensaje_alerta,
     evaluar_umbral,
+    formatear_numero,
     normalizar_descripcion_regla,
     normalizar_nombre_regla,
+    sugerencia_para_tipo,
     validar_umbral,
 )
 from prismapme.errores import DatosInvalidos
@@ -76,3 +80,28 @@ def test_evaluar_umbral_con_todos_los_operadores() -> None:
     assert evaluar_umbral(51, 50, OperadorAlerta.MAYOR_QUE)
     assert not evaluar_umbral(50, 50, OperadorAlerta.MAYOR_QUE)
     assert evaluar_umbral(50, 50, OperadorAlerta.MAYOR_O_IGUAL)
+
+
+def test_estados_sugerencias_y_mensajes_de_alerta() -> None:
+    assert [estado.value for estado in EstadoAlerta] == [
+        "ABIERTA",
+        "EN_REVISION",
+        "RESUELTA",
+        "DESCARTADA",
+    ]
+    assert formatear_numero(0) == "0"
+    assert formatear_numero(50.0) == "50"
+    assert formatear_numero(45.556) == "45.56"
+
+    for tipo in TipoAlerta:
+        assert sugerencia_para_tipo(tipo)
+    mensaje = construir_mensaje_alerta(
+        tipo=TipoAlerta.BRECHA_DIA,
+        valor=50,
+        periodo="INICIAL",
+        operador=OperadorAlerta.MENOR_QUE,
+        umbral=60,
+    )
+    assert mensaje == (
+        "Brecha en hito DIA: 50 en INICIAL (regla menor que 60)."
+    )

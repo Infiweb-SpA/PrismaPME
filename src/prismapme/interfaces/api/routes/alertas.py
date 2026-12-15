@@ -7,12 +7,14 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from prismapme.application import alertas, auditoria
+from prismapme.application import alertas, auditoria, motor_alertas
 from prismapme.domain.alertas import (
     DestinatarioAlerta,
+    EstadoAlerta,
     OperadorAlerta,
     TipoAlerta,
 )
+from prismapme.infrastructure.db.models import Alerta, Curso, Estudiante, ReglaAlerta
 from prismapme.interfaces.api.dependencias import (
     ExigirPermiso,
     UowDep,
@@ -58,6 +60,184 @@ class ReglaAlertaSalida(BaseModel):
     activa: bool
     creado_en: datetime
     actualizado_en: datetime
+
+
+class GenerarAlertasEntrada(BaseModel):
+    anio_escolar_id: str = Field(min_length=1)
+
+
+class GeneracionAlertasSalida(BaseModel):
+    reglas_evaluadas: int
+    alertas_creadas: int
+    alertas_omitidas: int
+
+
+class EstadoAlertaEntrada(BaseModel):
+    estado: EstadoAlerta
+
+
+class AlertaSalida(BaseModel):
+    id: str
+    anio_escolar_id: str
+    regla_id: str
+    regla_nombre: str
+    tipo: TipoAlerta
+    estudiante_id: str
+    run: str
+    nombres: str
+    apellidos: str
+    curso_id: str
+    curso: str
+    periodo: str
+    valor: float
+    umbral: float
+    operador: OperadorAlerta
+    destinatario: DestinatarioAlerta
+    estado: EstadoAlerta
+    mensaje: str
+    sugerencia: str | None
+    creado_en: datetime
+    actualizado_en: datetime
+
+
+def _salida_alerta(
+    alerta: Alerta,
+    estudiante: Estudiante,
+    curso: Curso,
+    regla: ReglaAlerta,
+) -> AlertaSalida:
+    return AlertaSalida(
+        id=alerta.id,
+        anio_escolar_id=alerta.anio_escolar_id,
+        regla_id=alerta.regla_id,
+        regla_nombre=regla.nombre,
+        tipo=alerta.tipo,
+        estudiante_id=estudiante.id,
+        run=estudiante.run,
+        nombres=estudiante.nombres,
+        apellidos=estudiante.apellidos,
+        curso_id=curso.id,
+        curso=curso.nombre,
+        periodo=alerta.periodo,
+        valor=alerta.valor,
+        umbral=alerta.umbral,
+        operador=alerta.operador,
+        destinatario=alerta.destinatario,
+        estado=alerta.estado,
+        mensaje=alerta.mensaje,
+        sugerencia=alerta.sugerencia,
+        creado_en=alerta.creado_en,
+        actualizado_en=alerta.actualizado_en,
+    )
+
+
+@router.post(
+    "/{establecimiento_id}/alertas/generar",
+    response_model=GeneracionAlertasSalida,
+    summary="Generar alertas evaluando las reglas activas del año",
+    description=(
+        "Evalúa las reglas activas sobre Appoderado (promedio de notas por "
+        "período), hitos DIA (puntaje global) y logro en talleres. No duplica "
+        "alertas de la misma regla, estudiante y período."
+    ),
+    dependencies=[Depends(ExigirPermiso("alertas.editar"))],
+)
+def generar_alertas(
+    establecimiento_id: str,
+    datos: GenerarAlertasEntrada,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
+) -> GeneracionAlertasSalida:
+    resultado = motor_alertas.generar_alertas(
+        uow,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=datos.anio_escolar_id,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="alertas.generadas",
+        entidad="alerta",
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=datos.anio_escolar_id,
+        detalle={
+            "reglas_evaluadas": resultado.reglas_evaluadas,
+            "alertas_creadas": resultado.alertas_creadas,
+            "alertas_omitidas": resultado.alertas_omitidas,
+        },
+    )
+    return GeneracionAlertasSalida(
+        reglas_evaluadas=resultado.reglas_evaluadas,
+        alertas_creadas=resultado.alertas_creadas,
+        alertas_omitidas=resultado.alertas_omitidas,
+    )
+
+
+@router.get(
+    "/{establecimiento_id}/alertas",
+    response_model=list[AlertaSalida],
+    summary="Listar alertas generadas del año",
+    description="Filtra por tipo, destinatario, estado y curso.",
+    dependencies=[Depends(ExigirPermiso("alertas.leer"))],
+)
+def listar_alertas(
+    establecimiento_id: str,
+    anio_escolar_id: str,
+    uow: UowDep,
+    tipo: TipoAlerta | None = None,
+    destinatario: DestinatarioAlerta | None = None,
+    estado: EstadoAlerta | None = None,
+    curso_id: str | None = None,
+) -> list[AlertaSalida]:
+    return [
+        _salida_alerta(alerta, estudiante, curso, regla)
+        for alerta, estudiante, curso, regla in motor_alertas.listar_alertas(
+            uow,
+            establecimiento_id=establecimiento_id,
+            anio_escolar_id=anio_escolar_id,
+            tipo=tipo,
+            destinatario=destinatario,
+            estado=estado,
+            curso_id=curso_id,
+        )
+    ]
+
+
+@router.patch(
+    "/{establecimiento_id}/alertas/{alerta_id}",
+    response_model=AlertaSalida,
+    summary="Actualizar el estado de una alerta",
+    dependencies=[Depends(ExigirPermiso("alertas.editar"))],
+)
+def actualizar_estado_alerta(
+    establecimiento_id: str,
+    alerta_id: str,
+    datos: EstadoAlertaEntrada,
+    uow: UowDep,
+    usuario: UsuarioDep,
+    request: Request,
+) -> AlertaSalida:
+    alerta = motor_alertas.actualizar_estado_alerta(
+        uow,
+        establecimiento_id=establecimiento_id,
+        alerta_id=alerta_id,
+        estado=datos.estado,
+    )
+    auditoria.registrar(
+        uow,
+        contexto=contexto_de(request, usuario),
+        accion="alerta.estado_actualizado",
+        entidad="alerta",
+        entidad_id=alerta.id,
+        establecimiento_id=establecimiento_id,
+        anio_escolar_id=alerta.anio_escolar_id,
+        detalle={"estado": datos.estado.value},
+    )
+    alerta_vista, estudiante, curso, regla = motor_alertas.detalle_alerta(
+        uow, establecimiento_id=establecimiento_id, alerta_id=alerta.id
+    )
+    return _salida_alerta(alerta_vista, estudiante, curso, regla)
 
 
 @router.get(

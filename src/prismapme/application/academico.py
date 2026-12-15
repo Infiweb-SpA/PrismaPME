@@ -16,6 +16,7 @@ from prismapme.domain.nucleo.rut import normalizar_rut, validar_rut
 from prismapme.domain.seguridad.politica import validar_correo
 from prismapme.errores import Conflicto, DatosInvalidos, NoEncontrado
 from prismapme.infrastructure.db.models import (
+    Alerta,
     AnioEscolar,
     Apoderado,
     Curso,
@@ -296,6 +297,13 @@ def eliminar_estudiante(
     if tiene_dia is not None:
         raise Conflicto(
             "El estudiante tiene resultados DIA. Elimínalos antes de borrarlo."
+        )
+    tiene_alertas = uow.requiere_sesion().scalars(
+        select(Alerta.id).where(Alerta.estudiante_id == estudiante.id)
+    ).first()
+    if tiene_alertas is not None:
+        raise Conflicto(
+            "El estudiante tiene alertas generadas. Elimínalas antes de borrarlo."
         )
     _estudiantes(uow, establecimiento_id).eliminar(estudiante)
     return estudiante

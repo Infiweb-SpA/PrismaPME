@@ -5,18 +5,18 @@
 
 ## En una línea
 
-Fase 5 en curso: configuración de reglas de alerta lista (T5.0) con permisos `alertas.*`. Sigue T5.1 (motor de reglas y alertas).
+Fase 5 en curso: reglas de alerta (T5.0) y motor de alertas automáticas (T5.1) listos. Sigue T5.2 (psicosocial, revisando ADR-008).
 
 ## Fase actual
 
-**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Último slice cerrado: **T5.0** (reglas de alerta).
-Siguiente slice: **T5.1** (motor de reglas y alertas automáticas).
+**Fase 5 — Alertas, psicosocial, convivencia y entrevistas.** Último slice cerrado: **T5.1** (motor de reglas y alertas).
+Siguiente slice: **T5.2** (derivación psicosocial; revisar ADR-008).
 
 ## Últimos avances
 
-1. `2026-12-15 10:47` — Configuración de reglas de alerta por año con permisos `alertas.*` → `bitacora/2026-12-15-1047-configuracion-de-reglas-de-alerta-por-ano-con-permisos-alert.md`
-2. `2026-12-15 10:15` — Motor de gráficas comparativas en React con filtros y exportación CSV → `bitacora/2026-12-15-1015-motor-de-graficas-comparativas-en-react-con-filtros-y-export.md`
-3. `2026-12-15 09:45` — Comparativas estudiante, curso y nivel sobre DIA, Appoderado y talleres → `bitacora/2026-12-15-0945-comparativas-estudiante-curso-y-nivel-sobre-dia-appoderado-y.md`
+1. `2026-12-15 11:34` — Motor de reglas y alertas automáticas con deduplicación, estado y sugerencias → `bitacora/2026-12-15-1134-motor-de-reglas-y-alertas-automaticas-con-deduplicacion-esta.md`
+2. `2026-12-15 10:47` — Configuración de reglas de alerta por año con permisos `alertas.*` → `bitacora/2026-12-15-1047-configuracion-de-reglas-de-alerta-por-ano-con-permisos-alert.md`
+3. `2026-12-15 10:15` — Motor de gráficas comparativas en React con filtros y exportación CSV → `bitacora/2026-12-15-1015-motor-de-graficas-comparativas-en-react-con-filtros-y-export.md`
 
 ## Avance por fase
 
@@ -27,12 +27,12 @@ Siguiente slice: **T5.1** (motor de reglas y alertas automáticas).
 | 2 — Catálogo PME y planes locales | 7 | 7 | **Cerrada** el 2026-12-14 |
 | 3 — Talleres e instrumentos | 4 | 4 | **Cerrada** el 2026-12-14 |
 | 4 — Ingesta DIA y comparativas | 4 | 4 | **Cerrada** el 2026-12-15 |
-| 5 — Alertas y convivencia | 5 | 1 | En curso: sigue T5.1 |
+| 5 — Alertas y convivencia | 5 | 2 | En curso: sigue T5.2 |
 | 6 — Evidencias y expediente | 5 | 0 | No iniciada |
 
 ## Qué sigue
 
-**T5.1 — Motor de reglas y alertas automáticas.** Evaluar las reglas activas del año (`TipoAlerta`, `OperadorAlerta`, umbral) contra Appoderado, hitos DIA y logro de talleres (convivencia cuando exista en T5.3), generando alertas con destinatario por rol, estado y sin duplicados por regla/período. Sugerencias del Manual de Buenas Prácticas Docentes condicionadas a conseguir su fuente propia. Después T5.2 (derivación psicosocial, condicionada por ADR-008), T5.3 (convivencia formativa) y T5.4 (libro digital de entrevistas con firma).
+**T5.2 — Derivación y seguimiento psicosocial.** Revisar primero ADR-008 (datos sensibles de menores); implementar fichas en tablas separadas con permisos `psicosocial.*`, acceso por campo fuera de listados generales, auditoría de lectura, estados de derivación y seguimiento. Cifrado en reposo y retención quedan sujetos a definición legal. Después T5.3 (convivencia formativa y medidas reparadoras) y T5.4 (libro digital de entrevistas con firma, reutilizando F1.6.3/F1.7).
 
 ## Seguridad probada (F1.8, ADR-013)
 
@@ -85,7 +85,8 @@ Siguiente slice: **T5.1** (motor de reglas y alertas automáticas).
 | `/importaciones` | Sesión | Importador CSV/XLSX de Appoderado con plantillas y previsualización |
 | `/dia` | Sesión | Hitos DIA por estudiante, puntaje global/indicadores y resumen por curso |
 | `/comparativas` | Sesión | Gráficas comparativas estudiante, curso y nivel con filtros y exportación CSV |
-| `/alertas` | Sesión | Reglas de alerta por año: tipo, operador, umbral, destinatario y activación |
+| `/alertas` | Sesión | Alertas generadas: evaluar reglas, filtrar, ver sugerencias y cambiar estado |
+| `/reglas-alerta` | Sesión | Reglas de alerta por año: tipo, operador, umbral, destinatario y activación |
 
 ## ⚠️ Al actualizar una base existente
 
@@ -102,8 +103,8 @@ Las sesiones guardadas en `localStorage` de la versión anterior dejan de servir
 ## Verificación
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 341 pruebas, 93.21%
-cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 72 pruebas, 85.04/78.45/82.03/84.97, umbrales OK
+.\.venv\Scripts\python.exe -m pytest -q --cov=prismapme --cov-branch --cov-fail-under=90   # 345 pruebas, 93.40%
+cd frontend; npm run test:coverage; npm run typecheck; npm run build; cd ..   # 75 pruebas, 85.34/78.78/82.63/85.26, umbrales OK
 python scripts/verificar_proyecto.py
 .\.venv\Scripts\python.exe -m pre_commit run --all-files
 ```
@@ -134,4 +135,4 @@ Aceptadas: ADR-001 a ADR-004, ADR-006, ADR-007, ADR-009, ADR-010 (SQLite definit
 
 ## Última actualización
 
-`2026-12-15 10:47` — paulcitronico (agente: opencode / deepseek-v4.1-flash)
+`2026-12-15 11:34` — paulcitronico (agente: opencode / deepseek-v4.1-flash)

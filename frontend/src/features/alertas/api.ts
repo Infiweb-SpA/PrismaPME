@@ -18,6 +18,12 @@ export type DestinatarioAlerta =
   | "DOCENTE"
   | "PSICOSOCIAL";
 
+export type EstadoAlerta =
+  | "ABIERTA"
+  | "EN_REVISION"
+  | "RESUELTA"
+  | "DESCARTADA";
+
 export const TIPOS_ALERTA: { valor: TipoAlerta; etiqueta: string }[] = [
   { valor: "BRECHA_ACADEMICA", etiqueta: "Brecha académica / asistencia" },
   { valor: "BRECHA_DIA", etiqueta: "Brecha en hito DIA" },
@@ -40,6 +46,13 @@ export const DESTINATARIOS_ALERTA: {
   { valor: "UTP", etiqueta: "UTP" },
   { valor: "DOCENTE", etiqueta: "Docencia" },
   { valor: "PSICOSOCIAL", etiqueta: "Psicosocial" },
+];
+
+export const ESTADOS_ALERTA: { valor: EstadoAlerta; etiqueta: string }[] = [
+  { valor: "ABIERTA", etiqueta: "Abierta" },
+  { valor: "EN_REVISION", etiqueta: "En revisión" },
+  { valor: "RESUELTA", etiqueta: "Resuelta" },
+  { valor: "DESCARTADA", etiqueta: "Descartada" },
 ];
 
 export type ReglaAlerta = {
@@ -130,5 +143,88 @@ export function eliminarReglaAlerta(
   return pedir<void>(
     `${BASE}/${establecimientoId}/reglas-alerta/${reglaId}`,
     { method: "DELETE" },
+  );
+}
+
+export type Alerta = {
+  id: string;
+  anio_escolar_id: string;
+  regla_id: string;
+  regla_nombre: string;
+  tipo: TipoAlerta;
+  estudiante_id: string;
+  run: string;
+  nombres: string;
+  apellidos: string;
+  curso_id: string;
+  curso: string;
+  periodo: string;
+  valor: number;
+  umbral: number;
+  operador: OperadorAlerta;
+  destinatario: DestinatarioAlerta;
+  estado: EstadoAlerta;
+  mensaje: string;
+  sugerencia: string | null;
+  creado_en: string;
+  actualizado_en: string;
+};
+
+export type GeneracionAlertas = {
+  reglas_evaluadas: number;
+  alertas_creadas: number;
+  alertas_omitidas: number;
+};
+
+export type FiltrosAlerta = {
+  tipo?: TipoAlerta;
+  destinatario?: DestinatarioAlerta;
+  estado?: EstadoAlerta;
+  cursoId?: string;
+};
+
+export function listarAlertas(
+  establecimientoId: string,
+  anioEscolarId: string,
+  filtros?: FiltrosAlerta,
+): Promise<Alerta[]> {
+  const parametros = new URLSearchParams({ anio_escolar_id: anioEscolarId });
+  if (filtros?.tipo) parametros.set("tipo", filtros.tipo);
+  if (filtros?.destinatario) {
+    parametros.set("destinatario", filtros.destinatario);
+  }
+  if (filtros?.estado) parametros.set("estado", filtros.estado);
+  if (filtros?.cursoId) parametros.set("curso_id", filtros.cursoId);
+  return pedir<Alerta[]>(
+    `${BASE}/${establecimientoId}/alertas?${parametros.toString()}`,
+  );
+}
+
+export function generarAlertas(
+  establecimientoId: string,
+  anioEscolarId: string,
+): Promise<GeneracionAlertas> {
+  return pedir<GeneracionAlertas>(
+    `${BASE}/${establecimientoId}/alertas/generar`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ anio_escolar_id: anioEscolarId }),
+    },
+  );
+}
+
+export function actualizarEstadoAlerta(
+  establecimientoId: string,
+  alertaId: string,
+  estado: EstadoAlerta,
+): Promise<Alerta> {
+  return pedir<Alerta>(
+    `${BASE}/${establecimientoId}/alertas/${alertaId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estado }),
+    },
   );
 }

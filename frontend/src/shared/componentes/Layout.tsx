@@ -29,7 +29,8 @@ const SECCIONES: Seccion[] = [
   { etiqueta: "Importación Appoderado", ruta: "/importaciones", disponible: true },
   { etiqueta: "Hitos DIA", ruta: "/dia", disponible: true },
   { etiqueta: "Comparativas", ruta: "/comparativas", disponible: true },
-  { etiqueta: "Reglas de alerta", ruta: "/alertas", disponible: true },
+  { etiqueta: "Alertas", ruta: "/alertas", disponible: true },
+  { etiqueta: "Reglas de alerta", ruta: "/reglas-alerta", disponible: true },
   { etiqueta: "Evidencias", ruta: "/evidencias", disponible: false, fase: "F6" },
 ];
 
