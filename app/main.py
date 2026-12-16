@@ -7,7 +7,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.core.config import get_settings
 from app.core.rbac import sidebar_context
 from app.core.session import enforce_idle_timeout
-from app.routers import admin_rbac, auth, evaluar, nomina
+from app.routers import admin_rbac, auth, dia, evaluar, nomina, planes_locales, talleres
 
 settings = get_settings()
 
@@ -62,3 +62,6 @@ app.include_router(auth.router)
 app.include_router(admin_rbac.router)
 app.include_router(nomina.router)
 app.include_router(evaluar.router)
+app.include_router(dia.router)
+app.include_router(planes_locales.router)
+app.include_router(talleres.router)

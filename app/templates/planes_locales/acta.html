@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_components.html" import icon, back_button %}
+{% block title %}Acta {{ numero }}{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/planes-locales/" ~ plan.id) }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Acta de Reunión {{ numero }}</h1>
+        <p class="text-sm text-slate-500 mt-1">Vista previa del acta de reunión del plan local «{{ plan.nombre }}».</p>
+      </div>
+      <a href="/planes-locales/reuniones/{{ reunion.id }}/acta.pdf" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">
+        {{ icon("download", "w-4 h-4 shrink-0") }}
+        Descargar PDF
+      </a>
+    </div>
+  </div>
+
+  <article class="bg-white rounded-xl border border-slate-200 p-5 md:p-8 shadow-xs space-y-5">
+    <header class="space-y-1 border-b border-slate-200 pb-4">
+      <h2 class="text-lg font-bold text-slate-900">Acta de Reunión {{ numero }}</h2>
+      <p class="text-sm text-slate-700"><strong>Establecimiento:</strong> {{ establecimiento.nombre if establecimiento else 'Establecimiento' }}{% if anio %} · Año escolar {{ anio.anio }}{% endif %}</p>
+      <p class="text-sm text-slate-700"><strong>Plan local:</strong> {{ plan.nombre }}</p>
+      {% if plan.vinculo_plan_estrategico %}<p class="text-sm text-slate-700"><strong>Vínculo Plan Estratégico:</strong> {{ plan.vinculo_plan_estrategico }}</p>{% endif %}
+      <p class="text-sm text-slate-700">
+        <strong>Fecha:</strong> {{ reunion.fecha.strftime('%d/%m/%Y') }} ·
+        <strong>Horario:</strong> {{ reunion.hora_inicio or '—' }} – {{ reunion.hora_termino or '—' }} ·
+        <strong>Lugar:</strong> {{ reunion.lugar or '—' }}
+      </p>
+    </header>
+
+    <section class="space-y-1">
+      <h3 class="text-base font-semibold text-slate-900">Temario</h3>
+      <p class="text-sm text-slate-700 whitespace-pre-line">{{ reunion.temario or 'Sin temario registrado.' }}</p>
+    </section>
+
+    <section class="space-y-1">
+      <h3 class="text-base font-semibold text-slate-900">Acuerdos</h3>
+      <p class="text-sm text-slate-700 whitespace-pre-line">{{ reunion.acuerdos or 'Sin acuerdos registrados.' }}</p>
+    </section>
+
+    <section class="space-y-3">
+      <h3 class="text-base font-semibold text-slate-900">Asistentes y firmas</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[640px] text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-4 py-2">Nombre</th>
+              <th class="px-4 py-2">Cargo</th>
+              <th class="px-4 py-2">Asistencia</th>
+              <th class="px-4 py-2">Fecha de firma</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for asistente in asistentes %}
+              <tr>
+                <td class="px-4 py-2 text-slate-800">{{ asistente.nombre }}</td>
+                <td class="px-4 py-2 text-slate-700">{{ asistente.cargo or '—' }}</td>
+                <td class="px-4 py-2 text-slate-700">{{ 'Firmó' if asistente.firmo_asistencia else 'Pendiente' }}</td>
+                <td class="px-4 py-2 text-slate-700">{{ asistente.fecha_firma.strftime('%d/%m/%Y %H:%M') if asistente.fecha_firma else '—' }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="4" class="px-4 py-6 text-center text-sm text-slate-500">Sin asistentes registrados.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+{% endblock %}

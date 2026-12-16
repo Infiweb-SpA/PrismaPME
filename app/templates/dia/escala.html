@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}DIA - Escala de Tramos de Logro{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/dia") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Escala de tramos de logro DIA</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Rangos de notas (1.0 a 7.0) configurables por establecimiento y año escolar para clasificar los resultados DIA.
+      </p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+  {% if guardado %}
+    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+      Escala guardada correctamente.
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+    {% for tramo in tramos %}
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if tramo.nombre == 'Cumplidor' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif tramo.nombre == 'Suficiente' %}border-sky-200 bg-sky-50 text-sky-700{% elif tramo.nombre == 'Logrado' %}border-amber-200 bg-amber-50 text-amber-700{% else %}border-red-200 bg-red-50 text-red-700{% endif %}">{{ tramo.nombre }}</span>
+          <span class="text-xs font-medium text-slate-500">{{ tramo.nota_min }} – {{ tramo.nota_max }}</span>
+        </div>
+        {% if puede_editar %}
+          <form method="post" action="/dia/escala/{{ tramo.id }}" class="space-y-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del tramo de logro, por ejemplo Insuficiente, Logrado, Suficiente o Cumplidor.") }}</label>
+              <input name="nombre" value="{{ tramo.nombre }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota mín. {{ info("Nota mínima del tramo entre 1.0 y 7.0.") }}</label>
+                <input name="nota_min" type="number" step="0.1" min="1" max="7" value="{{ tramo.nota_min }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+              </div>
+              <div>
+                <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota máx. {{ info("Nota máxima del tramo entre 1.0 y 7.0.") }}</label>
+                <input name="nota_max" type="number" step="0.1" min="1" max="7" value="{{ tramo.nota_max }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+              </div>
+            </div>
+            <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar tramo</button>
+          </form>
+        {% else %}
+          <p class="text-sm text-slate-700"><span class="font-medium">Rango:</span> {{ tramo.nota_min }} – {{ tramo.nota_max }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if puede_editar %}
+    <details class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
+      <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#2563EB]">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Agregar tramo de logro
+      </summary>
+      <form method="post" action="/dia/escala/nuevo" class="mt-4 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <p class="text-xs text-slate-500">Los tramos no pueden superponerse ni repetir nombre, y sus notas deben estar entre 1.0 y 7.0.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del nuevo tramo de logro.") }}</label>
+            <input name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota mínima {{ info("Nota mínima del nuevo tramo entre 1.0 y 7.0.") }}</label>
+            <input name="nota_min" type="number" step="0.1" min="1" max="7" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota máxima {{ info("Nota máxima del nuevo tramo entre 1.0 y 7.0.") }}</label>
+            <input name="nota_max" type="number" step="0.1" min="1" max="7" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+        </div>
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Agregar tramo</button>
+      </form>
+    </details>
+  {% endif %}
+{% endblock %}

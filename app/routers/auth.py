@@ -203,6 +203,9 @@ def home(request: Request, db: Session = Depends(get_db)):
     uid = request.session.get("user_id")
     if uid:
         user = db.get(Usuario, uid)
+    if user is None or not user.activo:
+        request.session.clear()
+        return RedirectResponse(url="/login", status_code=303)
     ctx = None
     try:
         ctx = get_context(request)

@@ -8,12 +8,8 @@ from app.models.core_auth import AnioEscolar, EstadoAnio, Usuario
 from app.models.pme import (
     CatalogoBuenaPractica,
     CatalogoEstandar,
-    DiaHito,
-    PlanLocal,
     PmeAccion,
     PmeEstandarSeleccionado,
-    ReunionPlanLocal,
-    TallerSalida,
 )
 from app.seeds.seed_buenas_practicas import (
     cargar_desde_csv,
@@ -84,7 +80,7 @@ def test_evaluar_redirige_y_seleccion_muestra_58_estandares(client):
     assert "Paso 1: Selección de Estándares" in r.text
     assert "Año del ciclo PME" in r.text
     assert "58 estándares en catálogo" in r.text
-    assert r.text.count('name="estandares"') == 58
+    assert r.text.count('name="estandares" value=') == 58
     for dimension in ["Liderazgo", "Gestión pedagógica", "Formación y convivencia", "Gestión de recursos"]:
         assert dimension in r.text
 
@@ -116,7 +112,8 @@ def test_seleccion_guardar_y_actualizar(client, db_session):
     assert r.status_code == 200
     assert "Paso 2: Despliegue de Acciones" in r.text
     assert "1.1" in r.text and "1.2" in r.text
-    assert "Hitos DIA que miden este estándar" in r.text
+    assert "Hitos DIA vinculados" in r.text
+    assert "Provisorio" not in r.text
 
     # Actualizar selección: sale 1.1, entra 2.1 y se mantiene 1.2.
     csrf = _csrf(client, "/evaluar/seleccion")
@@ -182,21 +179,6 @@ def test_acciones_meta_hitos_y_vinculos(client, db_session):
     assert se.nivel_logro_inicial == "Insuficiente"
     assert se.nivel_logro_final == "Logrado"
 
-    # Guardar hitos DIA.
-    hitos = db_session.query(DiaHito).order_by(DiaHito.numero_hito).all()
-    assert [h.numero_hito for h in hitos] == [1, 2, 3]
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/estandares/{se.id}/hitos",
-        data={"csrf_token": csrf, "hitos": [str(hitos[0].id), str(hitos[2].id)]},
-        follow_redirects=False,
-    )
-    assert r.status_code in (302, 303)
-    db_session.expire_all()
-    se = db_session.get(PmeEstandarSeleccionado, se.id)
-    assert se is not None
-    assert sorted(h.numero_hito for h in se.hitos_dia) == [1, 3]
-
     # Crear acción PME con buena práctica y responsable.
     csrf = _csrf(client, "/evaluar/despliegue")
     r = client.post(
@@ -260,51 +242,6 @@ def test_acciones_meta_hitos_y_vinculos(client, db_session):
     assert accion.monto_estimado is None
     assert [b.id for b in accion.buenas_practicas] == [bp2.id]
 
-    # Taller / salida pedagógica.
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={
-            "csrf_token": csrf,
-            "tipo": "SALIDA_PEDAGOGICA",
-            "nombre": "Visita a biblioteca",
-            "fecha_inicio": "2026-04-10",
-            "fecha_termino": "2026-04-10",
-            "docente_id": str(utp.id),
-        },
-        follow_redirects=False,
-    )
-    assert r.status_code in (302, 303)
-    assert db_session.query(TallerSalida).count() == 1
-
-    # Plan local y reunión.
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/planes",
-        data={"csrf_token": csrf, "nombre": "Plan Lector", "descripcion": "Plan de lectura"},
-        follow_redirects=False,
-    )
-    assert r.status_code in (302, 303)
-    plan = db_session.query(PlanLocal).first()
-    assert plan is not None and plan.pme_accion_id == accion.id
-
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/planes/{plan.id}/reuniones",
-        data={
-            "csrf_token": csrf,
-            "fecha": "2026-04-08",
-            "hora_inicio": "15:00",
-            "hora_termino": "16:00",
-            "lugar": "Biblioteca",
-            "temario": "Avance plan lector",
-        },
-        follow_redirects=False,
-    )
-    assert r.status_code in (302, 303)
-    reunion = db_session.query(ReunionPlanLocal).first()
-    assert reunion is not None and reunion.fecha == date(2026, 4, 8)
-
     # No se puede desmarcar un estándar con acciones.
     csrf = _csrf(client, "/evaluar/seleccion")
     r = client.post(
@@ -358,84 +295,11 @@ def test_validaciones_de_acciones_y_vinculos(client, db_session):
     r = _post_accion(estandar_seleccionado_id="9999")
     assert r.status_code == 404
 
-    # Crear acción válida para probar validaciones de taller/plan/reunión.
+    # Crear acción válida.
     r = _post_accion()
     assert r.status_code in (302, 303)
     accion = db_session.query(PmeAccion).first()
     assert accion is not None
-
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={"csrf_token": csrf, "tipo": "OTRO", "nombre": "X"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "Tipo de taller/salida inválido" in r.text
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={"csrf_token": csrf, "tipo": "TALLER", "nombre": ""},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "nombre del taller" in r.text
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={
-            "csrf_token": csrf,
-            "tipo": "TALLER",
-            "nombre": "Taller inválido",
-            "fecha_inicio": "2026-06-01",
-            "fecha_termino": "2026-05-01",
-        },
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "fecha de término" in r.text
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={"csrf_token": csrf, "tipo": "TALLER", "nombre": "Taller", "curso_id": "9999"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "Curso inválido" in r.text
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/talleres",
-        data={"csrf_token": csrf, "tipo": "TALLER", "nombre": "Taller", "docente_id": "9999"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "Docente inválido" in r.text
-
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/planes",
-        data={"csrf_token": csrf, "nombre": ""},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "nombre del plan local es obligatorio" in r.text
-    r = client.post(
-        f"/evaluar/acciones/{accion.id}/planes",
-        data={"csrf_token": csrf, "nombre": "Plan prueba"},
-        follow_redirects=False,
-    )
-    assert r.status_code in (302, 303)
-    plan = db_session.query(PlanLocal).first()
-    assert plan is not None
-
-    csrf = _csrf(client, "/evaluar/despliegue")
-    r = client.post(
-        f"/evaluar/planes/{plan.id}/reuniones",
-        data={"csrf_token": csrf, "fecha": ""},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "fecha de la reunión es obligatoria" in r.text
-    r = client.post(
-        f"/evaluar/planes/{plan.id}/reuniones",
-        data={"csrf_token": csrf, "fecha": "mala"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 400 and "Fecha inválida" in r.text
-    r = client.post(
-        "/evaluar/planes/9999/reuniones",
-        data={"csrf_token": csrf, "fecha": "2026-04-08"},
-        follow_redirects=False,
-    )
-    assert r.status_code == 404
 
 
 def test_evaluar_solo_lectura_y_ano_cerrado(client, db_session):

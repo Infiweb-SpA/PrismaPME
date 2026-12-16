@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}Taller - {{ taller.nombre }}{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/talleres") }}
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">{{ tipo_taller_labels.get(taller.tipo, taller.tipo) }}</span>
+        <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB]">{{ taller.accion.estandar_seleccionado.estandar.codigo }}</span>
+      </div>
+      <h1 class="mt-2 text-xl md:text-2xl font-bold tracking-tight text-slate-900">{{ taller.nombre }}</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        {{ taller.descripcion or 'Sin descripción registrada.' }}
+      </p>
+      <p class="mt-1 text-xs text-slate-500">
+        Acción PME: {{ taller.accion.nombre }} ·
+        Curso: {{ taller.curso.codigo_curso if taller.curso else 'Sin curso específico' }} ·
+        Docente: {{ taller.docente.nombre if taller.docente else 'Sin asignar' }} ·
+        Fechas: {{ taller.fecha_inicio.strftime('%d/%m/%Y') if taller.fecha_inicio else '—' }} – {{ taller.fecha_termino.strftime('%d/%m/%Y') if taller.fecha_termino else '—' }}
+      </p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+  {% if guardado %}
+    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+      Cambios guardados correctamente.
+    </div>
+  {% endif %}
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+      <h2 class="text-base font-semibold text-slate-900">Instrumentos de evaluación</h2>
+      <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ instrumentos|length }} instrumentos</span>
+    </div>
+
+    {% if puede_editar %}
+      <details class="rounded-lg border border-slate-200 p-3">
+        <summary class="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#2563EB]">{{ icon("plus", "w-4 h-4 shrink-0") }} Crear instrumento</summary>
+        <form method="post" action="/talleres/{{ taller.id }}/instrumentos" class="mt-3 space-y-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del instrumento de evaluación, por ejemplo rúbrica de exposición oral.") }}</label>
+              <input name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Tipo {{ info("Tipo de instrumento: rúbrica, pauta o lista de cotejo.") }}</label>
+              <select name="tipo" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                {% for tipo in tipos_instrumento %}<option value="{{ tipo }}">{{ tipo_instrumento_labels.get(tipo, tipo) }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Habilidades evaluadas {{ info("Habilidades o indicadores que mide el instrumento (opcional).") }}</label>
+              <input name="habilidades" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+          </div>
+          <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Crear instrumento</button>
+        </form>
+      </details>
+    {% endif %}
+
+    {% if instrumentos %}
+      <div class="space-y-3">
+        {% for instrumento in instrumentos %}
+          <div class="rounded-lg border border-slate-200 p-4 space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="text-sm font-semibold text-slate-900">{{ instrumento.nombre }}</p>
+                <p class="mt-0.5 text-xs text-slate-500">{{ tipo_instrumento_labels.get(instrumento.tipo, instrumento.tipo) }}{% if instrumento.habilidades %} · Habilidades: {{ instrumento.habilidades }}{% endif %}</p>
+              </div>
+              <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if instrumento.estado_validacion == 'VALIDADO' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif instrumento.estado_validacion == 'OBSERVADO' %}border-amber-200 bg-amber-50 text-amber-700{% else %}border-slate-200 bg-slate-50 text-slate-600{% endif %}">
+                {{ estado_validacion_labels.get(instrumento.estado_validacion, instrumento.estado_validacion) }}
+              </span>
+            </div>
+            {% if instrumento.retroalimentacion_utp %}<p class="text-xs text-slate-500">Retroalimentación UTP: {{ instrumento.retroalimentacion_utp }}</p>{% endif %}
+            {% if puede_editar %}
+              <details class="rounded-lg border border-slate-200 p-3">
+                <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Validar instrumento (UTP)</summary>
+                <form method="post" action="/talleres/instrumentos/{{ instrumento.id }}/validar" class="mt-3 space-y-3">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                  <input type="hidden" name="taller_id" value="{{ taller.id }}" />
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estado de validación {{ info("Estado de revisión del instrumento por UTP: borrador, validado u observado.") }}</label>
+                      <select name="estado" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                        {% for estado in estados_validacion %}<option value="{{ estado }}" {% if instrumento.estado_validacion == estado %}selected{% endif %}>{{ estado_validacion_labels.get(estado, estado) }}</option>{% endfor %}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Retroalimentación UTP {{ info("Comentario u observaciones de la validación (opcional).") }}</label>
+                      <input name="retroalimentacion_utp" value="{{ instrumento.retroalimentacion_utp or '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                    </div>
+                  </div>
+                  <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar validación</button>
+                </form>
+              </details>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">Aún no hay instrumentos de evaluación creados para este establecimiento y año escolar.</p>
+    {% endif %}
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Resultados y asistencia</h2>
+        <p class="mt-1 text-sm text-slate-500">Notas, niveles de logro, habilidades y asistencia registradas para este taller o salida.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ resultados|length }} resultados</span>
+        <a href="/talleres/{{ taller.id }}/resultados/export" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          {{ icon("download", "w-4 h-4 shrink-0") }} Exportar CSV
+        </a>
+      </div>
+    </div>
+
+    {% if puede_editar %}
+      <details class="rounded-lg border border-slate-200 p-3">
+        <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Registrar o actualizar resultado de estudiante</summary>
+        <form method="post" action="/talleres/{{ taller.id }}/resultados" class="mt-3 space-y-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Instrumento {{ info("Instrumento con el que se evaluó al estudiante.") }}</label>
+              <select name="instrumento_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                <option value="">Seleccione instrumento</option>
+                {% for instrumento in instrumentos %}<option value="{{ instrumento.id }}">{{ instrumento.nombre }} ({{ tipo_instrumento_labels.get(instrumento.tipo, instrumento.tipo) }})</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estudiante {{ info("Estudiante del curso del taller (o de la nómina del establecimiento si el taller no tiene curso).") }}</label>
+              <select name="estudiante_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                <option value="">Seleccione estudiante</option>
+                {% for estudiante in estudiantes %}<option value="{{ estudiante.id }}">{{ estudiante.apellidos }}, {{ estudiante.nombres }} · {{ estudiante.run }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota {{ info("Nota del estudiante entre 1.0 y 7.0 (opcional).") }}</label>
+              <input name="nota" type="number" step="0.1" min="1" max="7" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nivel de logro {{ info("Nivel de logro obtenido, por ejemplo Insuficiente, Logrado, Suficiente o Cumplidor (opcional).") }}</label>
+              <input name="nivel_logro" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Asistencia {{ info("Estado de asistencia del estudiante al taller o salida (opcional).") }}</label>
+              <select name="asistencia" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                <option value="">Sin registrar</option>
+                {% for opcion in asistencia_opciones %}<option value="{{ opcion }}">{{ opcion|capitalize }}</option>{% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Habilidades (JSON) {{ info("Detalle de habilidades en formato JSON, por ejemplo {\"colaboracion\": \"logrado\"} (opcional).") }}</label>
+              <input name="habilidades_json" placeholder='{"colaboracion": "logrado"}' class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+          </div>
+          <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar resultado</button>
+        </form>
+      </details>
+    {% endif %}
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[980px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Estudiante</th>
+            <th class="px-4 py-3">Instrumento</th>
+            <th class="px-4 py-3 text-center">Nota</th>
+            <th class="px-4 py-3">Nivel de logro</th>
+            <th class="px-4 py-3 text-center">Asistencia</th>
+            <th class="px-4 py-3">Habilidades</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for resultado in resultados %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <p class="font-medium text-slate-900">{{ resultado.estudiante.apellidos }}, {{ resultado.estudiante.nombres }}</p>
+              <p class="text-xs text-slate-500">RUN {{ resultado.estudiante.run }}</p>
+            </td>
+            <td class="px-4 py-3 text-slate-700">{{ resultado.instrumento.nombre }}</td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ resultado.nota if resultado.nota is not none else '—' }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ resultado.nivel_logro or '—' }}</td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ resultado.asistencia or '—' }}</td>
+            <td class="px-4 py-3 text-xs text-slate-500">{{ resultado.habilidades_json or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-500">
+              {% if puede_editar %}Aún no hay resultados registrados para este taller.{% else %}Aún no hay resultados registrados para este taller.{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

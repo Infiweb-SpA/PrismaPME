@@ -5,7 +5,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 from app.core.config import get_settings
 from app.core.database import Base
-from app.models import auditoria, core_auth, nomina, pme  # noqa: F401  (register models)
+from app.models import auditoria, core_auth, dia, nomina, planes_locales, pme, talleres  # noqa: F401  (register models)
 
 config = context.config
 if config.config_file_name is not None:

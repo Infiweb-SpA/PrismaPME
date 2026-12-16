@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}DIA y Hitos{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/") }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">DIA y Hitos</h1>
+        <p class="text-sm text-slate-500 mt-1">
+          Hitos anuales, evaluaciones por curso y área, y registro de resultados y habilidades
+          {% if layout and layout.establecimiento %} · {{ layout.establecimiento.nombre }}{% endif %}
+          {% if layout and layout.anio %} · {{ layout.anio.anio }}{% endif %}.
+        </p>
+      </div>
+      <a href="/dia/escala" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        {{ icon("bar-chart-3", "w-4 h-4 shrink-0") }}
+        Escala de tramos
+      </a>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+  {% if guardado %}
+    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+      Cambios guardados correctamente.
+    </div>
+  {% endif %}
+
+  <section class="space-y-4">
+    <div>
+      <h2 class="text-base font-semibold text-slate-900">Hitos DIA del año escolar</h2>
+      <p class="mt-1 text-sm text-slate-500">Defina fechas de cada hito y los estándares PME cuyo avance será medido en él.</p>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      {% for hito in hitos %}
+        <div id="hito-{{ hito.id }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">Hito {{ hito.numero_hito }}</span>
+              <h3 class="mt-2 text-base font-semibold text-slate-900">{{ hito.nombre }}</h3>
+            </div>
+            {{ info("Los tres hitos anuales DIA son Diagnóstico, Monitoreo Intermedio y Evaluación de Cierre. Cada establecimiento configura sus fechas.") }}
+          </div>
+
+          {% if puede_editar %}
+            <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha inicio {{ info("Fecha de inicio del hito DIA (opcional).") }}</label>
+                  <input type="date" name="fecha_inicio" value="{{ hito.fecha_inicio.strftime('%Y-%m-%d') if hito.fecha_inicio else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                </div>
+                <div>
+                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha cierre {{ info("Fecha de cierre del hito DIA (opcional).") }}</label>
+                  <input type="date" name="fecha_cierre" value="{{ hito.fecha_cierre.strftime('%Y-%m-%d') if hito.fecha_cierre else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                </div>
+              </div>
+              <div>
+                <p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estándares PME que mide este hito {{ info("Seleccione los estándares del Paso 1 cuyo avance será evaluado en este hito DIA.") }}</p>
+                {% if seleccionados %}
+                  <div class="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-[#F8FAFC] p-2">
+                    {% for seleccion in seleccionados %}
+                      <label class="flex items-start gap-2 text-xs text-slate-700">
+                        <input type="checkbox" name="estandares" value="{{ seleccion.id }}" {% if seleccion.id in hito_estandares_ids[hito.id] %}checked{% endif %} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
+                        <span><span class="font-semibold text-slate-800">{{ seleccion.estandar.codigo }}</span> · {{ seleccion.estandar.descripcion }}</span>
+                      </label>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <p class="text-xs text-slate-500">No hay estándares PME seleccionados en el Paso 1.</p>
+                {% endif %}
+              </div>
+              <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar hito y estándares</button>
+            </form>
+          {% else %}
+            <div class="space-y-2 text-sm text-slate-700">
+              <p>Inicio: {{ hito.fecha_inicio.strftime('%d/%m/%Y') if hito.fecha_inicio else '—' }}</p>
+              <p>Cierre: {{ hito.fecha_cierre.strftime('%d/%m/%Y') if hito.fecha_cierre else '—' }}</p>
+              <div>
+                <p class="text-xs font-medium text-slate-600">Estándares PME que mide</p>
+                {% if hito_estandares_ids[hito.id] %}
+                  <ul class="mt-1 space-y-1 text-xs text-slate-600">
+                    {% for seleccion in seleccionados %}{% if seleccion.id in hito_estandares_ids[hito.id] %}<li><span class="font-semibold">{{ seleccion.estandar.codigo }}</span> · {{ seleccion.estandar.descripcion }}</li>{% endif %}{% endfor %}
+                  </ul>
+                {% else %}
+                  <p class="text-xs text-slate-400">Sin estándares vinculados.</p>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if puede_editar %}
+    <details class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
+      <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#2563EB]">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Nueva evaluación DIA
+      </summary>
+      <form method="post" action="/dia/evaluaciones" class="mt-4 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hito {{ info("Hito DIA en el que se aplicará la evaluación.") }}</label>
+            <select name="hito_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              {% for hito in hitos %}<option value="{{ hito.id }}">Hito {{ hito.numero_hito }}: {{ hito.nombre }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso evaluado; proviene de la nómina importada desde Appoderado.") }}</label>
+            <select name="curso_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              <option value="">Seleccione un curso</option>
+              {% for curso in cursos %}<option value="{{ curso.id }}">{{ curso.codigo_curso }} · {{ curso.nivel }} {{ curso.letra }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Área {{ info("Área DIA: académica o socioemocional.") }}</label>
+            <select name="area" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              {% for area in areas %}<option value="{{ area }}">{{ area_labels.get(area, area) }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Asignatura o dimensión {{ info("Asignatura (área académica) o dimensión (área socioemocional) evaluada.") }}</label>
+            <input name="asignatura_o_dimension" required placeholder="Ej: Lenguaje, Autoestima escolar" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estándar PME asociado {{ info("Estándar PME seleccionado en el Paso 1 al que aporta esta evaluación DIA (opcional).") }}</label>
+            <select name="estandar_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              <option value="">Sin estándar asociado</option>
+              {% for seleccion in seleccionados %}<option value="{{ seleccion.estandar_id }}">{{ seleccion.estandar.codigo }} · {{ seleccion.estandar.descripcion }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Crear evaluación DIA</button>
+      </form>
+    </details>
+  {% endif %}
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <h2 class="text-base font-semibold text-slate-900">Evaluaciones DIA</h2>
+      <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ evaluaciones|length }} evaluaciones</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[960px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Hito</th>
+            <th class="px-4 py-3">Curso</th>
+            <th class="px-4 py-3">Área</th>
+            <th class="px-4 py-3">Asignatura / Dimensión</th>
+            <th class="px-4 py-3">Estándar PME</th>
+            <th class="px-4 py-3 text-center">Resultados</th>
+            <th class="px-4 py-3 text-right">Detalle</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for evaluacion in evaluaciones %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-slate-700">Hito {{ evaluacion.hito.numero_hito }}: {{ evaluacion.hito.nombre }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ evaluacion.curso.codigo_curso }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if evaluacion.area == 'ACADEMICA' %}border-sky-200 bg-sky-50 text-sky-700{% else %}border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700{% endif %}">{{ area_labels.get(evaluacion.area, evaluacion.area) }}</span>
+            </td>
+            <td class="px-4 py-3 font-medium text-slate-900">{{ evaluacion.asignatura_o_dimension }}</td>
+            <td class="px-4 py-3 text-slate-700">
+              {% if evaluacion.estandar %}<span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB]">{{ evaluacion.estandar.codigo }}</span>{% else %}—{% endif %}
+            </td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ conteo_resultados.get(evaluacion.id, 0) }}</td>
+            <td class="px-4 py-3 text-right">
+              <a href="/dia/evaluaciones/{{ evaluacion.id }}" class="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#2563EB] hover:bg-slate-50">Ver / Importar</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">
+              {% if not puede_editar %}Aún no hay evaluaciones DIA registradas en este contexto.{% else %}Aún no hay evaluaciones DIA registradas. Cree la primera desde el formulario superior.{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

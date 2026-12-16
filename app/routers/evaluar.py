@@ -9,16 +9,12 @@ from app.core.database import get_db
 from app.core.rbac import Contexto, require_module_permission
 from app.core.security import constant_time_compare, new_csrf_token
 from app.models.core_auth import AnioEscolar, Usuario, UsuarioEstablecimientoRol
-from app.models.nomina import Curso
 from app.models.pme import (
     CatalogoBuenaPractica,
     CatalogoEstandar,
-    DiaHito,
     PlanLocal,
     PmeAccion,
     PmeEstandarSeleccionado,
-    ReunionPlanLocal,
-    TallerSalida,
 )
 from app.services.audit_service import registrar_evento_sesion
 
@@ -34,13 +30,6 @@ ESTADO_LABELS = {
     "COMPLETADA": "Completada",
     "CANCELADA": "Cancelada",
 }
-TIPOS_TALLER = ["TALLER", "SALIDA_PEDAGOGICA"]
-TIPO_TALLER_LABELS = {"TALLER": "Taller", "SALIDA_PEDAGOGICA": "Salida pedagógica"}
-HITOS_DIA = [
-    (1, "Diagnóstico"),
-    (2, "Monitoreo Intermedio"),
-    (3, "Evaluación de Cierre"),
-]
 
 
 def _t(request: Request):
@@ -116,43 +105,6 @@ def _accion_de_contexto(db: Session, accion_id: int, ctx: Contexto) -> PmeAccion
     )
 
 
-def _asegurar_hitos_dia(db: Session, ctx: Contexto) -> list[DiaHito]:
-    hitos = (
-        db.query(DiaHito)
-        .filter(
-            DiaHito.establecimiento_id == ctx.establecimiento_id,
-            DiaHito.anio_escolar_id == ctx.anio_escolar_id,
-        )
-        .order_by(DiaHito.numero_hito)
-        .all()
-    )
-    existentes = {h.numero_hito for h in hitos}
-    creado = False
-    for numero, nombre in HITOS_DIA:
-        if numero not in existentes:
-            db.add(
-                DiaHito(
-                    establecimiento_id=ctx.establecimiento_id,
-                    anio_escolar_id=ctx.anio_escolar_id,
-                    numero_hito=numero,
-                    nombre=nombre,
-                )
-            )
-            creado = True
-    if creado:
-        db.commit()
-        hitos = (
-            db.query(DiaHito)
-            .filter(
-                DiaHito.establecimiento_id == ctx.establecimiento_id,
-                DiaHito.anio_escolar_id == ctx.anio_escolar_id,
-            )
-            .order_by(DiaHito.numero_hito)
-            .all()
-        )
-    return hitos
-
-
 def _render_seleccion(
     request: Request,
     db: Session,
@@ -177,12 +129,17 @@ def _render_seleccion(
     ciclo_actual = seleccionados[0].anio_ciclo_pme if seleccionados else 1
     if anio_ciclo_pme is not None:
         ciclo_actual = min(max(anio_ciclo_pme, 1), max(duracion, 1))
+    dimensiones = _catalogo_agrupado(db)
+    for dim in dimensiones:
+        estandares_dim = [e for sub in dim["subdimensiones"] for e in sub["estandares"]]
+        dim["total_estandares"] = len(estandares_dim)
+        dim["seleccionados_count"] = sum(1 for e in estandares_dim if e.id in seleccionados_ids)
     return _t(request).TemplateResponse(
         request,
         "evaluar/seleccion.html",
         {
             "request": request,
-            "dimensiones": _catalogo_agrupado(db),
+            "dimensiones": dimensiones,
             "seleccionados_ids": seleccionados_ids,
             "ciclo_actual": ciclo_actual,
             "ciclos": list(range(1, max(duracion, 1) + 1)),
@@ -240,16 +197,6 @@ def _render_despliegue(
         .order_by(Usuario.nombre)
         .all()
     )
-    cursos = (
-        db.query(Curso)
-        .filter(
-            Curso.establecimiento_id == ctx.establecimiento_id,
-            Curso.anio_escolar_id == ctx.anio_escolar_id,
-        )
-        .order_by(Curso.codigo_curso)
-        .all()
-    )
-    hitos_dia = _asegurar_hitos_dia(db, ctx)
     return _t(request).TemplateResponse(
         request,
         "evaluar/despliegue.html",
@@ -258,12 +205,8 @@ def _render_despliegue(
             "seleccionados": seleccionados,
             "buenas_practicas": buenas_practicas,
             "usuarios": usuarios,
-            "cursos": cursos,
-            "hitos_dia": hitos_dia,
             "estados_accion": ESTADOS_ACCION,
             "estado_labels": ESTADO_LABELS,
-            "tipos_taller": TIPOS_TALLER,
-            "tipo_taller_labels": TIPO_TALLER_LABELS,
             "puede_editar": dep["nivel"] >= 2,
             "guardado": guardado or request.query_params.get("guardado") == "1",
             "error": error,
@@ -511,211 +454,3 @@ async def guardar_meta_estandar(
     db.commit()
     request.session["csrf_token"] = new_csrf_token()
     return RedirectResponse(url=f"/evaluar/despliegue?guardado=1#estandar-{seleccion.id}", status_code=303)
-
-
-@router.post("/estandares/{sel_id}/hitos")
-async def guardar_hitos_dia(
-    request: Request,
-    sel_id: int,
-    dep=Depends(evaluar_write),
-    db: Session = Depends(get_db),
-):
-    form = await _formulario_con_csrf(request)
-    ctx = dep["contexto"]
-    _asegurar_hitos_dia(db, ctx)
-    seleccion = _seleccion_de_contexto(db, sel_id, ctx)
-    if seleccion is None:
-        raise HTTPException(status_code=404, detail="Estándar seleccionado no encontrado")
-    hito_ids: set[int] = set()
-    for raw in form.getlist("hitos"):
-        try:
-            hito_ids.add(int(str(raw)))
-        except ValueError:
-            continue
-    hitos = (
-        db.query(DiaHito)
-        .filter(
-            DiaHito.id.in_(hito_ids),
-            DiaHito.establecimiento_id == ctx.establecimiento_id,
-            DiaHito.anio_escolar_id == ctx.anio_escolar_id,
-        )
-        .all()
-        if hito_ids
-        else []
-    )
-    seleccion.hitos_dia = hitos
-    registrar_evento_sesion(
-        db,
-        request,
-        accion="EDITÓ",
-        modulo_codigo="EVALUAR_PME",
-        descripcion=f"Vinculó hitos DIA al estándar seleccionado #{seleccion.id}",
-    )
-    db.commit()
-    request.session["csrf_token"] = new_csrf_token()
-    return RedirectResponse(url=f"/evaluar/despliegue?guardado=1#estandar-{seleccion.id}", status_code=303)
-
-
-@router.post("/acciones/{accion_id}/talleres")
-async def crear_taller_salida(
-    request: Request,
-    accion_id: int,
-    dep=Depends(evaluar_write),
-    db: Session = Depends(get_db),
-):
-    form = await _formulario_con_csrf(request)
-    ctx = dep["contexto"]
-    accion = _accion_de_contexto(db, accion_id, ctx)
-    if accion is None:
-        raise HTTPException(status_code=404, detail="Acción no encontrada")
-    tipo = (_texto(form.get("tipo")) or "TALLER").upper()
-    if tipo not in TIPOS_TALLER:
-        return _render_despliegue(request, db, dep, error="Tipo de taller/salida inválido.", status_code=400)
-    nombre = _texto(form.get("nombre"))
-    if not nombre:
-        return _render_despliegue(
-            request, db, dep, error="El nombre del taller/salida es obligatorio.", status_code=400
-        )
-    try:
-        fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
-        fecha_termino = _parse_fecha(form.get("fecha_termino"))
-        curso_id = _parse_entero(form.get("curso_id"))
-        docente_id = _parse_entero(form.get("docente_id"))
-    except ValueError as exc:
-        return _render_despliegue(request, db, dep, error=str(exc), status_code=400)
-    if fecha_inicio and fecha_termino and fecha_termino < fecha_inicio:
-        return _render_despliegue(
-            request, db, dep, error="La fecha de término no puede ser anterior a la fecha de inicio.", status_code=400
-        )
-    if curso_id is not None:
-        curso = db.get(Curso, curso_id)
-        if (
-            curso is None
-            or curso.establecimiento_id != ctx.establecimiento_id
-            or curso.anio_escolar_id != ctx.anio_escolar_id
-        ):
-            return _render_despliegue(request, db, dep, error="Curso inválido.", status_code=400)
-    if docente_id is not None:
-        docente_ok = (
-            db.query(UsuarioEstablecimientoRol)
-            .filter(
-                UsuarioEstablecimientoRol.usuario_id == docente_id,
-                UsuarioEstablecimientoRol.establecimiento_id == ctx.establecimiento_id,
-            )
-            .first()
-        )
-        if docente_ok is None:
-            return _render_despliegue(request, db, dep, error="Docente inválido.", status_code=400)
-    db.add(
-        TallerSalida(
-            pme_accion_id=accion.id,
-            tipo=tipo,
-            nombre=nombre,
-            curso_id=curso_id,
-            docente_id=docente_id,
-            fecha_inicio=fecha_inicio,
-            fecha_termino=fecha_termino,
-        )
-    )
-    registrar_evento_sesion(
-        db,
-        request,
-        accion="CREÓ",
-        modulo_codigo="EVALUAR_PME",
-        descripcion=f"Creó {TIPO_TALLER_LABELS[tipo].lower()} '{nombre}' para acción PME #{accion.id}",
-    )
-    db.commit()
-    request.session["csrf_token"] = new_csrf_token()
-    return RedirectResponse(
-        url=f"/evaluar/despliegue?guardado=1#estandar-{accion.estandar_seleccionado_id}",
-        status_code=303,
-    )
-
-
-@router.post("/acciones/{accion_id}/planes")
-async def crear_plan_local(
-    request: Request,
-    accion_id: int,
-    dep=Depends(evaluar_write),
-    db: Session = Depends(get_db),
-):
-    form = await _formulario_con_csrf(request)
-    ctx = dep["contexto"]
-    accion = _accion_de_contexto(db, accion_id, ctx)
-    if accion is None:
-        raise HTTPException(status_code=404, detail="Acción no encontrada")
-    nombre = _texto(form.get("nombre"))
-    if not nombre:
-        return _render_despliegue(request, db, dep, error="El nombre del plan local es obligatorio.", status_code=400)
-    descripcion = _texto(form.get("descripcion")) or None
-    db.add(
-        PlanLocal(
-            establecimiento_id=ctx.establecimiento_id,
-            anio_escolar_id=ctx.anio_escolar_id,
-            pme_accion_id=accion.id,
-            nombre=nombre,
-            descripcion=descripcion,
-        )
-    )
-    registrar_evento_sesion(
-        db,
-        request,
-        accion="CREÓ",
-        modulo_codigo="EVALUAR_PME",
-        descripcion=f"Creó plan local '{nombre}' vinculado a acción PME #{accion.id}",
-    )
-    db.commit()
-    request.session["csrf_token"] = new_csrf_token()
-    return RedirectResponse(
-        url=f"/evaluar/despliegue?guardado=1#estandar-{accion.estandar_seleccionado_id}",
-        status_code=303,
-    )
-
-
-@router.post("/planes/{plan_id}/reuniones")
-async def crear_reunion_plan(
-    request: Request,
-    plan_id: int,
-    dep=Depends(evaluar_write),
-    db: Session = Depends(get_db),
-):
-    form = await _formulario_con_csrf(request)
-    ctx = dep["contexto"]
-    plan = (
-        db.query(PlanLocal)
-        .filter(
-            PlanLocal.id == plan_id,
-            PlanLocal.establecimiento_id == ctx.establecimiento_id,
-            PlanLocal.anio_escolar_id == ctx.anio_escolar_id,
-        )
-        .first()
-    )
-    if plan is None:
-        raise HTTPException(status_code=404, detail="Plan local no encontrado")
-    try:
-        fecha = _parse_fecha(form.get("fecha"))
-    except ValueError as exc:
-        return _render_despliegue(request, db, dep, error=str(exc), status_code=400)
-    if fecha is None:
-        return _render_despliegue(request, db, dep, error="La fecha de la reunión es obligatoria.", status_code=400)
-    db.add(
-        ReunionPlanLocal(
-            plan_local_id=plan.id,
-            fecha=fecha,
-            hora_inicio=_texto(form.get("hora_inicio")) or None,
-            hora_termino=_texto(form.get("hora_termino")) or None,
-            lugar=_texto(form.get("lugar")) or None,
-            temario=_texto(form.get("temario")) or None,
-        )
-    )
-    registrar_evento_sesion(
-        db,
-        request,
-        accion="CREÓ",
-        modulo_codigo="EVALUAR_PME",
-        descripcion=f"Agendó reunión para plan local '{plan.nombre}'",
-    )
-    db.commit()
-    request.session["csrf_token"] = new_csrf_token()
-    ancla = f"#estandar-{plan.accion.estandar_seleccionado_id}" if plan.accion is not None else ""
-    return RedirectResponse(url=f"/evaluar/despliegue?guardado=1{ancla}", status_code=303)

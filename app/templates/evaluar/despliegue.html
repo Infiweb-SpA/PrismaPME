@@ -71,22 +71,19 @@
             {% endif %}
           </form>
 
-          <form method="post" action="/evaluar/estandares/{{ seleccion.id }}/hitos" class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-            <h3 class="flex items-center gap-1 text-sm font-semibold text-slate-800">Hitos DIA que miden este estándar {{ info("Seleccione los hitos DIA en los que se evaluará el avance de este estándar.") }}</h3>
-            {% set hito_ids_sel = seleccion.hitos_dia | map(attribute='id') | list %}
-            <div class="space-y-2">
-              {% for hito in hitos_dia %}
-                <label class="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" name="hitos" value="{{ hito.id }}" {% if hito.id in hito_ids_sel %}checked{% endif %} {% if not puede_editar %}disabled{% endif %} class="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
-                  <span>Hito {{ hito.numero_hito }}: {{ hito.nombre }}</span>
-                </label>
-              {% endfor %}
-            </div>
-            {% if puede_editar %}
-              <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar hitos DIA</button>
+          <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+            <h3 class="flex items-center gap-1 text-sm font-semibold text-slate-800">Hitos DIA vinculados {{ info("Los hitos DIA asociados a este estándar se administran desde el módulo DIA y Hitos.") }}</h3>
+            {% if seleccion.hitos_dia %}
+              <ul class="space-y-1 text-sm text-slate-700">
+                {% for hito in seleccion.hitos_dia|sort(attribute='numero_hito') %}
+                  <li><span class="font-medium">Hito {{ hito.numero_hito }}: {{ hito.nombre }}</span>{% if hito.fecha_inicio %} · {{ hito.fecha_inicio.strftime('%d/%m/%Y') }}{% endif %}{% if hito.fecha_cierre %} – {{ hito.fecha_cierre.strftime('%d/%m/%Y') }}{% endif %}</li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="text-sm text-slate-400">Sin hitos DIA vinculados.</p>
             {% endif %}
-          </form>
+            <a href="/dia" class="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline">Administrar en DIA y Hitos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
+          </div>
         </div>
 
         <div class="space-y-4">
@@ -132,12 +129,13 @@
                   {% if accion.talleres %}
                     <ul class="mt-1.5 space-y-1 text-slate-600">
                       {% for taller in accion.talleres %}
-                        <li><span class="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-[#2563EB]">{{ tipo_taller_labels.get(taller.tipo, taller.tipo) }}</span> {{ taller.nombre }}{% if taller.fecha_inicio %} · {{ taller.fecha_inicio.strftime('%d/%m/%Y') }}{% endif %}</li>
+                        <li><a href="/talleres/{{ taller.id }}" class="hover:underline"><span class="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-[#2563EB]">{{ {"TALLER": "Taller", "SALIDA_PEDAGOGICA": "Salida pedagógica"}.get(taller.tipo, taller.tipo) }}</span> {{ taller.nombre }}{% if taller.fecha_inicio %} · {{ taller.fecha_inicio.strftime('%d/%m/%Y') }}{% endif %}</a></li>
                       {% endfor %}
                     </ul>
                   {% else %}
                     <p class="mt-1 text-slate-400">Sin talleres ni salidas asociados.</p>
                   {% endif %}
+                  <a href="/talleres" class="mt-2 inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline">Ir a Talleres e Instrumentos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
                 </div>
                 <div class="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3">
                   <p class="font-medium text-slate-700">Planes Locales y Reuniones</p>
@@ -145,7 +143,7 @@
                     <ul class="mt-1.5 space-y-2 text-slate-600">
                       {% for plan in accion.planes_locales %}
                         <li>
-                          <span class="font-medium text-slate-800">{{ plan.nombre }}</span>
+                          <a href="/planes-locales/{{ plan.id }}" class="font-medium text-slate-800 hover:underline">{{ plan.nombre }}</a>
                           {% if plan.reuniones %}
                             <ul class="mt-1 ml-3 space-y-1 text-[11px] text-slate-500">
                               {% for reunion in plan.reuniones %}
@@ -159,6 +157,7 @@
                   {% else %}
                     <p class="mt-1 text-slate-400">Sin planes locales vinculados.</p>
                   {% endif %}
+                  <a href="/planes-locales" class="mt-2 inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline">Ir a Planes Locales y Actas {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
                 </div>
               </div>
 
@@ -230,97 +229,6 @@
                   </form>
                 </details>
 
-                <details class="rounded-lg border border-slate-200 p-3">
-                  <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Agregar taller o salida pedagógica</summary>
-                  <form method="post" action="/evaluar/acciones/{{ accion.id }}/talleres" class="mt-3 space-y-3">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Tipo {{ info("Taller o salida pedagógica asociada a la acción.") }}</label>
-                        <select name="tipo" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-                          {% for tipo in tipos_taller %}<option value="{{ tipo }}">{{ tipo_taller_labels.get(tipo, tipo) }}</option>{% endfor %}
-                        </select>
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del taller o salida pedagógica.") }}</label>
-                        <input name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso objetivo del taller o salida (opcional).") }}</label>
-                        <select name="curso_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-                          <option value="">Sin curso específico</option>
-                          {% for curso in cursos %}<option value="{{ curso.id }}">{{ curso.codigo_curso }} · {{ curso.nivel }} {{ curso.letra }}</option>{% endfor %}
-                        </select>
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Docente a cargo {{ info("Docente responsable del taller o salida (opcional).") }}</label>
-                        <select name="docente_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-                          <option value="">Sin asignar</option>
-                          {% for usuario in usuarios %}<option value="{{ usuario.id }}">{{ usuario.nombre }}</option>{% endfor %}
-                        </select>
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha inicio {{ info("Fecha de inicio del taller o salida (opcional).") }}</label>
-                        <input type="date" name="fecha_inicio" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha término {{ info("Fecha de término del taller o salida (opcional).") }}</label>
-                        <input type="date" name="fecha_termino" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                      </div>
-                    </div>
-                    <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Agregar taller / salida</button>
-                  </form>
-                </details>
-
-                <details class="rounded-lg border border-slate-200 p-3">
-                  <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Agregar plan local</summary>
-                  <form method="post" action="/evaluar/acciones/{{ accion.id }}/planes" class="mt-3 space-y-3">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre del plan {{ info("Nombre del plan local asociado a esta acción PME.") }}</label>
-                        <input name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                      </div>
-                      <div>
-                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Descripción {{ info("Descripción breve del plan local (opcional).") }}</label>
-                        <input name="descripcion" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                      </div>
-                    </div>
-                    <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Agregar plan local</button>
-                  </form>
-                </details>
-
-                {% for plan in accion.planes_locales %}
-                  <details class="rounded-lg border border-slate-200 p-3">
-                    <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Agregar reunión al plan local «{{ plan.nombre }}»</summary>
-                    <form method="post" action="/evaluar/planes/{{ plan.id }}/reuniones" class="mt-3 space-y-3">
-                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-                      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha {{ info("Fecha de la reunión del plan local.") }}</label>
-                          <input type="date" name="fecha" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                        </div>
-                        <div>
-                          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Lugar {{ info("Lugar donde se realizará la reunión (opcional).") }}</label>
-                          <input name="lugar" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                        </div>
-                        <div>
-                          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hora inicio {{ info("Hora de inicio de la reunión, formato HH:MM (opcional).") }}</label>
-                          <input name="hora_inicio" placeholder="HH:MM" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                        </div>
-                        <div>
-                          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hora término {{ info("Hora de término de la reunión, formato HH:MM (opcional).") }}</label>
-                          <input name="hora_termino" placeholder="HH:MM" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                        </div>
-                        <div class="md:col-span-2">
-                          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Temario {{ info("Temas a tratar en la reunión (opcional).") }}</label>
-                          <input name="temario" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                        </div>
-                      </div>
-                      <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Agregar reunión</button>
-                    </form>
-                  </details>
-                {% endfor %}
               {% endif %}
             </div>
           {% endfor %}

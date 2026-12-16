@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     session_cookie_name: str = "prismapme_session"
     session_max_age: int = 86400
     session_idle_timeout_minutes: int = 30
+    reuniones_solo_miercoles: bool = True
 
     model_config = SettingsConfigDict(
         env_prefix="PRISMAPME_",

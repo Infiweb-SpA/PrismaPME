@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
@@ -17,6 +18,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 from app.models.core_auth import AnioEscolar, Establecimiento, Usuario
 from app.models.nomina import Curso
+
+if TYPE_CHECKING:
+    from app.models.planes_locales import ReunionAsistente
 
 pme_accion_buena_practica = Table(
     "pme_accion_buena_practica",
@@ -199,6 +203,7 @@ class PlanLocal(Base):
     )
     nombre: Mapped[str] = mapped_column(String(200), nullable=False)
     descripcion: Mapped[str | None] = mapped_column(Text, nullable=True)
+    vinculo_plan_estrategico: Mapped[str | None] = mapped_column(String(250), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     accion: Mapped[PmeAccion | None] = relationship(back_populates="planes_locales")
@@ -221,3 +226,6 @@ class ReunionPlanLocal(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     plan: Mapped[PlanLocal] = relationship(back_populates="reuniones")
+    asistentes: Mapped[list["ReunionAsistente"]] = relationship(
+        back_populates="reunion", cascade="all, delete-orphan", order_by="ReunionAsistente.id"
+    )

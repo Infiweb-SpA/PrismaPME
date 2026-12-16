@@ -59,9 +59,10 @@ def test_login_invalid_csrf(client):
     assert r.status_code == 400
 
 
-def test_home_renders(client):
-    r = client.get("/")
-    assert r.status_code == 200
+def test_home_sin_sesion_redirige_a_login(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code in (302, 303)
+    assert r.headers["location"] == "/login"
 
 
 def test_logout(client):

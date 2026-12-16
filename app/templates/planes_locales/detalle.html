@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}{{ plan.nombre }} - Plan Local{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/planes-locales") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">{{ plan.nombre }}</h1>
+      <p class="text-sm text-slate-500 mt-1">{{ plan.descripcion or 'Sin descripción registrada.' }}</p>
+      <p class="mt-1 text-xs text-slate-500">
+        {% if plan.accion %}Acción PME: {{ plan.accion.nombre }} · {% endif %}
+        Vínculo Plan Estratégico: {{ plan.vinculo_plan_estrategico or 'No informado' }}
+      </p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+  {% if guardado %}
+    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+      Cambios guardados correctamente.
+    </div>
+  {% endif %}
+
+  {% if puede_editar %}
+    <details class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
+      <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#2563EB]">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Agendar reunión
+      </summary>
+      <form method="post" action="/planes-locales/{{ plan.id }}/reuniones" class="mt-4 space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <p class="text-xs text-slate-500">Las reuniones se agendan en día miércoles según la configuración del establecimiento.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha {{ info("Fecha de la reunión; debe corresponder a un día miércoles.") }}</label>
+            <input type="date" name="fecha" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Lugar {{ info("Lugar donde se realizará la reunión (opcional).") }}</label>
+            <input name="lugar" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hora inicio {{ info("Hora de inicio de la reunión, formato HH:MM (opcional).") }}</label>
+            <input name="hora_inicio" placeholder="HH:MM" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hora término {{ info("Hora de término de la reunión, formato HH:MM (opcional).") }}</label>
+            <input name="hora_termino" placeholder="HH:MM" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Temario {{ info("Temas a tratar en la reunión (opcional).") }}</label>
+            <textarea name="temario" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Acuerdos {{ info("Acuerdos iniciales de la reunión; pueden completarse en el acta (opcional).") }}</label>
+            <textarea name="acuerdos" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"></textarea>
+          </div>
+        </div>
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Agendar reunión</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% for reunion in reuniones %}
+    <section id="reunion-{{ reunion.id }}" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Reunión {{ reunion.fecha.strftime('%d/%m/%Y') }}</h2>
+          <p class="mt-1 text-xs text-slate-500">
+            Horario: {{ reunion.hora_inicio or '—' }} – {{ reunion.hora_termino or '—' }} · Lugar: {{ reunion.lugar or '—' }}
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="/planes-locales/reuniones/{{ reunion.id }}/acta" class="inline-flex h-8 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-[#2563EB] hover:bg-slate-50">Ver acta</a>
+          <a href="/planes-locales/reuniones/{{ reunion.id }}/acta.pdf" class="inline-flex h-8 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">
+            {{ icon("download", "w-4 h-4 shrink-0") }} Descargar PDF
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-sm">
+        <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+          <p class="text-xs font-medium text-slate-600">Temario</p>
+          <p class="mt-1 text-slate-700 whitespace-pre-line">{{ reunion.temario or 'Sin temario registrado.' }}</p>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+          <p class="text-xs font-medium text-slate-600">Acuerdos</p>
+          <p class="mt-1 text-slate-700 whitespace-pre-line">{{ reunion.acuerdos or 'Sin acuerdos registrados.' }}</p>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+          <h3 class="text-sm font-semibold text-slate-900">Asistentes y firmas</h3>
+          <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ reunion.asistentes|length }} asistentes</span>
+        </div>
+        {% if reunion.asistentes %}
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[700px] text-left text-sm">
+              <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Nombre</th>
+                  <th class="px-4 py-3">Cargo</th>
+                  <th class="px-4 py-3">Asistencia</th>
+                  <th class="px-4 py-3">Fecha de firma</th>
+                  {% if puede_editar %}<th class="px-4 py-3 text-right">Acción</th>{% endif %}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                {% for asistente in reunion.asistentes %}
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-900">{{ asistente.nombre }}</td>
+                    <td class="px-4 py-3 text-slate-700">{{ asistente.cargo or '—' }}</td>
+                    <td class="px-4 py-3">
+                      {% if asistente.firmo_asistencia %}
+                        <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Firmó</span>
+                      {% else %}
+                        <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Pendiente</span>
+                      {% endif %}
+                    </td>
+                    <td class="px-4 py-3 text-slate-700">{{ asistente.fecha_firma.strftime('%d/%m/%Y %H:%M') if asistente.fecha_firma else '—' }}</td>
+                    {% if puede_editar %}
+                      <td class="px-4 py-3 text-right">
+                        {% if not asistente.firmo_asistencia %}
+                          <form method="post" action="/planes-locales/asistentes/{{ asistente.id }}/firmar" class="inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                            <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Registrar firma</button>
+                          </form>
+                        {% else %}
+                          <span class="text-xs text-slate-400">Firmado</span>
+                        {% endif %}
+                      </td>
+                    {% endif %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-sm text-slate-500">Aún no hay asistentes registrados para esta reunión.</p>
+        {% endif %}
+
+        {% if puede_editar %}
+          <details class="rounded-lg border border-slate-200 p-3">
+            <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Agregar asistente</summary>
+            <form method="post" action="/planes-locales/reuniones/{{ reunion.id }}/asistentes" class="mt-3 space-y-3">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Usuario del establecimiento {{ info("Seleccione un usuario registrado del establecimiento o deje vacío para un asistente externo.") }}</label>
+                  <select name="usuario_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                    <option value="">Asistente externo</option>
+                    {% for usuario in usuarios %}<option value="{{ usuario.id }}">{{ usuario.nombre }}</option>{% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre externo {{ info("Nombre completo de un asistente externo si no está en el sistema (opcional si selecciona un usuario).") }}</label>
+                  <input name="nombre_externo" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                </div>
+                <div>
+                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Cargo {{ info("Cargo o rol del asistente en la reunión (opcional).") }}</label>
+                  <input name="cargo" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                </div>
+                <div class="flex items-center gap-2 md:pt-5">
+                  <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+                    <input type="checkbox" name="firmo_asistencia" value="1" class="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" /> Marcar asistencia firmada ahora
+                  </label>
+                  {{ info("Si marca esta opción, el asistente se registra con firma y fecha actual.") }}
+                </div>
+              </div>
+              <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Agregar asistente</button>
+            </form>
+          </details>
+        {% endif %}
+      </div>
+    </section>
+  {% else %}
+    <div class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs text-center">
+      <p class="text-sm text-slate-500">Este plan local aún no tiene reuniones agendadas.</p>
+    </div>
+  {% endfor %}
+{% endblock %}

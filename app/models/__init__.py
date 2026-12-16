@@ -8,6 +8,11 @@ from app.models.core_auth import (  # noqa: F401
     Usuario,
     UsuarioEstablecimientoRol,
 )
+from app.models.dia import (  # noqa: F401
+    DiaEvaluacion,
+    DiaResultadoEstudiante,
+    EscalaTramoLogro,
+)
 from app.models.nomina import (  # noqa: F401
     Apoderado,
     Curso,
@@ -16,6 +21,7 @@ from app.models.nomina import (  # noqa: F401
     LogImportacionAppoderado,
     Matricula,
 )
+from app.models.planes_locales import ReunionAsistente  # noqa: F401
 from app.models.pme import (  # noqa: F401
     CatalogoBuenaPractica,
     CatalogoEstandar,
@@ -28,3 +34,4 @@ from app.models.pme import (  # noqa: F401
     pme_accion_buena_practica,
     pme_estandar_dia_hito,
 )
+from app.models.talleres import InstrumentoEvaluacion, TallerResultado  # noqa: F401

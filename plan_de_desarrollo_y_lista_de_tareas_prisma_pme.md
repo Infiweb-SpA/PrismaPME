@@ -1,7 +1,7 @@
 # Plan de Desarrollo y Lista de Tareas: Prisma PME (FastAPI + Jinja2)
 
 > **Última actualización:** 16 de diciembre de 2026
-> **Fase actual:** Fase 3 completada — siguiente: Fase 4 (Pilares de Apoyo: Talleres, Planes Locales y DIA)
+> **Fase actual:** Fase 4 completada — siguiente: Fase 5 (Reportes, Comparativas, Trazabilidad y Cierre)
 > **Guía UI obligatoria:** `sistema_de_diseno_y_reglas_ui_prisma_pme.md`
 
 ## Estado de avance
@@ -11,7 +11,7 @@
 | Fase 1: Cimientos, Contexto Institucional y RBAC Dinámico | ✅ Completada | Implementada y probada (tareas 1.1 a 1.5). |
 | Fase 2: Nómina e Ingesta Appoderado | ✅ Completada | Hitos 2.1, 2.2 y 2.3 implementados y probados. |
 | Fase 3: Catálogos Base y Flujo "Evaluar" | ✅ Completada | Hitos 3.1, 3.2 y 3.3 implementados y probados. |
-| Fase 4: Pilares de Apoyo (Talleres, Planes Locales, DIA) | ⏳ Pendiente | — |
+| Fase 4: Pilares de Apoyo (Talleres, Planes Locales, DIA) | ✅ Completada | Hitos 4.1, 4.2 y 4.3 implementados y probados. |
 | Fase 5: Reportes, Comparativas, Trazabilidad y Cierre | ⏳ Pendiente | — |
 
 ### Decisiones y cambios respecto a la planificación inicial
@@ -22,7 +22,7 @@
 - **Frontend:** plantillas Jinja2 con Tailwind CSS vía CDN, tipografía Inter / Plus Jakarta Sans y guía estricta `docs/sistema_de_diseno_y_reglas_ui_prisma_pme.md` (referencia visual del panel: `docs/imgs/banana.png`). Layout SaaS con sidebar oscuro fijo (`bg-[#0F172A]`, `w-64`) y drawer móvil, top header blanco (`h-16`) con selector de establecimiento, badges de año/estado, buscador global y perfil de usuario. Iconografía Lucide mediante la macro `icon` (`w-4 h-4` en navegación/botones, `w-5 h-5` en encabezados de tarjeta), componente reutilizable `info` (tooltip funcional por clic y teclado) en todos los formularios, y macro `brand_logo` con la imagen transparente `docs/imgs/icon.png`.
 - **Seed demo:** 1 establecimiento (Liceo Demo) y 1 año escolar (2026, ACTIVO), 7 roles base y **un usuario de prueba por rol** asignado al establecimiento: `admin@pme.cl` (Super Admin), `sostenedor@pme.cl`, `director@pme.cl`, `utp@pme.cl`, `docente@pme.cl`, `convivencia@pme.cl` y `sep@pme.cl`. Clave común: `admin123`.
 - **Pruebas y CI:** pytest con cobertura ≥ 90% (actual ~98%), ruff, mypy y verificación de migraciones reversibles en un solo job de backend. Los tests usan una base temporal propia (`test_prismapme.db`) y no tocan la base de desarrollo.
-- **PDF:** se usará ReportLab en fases posteriores. **Tailwind CDN** queda como deuda técnica a resolver (build ligero) antes de producción.
+- **PDF:** ReportLab ya se usa en Fase 4 para las Actas de Reunión de Planes Locales; los reportes PDF de Fase 5 reutilizarán `app/services/report_service.py`. **Tailwind CDN** queda como deuda técnica a resolver (build ligero) antes de producción.
 
 ### Re-evaluación Fase 1 — cumplimiento de la guía UI (2026-12-16)
 
@@ -40,6 +40,10 @@ Se re-evaluaron los hitos 1.1 a 1.5 contra `docs/sistema_de_diseno_y_reglas_ui_p
 
 ### Bitácora de avance
 
+- **2026-12-16 — Fase 4 completada (hitos 4.1, 4.2 y 4.3):** se crearon las tablas `instrumentos_evaluacion`, `taller_resultados`, `reunion_asistentes`, `escala_tramos_logro`, `dia_evaluaciones` y `dia_resultados_estudiante`, además de la columna `planes_locales.vinculo_plan_estrategico` (migración `339202a05316`). Se montaron los módulos `/talleres` (`TALLERES_EVAL`), `/planes-locales` (`PLANES_LOCALES`) y `/dia` (`DIA_HITOS`) con RBAC 1/2, CSRF, auditoría y aislamiento por establecimiento/año. Talleres: creación vinculada a acción PME, instrumentos con validación UTP, resultados/asistencia/habilidades y export CSV. Planes Locales: creación con vínculo a acción PME y Plan Estratégico, reuniones validadas en miércoles (`PRISMAPME_REUNIONES_SOLO_MIERCOLES=true`), asistentes internos/externos con firma y acta HTML/PDF numerada con ReportLab. DIA: 3 hitos con fechas y estándares PME, evaluaciones por curso/área/asignatura/estándar, resultados manuales e importación masiva CSV/XLSX con validación transaccional, escala de tramos configurable (defaults 1.0–3.9 Insuficiente, 4.0–4.7 Logrado, 4.8–5.4 Suficiente, 5.5–7.0 Cumplidor). Se retiraron los formularios/endpoints provisorios de `/evaluar/despliegue`, los badges «Provisorio» de la sidebar y la vista del Paso 2 quedó con resúmenes de solo lectura y enlaces a los nuevos módulos. Se agregó `reportlab>=4.0` a dependencias y pruebas de flujo, validaciones, solo lectura, CSRF e importación (cobertura total 93%).
+- **2026-12-16 — Marcado provisorio de Hitos DIA, Talleres y Planes Locales:** se señaló en la vista `/evaluar/despliegue` (banner y badges «Provisorio · Fase 4»), en la sidebar (pill «Provisorio» para `/dia`, `/planes-locales` y `/talleres`), en `app/routers/evaluar.py`, en `AGENTS.md` y en la nota de Fase 4 de este plan que esos formularios son soporte provisorio de la Fase 3 mientras se desarrollan los módulos operativos definitivos. Al completar la Fase 4 deben trasladarse/enlazarse a sus routers y retirarse los marcadores.
+- **2026-12-16 — Paso 1 Evaluar con pestañas por dimensión:** la selección de estándares ahora muestra las 4 dimensiones como tarjetas/pestañas coloreadas (azul Liderazgo, fucsia Gestión pedagógica, amarillo Formación y convivencia, verde Gestión de recursos) con sus subdimensiones; al hacer clic se muestra solo la dimensión activa con sus estándares agrupados por subdimensión y contadores de seleccionados sincronizados en vivo.
+- **2026-12-16 — Raíz `/` redirige al login sin sesión:** `GET /` ahora limpia/verifica la sesión y redirige con 303 a `/login` cuando no hay usuario autenticado o está inactivo; con sesión activa (incluido Super Admin sin contexto) sigue mostrando el panel.
 - **2026-12-16 — Fase 3 completada (hitos 3.1, 3.2 y 3.3):** se crearon `catalogo_estandares` con los 58 Estándares Indicativos (Decreto N° 27/2020, 4 dimensiones, 12 subdimensiones y página del PDF), `catalogo_buenas_practicas` con 8 prácticas base y cargador CSV, y las tablas de planificación PME (`pme_estandares_seleccionados`, `pme_acciones`, `pme_accion_buena_practica`, y soporte inicial para vínculos a `talleres_salidas`, `planes_locales`, `reuniones_plan_local`, `dia_hitos` y `pme_estandar_dia_hito`) en la migración `1289505d17ea`. Se implementó el wizard `/evaluar`: Paso 1 (`/evaluar/seleccion`) con selector de año del ciclo PME y los 58 estándares agrupados por dimensión/subdimensión; Paso 2 (`/evaluar/despliegue`) con meta/niveles por estándar, vinculación de hitos DIA, creación/edición de Acciones PME con responsable, fechas, financiamiento SEP, monto, estado y Buenas Prácticas, además de formularios para agregar talleres/salidas, planes locales y reuniones vinculados. Todo respeta RBAC (`EVALUAR_PME` nivel 1 lectura / 2 escritura, año cerrado degrada a lectura), CSRF y auditoría.
 - **2026-12-16 — Fix filtros con valores vacíos (Nómina y Usuarios):** los formularios GET envían `curso_id=`, `establecimiento_id=`, `page=` vacíos al no seleccionar filtros; FastAPI intentaba convertirlos a `int` y devolvía 422. Ahora `curso_id` (Nómina) y `establecimiento_id`/`page` (Usuarios) se reciben como texto opcional y se parsean de forma segura, ignorando valores vacíos o inválidos.
 - **2026-12-16 — Importador Appoderado acepta fechas de Excel:** `_parse_fecha` prueba primero formato chileno (`dd/mm/yyyy`) y luego formatos mes/día (`m/d/yyyy`, `m-d-yyyy`, `m/d/yy`) que Excel genera al guardar el CSV; se agregó prueba con `3/15/2016` y `5/20/2016` y curso 4C.
@@ -190,17 +194,17 @@ prisma_pme/
 ### Fase 4: Pilares de Apoyo (Talleres, Instrumentos, Planes Locales y DIA)
 *Objetivo: Construir los módulos operativos que ejecutan y miden el cumplimiento de las acciones PME.*
 
-- [ ] **4.1. Talleres, Salidas Pedagógicas e Instrumentos (`/talleres`):**
+- [x] **4.1. Talleres, Salidas Pedagógicas e Instrumentos (`/talleres`):**
   - Crear tablas `talleres_salidas` (vinculada a `pme_accion_id`, tipo: `TALLER` o `SALIDA_PEDAGOGICA`, curso objetivo, docente a cargo, fechas).
   - Crear tabla `instrumentos_evaluacion` (nombre, tipo: rúbrica/pauta/lista de cotejo, habilidades evaluadas, estado validación UTP: `BORRADOR`, `VALIDADO`, `OBSERVADO`).
   - Crear tabla `taller_resultados` (`taller_id`, `instrumento_id`, `estudiante_id`, `nota`, `nivel_logro`, `habilidades_json`, `asistencia`).
-- [ ] **4.2. Planes Locales, Reuniones (Miércoles) y Actas (`/planes-locales`):**
+- [x] **4.2. Planes Locales, Reuniones (Miércoles) y Actas (`/planes-locales`):**
   - Crear tabla `planes_locales` (vinculado a establecimiento/año y opcionalmente a acciones PME o Plan Estratégico).
   - Crear tabla `reuniones_plan_local` (`plan_local_id`, `fecha`, `hora_inicio`, `hora_termino`, `lugar`, `temario`, `acuerdos`).
   - Implementar validación configurable en servicio: **restringir agendamiento inicial a días miércoles** (con parámetro en configuración del establecimiento por si se flexibiliza a futuro).
   - Crear tabla `reunion_asistentes` (`reunion_id`, `usuario_id` o externo, `cargo`, `firmo_asistencia`, `fecha_firma`).
   - Crear módulo de generación de **Acta de Reunión** (numerada, con asistentes firmantes, acuerdos y vínculo al Plan Estratégico) exportable a PDF.
-- [ ] **4.3. Módulo DIA por Hitos y Escala de Clasificación (`/dia`):**
+- [x] **4.3. Módulo DIA por Hitos y Escala de Clasificación (`/dia`):**
   - Crear tabla `dia_hitos` (`establecimiento_id`, `anio_escolar_id`, `numero_hito`: `1` Diagnóstico, `2` Monitoreo Intermedio, `3` Evaluación de Cierre, `fecha_inicio`, `fecha_cierre`).
   - Crear tabla `dia_evaluaciones` (`hito_id`, `curso_id`, `area`: `ACADEMICA` o `SOCIOEMOCIONAL`, `asignatura_o_dimension`, `estandar_id` opcional).
   - Crear tabla `dia_resultados_estudiante` (`evaluacion_id`, `estudiante_id`, `puntaje_o_nota`, `porcentaje_logro`, `tramo_clasificacion`, `habilidades_detalle_json`).
