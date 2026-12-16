@@ -34,7 +34,7 @@ jobs:
         run: mypy
 
       - name: Pytest
-        run: pytest -q --cov=prismapme --cov-branch --cov-report=term-missing --cov-fail-under=90
+        run: pytest -q --cov=app --cov-branch --cov-report=term-missing --cov-fail-under=90
 
       - name: Migraciones reversibles
         env:
@@ -44,43 +44,3 @@ jobs:
           alembic check
           alembic downgrade base
           alembic upgrade head
-
-  frontend:
-    name: Frontend (tipos, pruebas, build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Instalar dependencias
-        run: npm ci
-
-      - name: Verificación de tipos
-        run: npm run typecheck
-
-      - name: Pruebas
-        run: npm run test:coverage
-
-      - name: Build
-        run: npm run build
-
-  documentacion:
-    name: Documentacion y bitacora
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-
-      - name: Verificar consistencia
-        run: python scripts/verificar_proyecto.py

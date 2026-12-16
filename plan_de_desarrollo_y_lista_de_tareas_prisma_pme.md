@@ -1,5 +1,57 @@
 # Plan de Desarrollo y Lista de Tareas: Prisma PME (FastAPI + Jinja2)
 
+> **Última actualización:** 16 de diciembre de 2026
+> **Fase actual:** Fase 3 completada — siguiente: Fase 4 (Pilares de Apoyo: Talleres, Planes Locales y DIA)
+> **Guía UI obligatoria:** `sistema_de_diseno_y_reglas_ui_prisma_pme.md`
+
+## Estado de avance
+
+| Fase | Estado | Notas |
+| :--- | :---: | :--- |
+| Fase 1: Cimientos, Contexto Institucional y RBAC Dinámico | ✅ Completada | Implementada y probada (tareas 1.1 a 1.5). |
+| Fase 2: Nómina e Ingesta Appoderado | ✅ Completada | Hitos 2.1, 2.2 y 2.3 implementados y probados. |
+| Fase 3: Catálogos Base y Flujo "Evaluar" | ✅ Completada | Hitos 3.1, 3.2 y 3.3 implementados y probados. |
+| Fase 4: Pilares de Apoyo (Talleres, Planes Locales, DIA) | ⏳ Pendiente | — |
+| Fase 5: Reportes, Comparativas, Trazabilidad y Cierre | ⏳ Pendiente | — |
+
+### Decisiones y cambios respecto a la planificación inicial
+
+- **Estructura:** paquete `app/` en la raíz del repositorio (no `prisma_pme/`), con `pyproject.toml`, `alembic/` y `tests/`.
+- **Base de datos:** SQLAlchemy 2.0 en modo **sync**; IDs enteros autoincrementales; migraciones Alembic reversibles. `run.py` crea el `.venv` si no existe, aplica migraciones, siembra datos demo cuando la base está vacía y levanta Uvicorn (`--reload` por defecto, `--prod` sin recarga).
+- **Sesiones y seguridad:** `SessionMiddleware` firmada (cookie `HttpOnly`, `SameSite=lax`), hashing Argon2id, CSRF por sesión y validación en todos los formularios. La sesión caduca tras **30 minutos de inactividad** (configurable con `PRISMAPME_SESSION_IDLE_TIMEOUT_MINUTES`), redirigiendo al login con aviso de sesión expirada; la última actividad se renueva con cada petición del usuario.
+- **Frontend:** plantillas Jinja2 con Tailwind CSS vía CDN, tipografía Inter / Plus Jakarta Sans y guía estricta `docs/sistema_de_diseno_y_reglas_ui_prisma_pme.md` (referencia visual del panel: `docs/imgs/banana.png`). Layout SaaS con sidebar oscuro fijo (`bg-[#0F172A]`, `w-64`) y drawer móvil, top header blanco (`h-16`) con selector de establecimiento, badges de año/estado, buscador global y perfil de usuario. Iconografía Lucide mediante la macro `icon` (`w-4 h-4` en navegación/botones, `w-5 h-5` en encabezados de tarjeta), componente reutilizable `info` (tooltip funcional por clic y teclado) en todos los formularios, y macro `brand_logo` con la imagen transparente `docs/imgs/icon.png`.
+- **Seed demo:** 1 establecimiento (Liceo Demo) y 1 año escolar (2026, ACTIVO), 7 roles base y **un usuario de prueba por rol** asignado al establecimiento: `admin@pme.cl` (Super Admin), `sostenedor@pme.cl`, `director@pme.cl`, `utp@pme.cl`, `docente@pme.cl`, `convivencia@pme.cl` y `sep@pme.cl`. Clave común: `admin123`.
+- **Pruebas y CI:** pytest con cobertura ≥ 90% (actual ~98%), ruff, mypy y verificación de migraciones reversibles en un solo job de backend. Los tests usan una base temporal propia (`test_prismapme.db`) y no tocan la base de desarrollo.
+- **PDF:** se usará ReportLab en fases posteriores. **Tailwind CDN** queda como deuda técnica a resolver (build ligero) antes de producción.
+
+### Re-evaluación Fase 1 — cumplimiento de la guía UI (2026-12-16)
+
+Se re-evaluaron los hitos 1.1 a 1.5 contra `docs/sistema_de_diseno_y_reglas_ui_prisma_pme.md`. Resultado: **Fase 1 conforme**, con las siguientes correcciones aplicadas:
+
+| Hito | Evaluación | Ajustes realizados |
+| :--- | :--- | :--- |
+| 1.1 Inicialización FastAPI + Jinja2 | ✅ Cumple | Tipografía Inter / Plus Jakarta Sans, Tailwind configurado, shell SaaS con sidebar `w-64` fijo `bg-[#0F172A]`, header `h-16`, contenedor `bg-[#F8FAFC]` y drawer móvil. |
+| 1.2 Contexto institucional | ✅ Cumple | Tarjeta de contexto institucional en sidebar (`bg-[#1E293B] border-slate-700/50`), selector de establecimiento en header con cambio de contexto y badges de año/estado. |
+| 1.3 RBAC dinámico 0/1/2 | ✅ Cumple | Navegación con item activo `bg-[#2563EB]` y estados inactivos `text-slate-400`; íconos Lucide `w-4 h-4`; matriz con tabla `overflow-x-auto`. |
+| 1.4 Login y seguridad | ✅ Cumple | Login de dos columnas reestilizado a la paleta estricta (`#F8FAFC`, `#2563EB`, slate), íconos Lucide, tipografía Inter, aviso de sesión expirada; sesión con timeout de 30 min. |
+| 1.5 Panel Super Admin | ✅ Cumple | Dashboard con grid KPI `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4`, tarjetas `rounded-xl border-slate-200 p-5 md:p-6 shadow-xs`, formularios con inputs `h-9 rounded-lg`, tablas envueltas en `overflow-x-auto`, badges semánticos. |
+
+**Adaptación Jinja2 de la guía:** la guía está escrita para React (`lucide-react`, `className`). En este monolito server-side se cumple con componentes Jinja2 equivalentes: macro `icon` con trazos oficiales de Lucide (tamaños `w-4 h-4` y `w-5 h-5`), macro `info` para tooltips y macro `brand_logo` con la imagen transparente `docs/imgs/icon.png`. No se usan estilos en línea.
+
+### Bitácora de avance
+
+- **2026-12-16 — Fase 3 completada (hitos 3.1, 3.2 y 3.3):** se crearon `catalogo_estandares` con los 58 Estándares Indicativos (Decreto N° 27/2020, 4 dimensiones, 12 subdimensiones y página del PDF), `catalogo_buenas_practicas` con 8 prácticas base y cargador CSV, y las tablas de planificación PME (`pme_estandares_seleccionados`, `pme_acciones`, `pme_accion_buena_practica`, y soporte inicial para vínculos a `talleres_salidas`, `planes_locales`, `reuniones_plan_local`, `dia_hitos` y `pme_estandar_dia_hito`) en la migración `1289505d17ea`. Se implementó el wizard `/evaluar`: Paso 1 (`/evaluar/seleccion`) con selector de año del ciclo PME y los 58 estándares agrupados por dimensión/subdimensión; Paso 2 (`/evaluar/despliegue`) con meta/niveles por estándar, vinculación de hitos DIA, creación/edición de Acciones PME con responsable, fechas, financiamiento SEP, monto, estado y Buenas Prácticas, además de formularios para agregar talleres/salidas, planes locales y reuniones vinculados. Todo respeta RBAC (`EVALUAR_PME` nivel 1 lectura / 2 escritura, año cerrado degrada a lectura), CSRF y auditoría.
+- **2026-12-16 — Fix filtros con valores vacíos (Nómina y Usuarios):** los formularios GET envían `curso_id=`, `establecimiento_id=`, `page=` vacíos al no seleccionar filtros; FastAPI intentaba convertirlos a `int` y devolvía 422. Ahora `curso_id` (Nómina) y `establecimiento_id`/`page` (Usuarios) se reciben como texto opcional y se parsean de forma segura, ignorando valores vacíos o inválidos.
+- **2026-12-16 — Importador Appoderado acepta fechas de Excel:** `_parse_fecha` prueba primero formato chileno (`dd/mm/yyyy`) y luego formatos mes/día (`m/d/yyyy`, `m-d-yyyy`, `m/d/yy`) que Excel genera al guardar el CSV; se agregó prueba con `3/15/2016` y `5/20/2016` y curso 4C.
+- **2026-12-16 — Usuarios: establecimiento, filtros dinámicos y paginador:** el listado `/admin/usuarios` ahora muestra la columna **Establecimiento al que pertenece** (con el rol asignado), incorpora búsqueda dinámica por nombre/correo mientras se escribe (fetch + reemplazo parcial sin perder el foco), filtro por establecimiento y paginación server-side de 10 usuarios por página con enlaces que conservan los filtros.
+- **2026-12-16 — Fase 2 completada (hitos 2.1, 2.2 y 2.3):** se crearon los modelos `Curso`, `Estudiante`, `Matricula`, `Apoderado`, `EstudianteApoderado` y `LogImportacionAppoderado` (migración `ba8dcd5b4c55`); el servicio `app/services/appoderado_import.py` lee CSV (coma/punto y coma/tabulación) y XLSX (`openpyxl`), valida RUN con dígito verificador, columnas obligatorias, fechas, booleanos y duplicados, y hace upsert idempotente por establecimiento/año; las vistas `/nomina` (filtros por curso, nivel, estudiante, apoderado y SEP) y `/nomina/importar` (solo nivel 2 y año no cerrado) incluyen descarga de plantilla CSV, resumen de importación e historial; todo evento de importación queda en auditoría. Se probó con plantilla demo en la BD local. Además el login permite que un usuario con rol Super Admin ingrese sin establecimiento ni año lectivo, accediendo al módulo `ADMIN_RBAC` sin contexto; los demás roles siguen obligados a seleccionar ambos.
+- **2026-12-16 — Matriz de permisos por establecimiento:** `rol_modulo_permisos` ahora incluye `establecimiento_id` con unicidad `(rol_id, establecimiento_id, modulo_id)` (migración `d5ee70abe2e6`, copia datos existentes a cada establecimiento). La vista `/admin/roles/{id}/matriz` permite elegir el establecimiento y guardar niveles 0/1/2 independientes por establecimiento; `nivel_permiso`, la sidebar, el dashboard y `audit_service` filtran por el establecimiento del contexto. Los seeds base crean/actualizan la matriz por cada establecimiento existente y la creación de roles inicializa sus permisos en todos los establecimientos.
+- **2026-12-16 — Logs de acceso para Super Admin:** se creó la tabla `auditoria_eventos` (migración `ea3a3ae81d70`) y el servicio `audit_service` para registrar usuario, establecimiento, módulo, nivel de permiso, fecha/hora, acción y descripción. Se registran inicios de sesión y acciones de administración (crear/editar establecimiento, año escolar, rol, matriz de permisos y usuario), además de cada descarga del reporte. Bajo **Accesos y Roles** se agregó el apartado `/admin/logs` con la tabla según el boceto `docs/imgs/00boseto_tabla_de_logs.png` y el botón **Descargar reporte** (CSV UTF-8 con BOM), accesible solo con permiso de lectura del módulo `ADMIN_RBAC`.
+- **2026-12-16 — RUT Base y navegación "Volver":** se agregó el campo `rut_base` a establecimientos (modelo, migración `ff9043944f7e`, formulario de alta/edición, listado, seed demo) y el componente reutilizable `back_button` con ícono de flecha Lucide ("Volver") en la parte superior izquierda de todas las vistas de administración (panel, establecimientos, años escolares, roles, matriz de permisos y usuarios), listo para reutilizar en los módulos de próximas fases.
+- **2026-12-16 — Alineación visual con `docs/imgs/banana.png`:** se ajustó el shell (tarjeta de contexto con ícono de escuela, enlace Inicio en la barra lateral, perfil de usuario al pie, selector de establecimiento con chevron, pill "Año Lectivo", íconos de notificaciones/ayuda y tarjeta de perfil con inicial) y se rediseñó el inicio como panel de gestión escolar: banner "Ciclo de Mejora Prisma PME" con 3 pasos, 4 tarjetas KPI con datos reales de Fase 1 y dos tarjetas de gráficos (barras horizontales de permisos por rol y donut de usuarios por rol) con la paleta y componentes de la guía UI.
+- **2026-12-16 — Re-evaluación UI Fase 1 y guía estricta:** se creó `docs/sistema_de_diseno_y_reglas_ui_prisma_pme.md`; se rediseñó el shell SaaS (sidebar oscuro fijo + drawer móvil, top header con selector de establecimiento, badges de año/estado, buscador global y perfil), se estandarizaron tipografía, paleta, botones, inputs, cards, grids y tablas responsivas en todas las vistas de Fase 1 (dashboard, establecimientos, años escolares, roles, matriz y usuarios, además del login), y se migró la iconografía a trazos Lucide mediante la macro `icon`. Fase 1 re-evaluada como conforme a la guía UI.
+- **2026-12-15 — Fase 1 completada:** estructura base `app/`, configuración y conexión SQLAlchemy/Alembic, modelos de contexto institucional (establecimientos, años escolares), motor RBAC dinámico (roles, módulos, permisos 0/1/2, asignación multi-establecimiento), sesión con Argon2id + CSRF, login contextual con selector dinámico, sidebar filtrada por permisos, panel Super Admin `/admin` (establecimientos, años, roles con matriz 0/1/2, usuarios), seeds de módulos/roles/demo y suite de pruebas. Ajustes de UI: login en dos columnas, icono de marca (`docs/imgs/icon.png`) en barra lateral y login, iconos de información en formularios, ojo para mostrar contraseña en alta de usuarios, corrección de ortografía y confirmación al guardar la matriz de permisos. La sesión caduca a los 30 minutos de inactividad (configurable con `PRISMAPME_SESSION_IDLE_TIMEOUT_MINUTES`) con redirección al login.
+
 ## 1. Visión General y Stack Tecnológico
 
 Reestructuración completa del sistema **Prisma PME** bajo una arquitectura monolítica modular server-side, eliminando dependencias de frontend SPA y formularios de alta manual para datos maestros escolares.
@@ -73,22 +125,22 @@ prisma_pme/
 ### Fase 1: Cimientos, Contexto Institucional y RBAC Dinámico
 *Objetivo: Establecer la base del proyecto, el inicio de sesión contextualizado (Establecimiento + Año Lectivo) y el motor de roles personalizables con niveles `0`, `1` y `2`.*
 
-- [ ] **1.1. Inicialización del proyecto FastAPI + Jinja2:**
+- [x] **1.1. Inicialización del proyecto FastAPI + Jinja2:**
   - Configurar estructura de carpetas, entorno virtual, `requirements.txt` y conexión a base de datos con SQLAlchemy 2.0 y Alembic.
   - Crear plantilla `base.html` con barra lateral dinámica que renderice únicamente los módulos donde el usuario tenga nivel `>= 1`.
-- [ ] **1.2. Modelado de Contexto Institucional:**
+- [x] **1.2. Modelado de Contexto Institucional:**
   - Crear tabla `establecimientos` (RBD, nombre, sostenedor, estado).
   - Crear tabla `anios_escolares` vinculada a establecimiento (`anio`, `estado`: `PLANIFICACION`, `ACTIVO`, `CERRADO`, `duracion_ciclo_pme`).
   - Implementar regla global: si `anio_escolar.estado == 'CERRADO'`, degradar automáticamente cualquier permiso `2` (escritura) a `1` (solo lectura) en toda la sesión.
-- [ ] **1.3. Motor de Roles Dinámicos y Permisos (`0 / 1 / 2`):**
+- [x] **1.3. Motor de Roles Dinámicos y Permisos (`0 / 1 / 2`):**
   - Crear tabla `modulos_sistema` (código único, nombre visible, ruta base, orden en menú).
   - Crear tabla `roles` (nombre, descripción, `es_super_admin` booleano, `es_predefinido` booleano) permitiendo crear nuevos roles personalizados.
   - Crear tabla `rol_modulo_permisos` (`rol_id`, `modulo_id`, `nivel`: `0`, `1` o `2`).
   - Crear tabla `usuario_establecimiento_rol` (`usuario_id`, `establecimiento_id`, `rol_id`) para permitir que una persona tenga roles distintos si trabaja en más de un colegio.
-- [ ] **1.4. Flujo de Login y Dependencias de Seguridad:**
+- [x] **1.4. Flujo de Login y Dependencias de Seguridad:**
   - Desarrollar `/login` con carga dinámica de establecimientos y años escolares disponibles.
   - Implementar dependencia FastAPI `require_module_permission(modulo_codigo, min_level=1)` que valide sesión activa, contexto vigente y bloquee con HTTP `403` si el nivel es `0` (o si intenta escribir con nivel `1`).
-- [ ] **1.5. Panel Exclusivo de Super Admin (`/admin`):**
+- [x] **1.5. Panel Exclusivo de Super Admin (`/admin`):**
   - Aislar al `Super Admin` para que su menú muestre únicamente gestión de establecimientos, años escolares, usuarios, creación/edición de roles y matriz de asignación de niveles `0 / 1 / 2` por módulo.
   - Crear script `seed_modulos.py` y roles base sugeridos (Sostenedor, Director, UTP, Docente, Convivencia/Psicosocial) listos para editar o clonar.
 
@@ -97,17 +149,17 @@ prisma_pme/
 ### Fase 2: Módulo de Nómina e Ingesta Automática desde *Appoderado*
 *Objetivo: Eliminar el alta manual de cursos, estudiantes y apoderados, centralizando la carga desde archivos exportados de Appoderado.*
 
-- [ ] **2.1. Modelado de Nómina Escolar:**
+- [x] **2.1. Modelado de Nómina Escolar:**
   - Crear tabla `cursos` (`establecimiento_id`, `anio_escolar_id`, `codigo_curso`, `nivel`, `letra`, `profesor_jefe_id`).
   - Crear tabla `estudiantes` (`run` normalizado sin puntos y con guion, `nombres`, `apellidos`, `fecha_nacimiento`, `estado_matricula`).
   - Crear tabla `matriculas` (`estudiante_id`, `curso_id`, `anio_escolar_id`, `numero_lista`, `es_prioritario_sep`, `es_preferente_sep`).
   - Crear tabla `apoderados` (`run`, `nombres`, `apellidos`, `telefono`, `email`) y tabla puente `estudiante_apoderado` (`estudiante_id`, `apoderado_id`, `parentesco`, `es_titular`).
   - Crear tabla `logs_importacion_appoderado` (fecha, usuario, archivo, registros nuevos, actualizados, errores).
-- [ ] **2.2. Servicio de Parseo y Sincronización (`appoderado_import.py`):**
+- [x] **2.2. Servicio de Parseo y Sincronización (`appoderado_import.py`):**
   - Implementar lectura de archivos CSV/XLSX exportados desde *Appoderado*.
   - Validar formato de RUN (dígito verificador), columnas obligatorias y detectar duplicados.
   - Ejecutar operación *upsert* idempotente: crear o actualizar cursos, estudiantes, matrículas y apoderados del año activo sin duplicar registros al resubir una actualización.
-- [ ] **2.3. Vistas Jinja2 de Nómina (`/nomina`):**
+- [x] **2.3. Vistas Jinja2 de Nómina (`/nomina`):**
   - Vista principal de listado y búsqueda avanzada (filtros por curso, nivel, RUN/nombre de estudiante, RUN/nombre de apoderado, condición SEP).
   - Vista de carga de archivo *Appoderado* (visible solo si `nivel == 2` y año no cerrado) con previsualización de resumen de carga e historial de importaciones.
   - Asegurar que no existan rutas ni formularios para crear cursos, alumnos o apoderados manualmente.
@@ -117,15 +169,15 @@ prisma_pme/
 ### Fase 3: Catálogos Base y Flujo Guiado "Evaluar" (PME + Pilares)
 *Objetivo: Implementar el corazón pedagógico del sistema: selección anual de estándares del catálogo y despliegue operativo de acciones PME vinculadas a Planes Locales, Buenas Prácticas y DIA.*
 
-- [ ] **3.1. Catálogos Maestros:**
+- [x] **3.1. Catálogos Maestros:**
   - Crear tabla `catalogo_estandares` con los **58 Estándares Indicativos de Desempeño** (código `1.1` a `12.3`, dimensión, subdimensión, descripción, página PDF, rúbrica de niveles).
   - Crear tabla `catalogo_buenas_practicas` (código, capítulo/dimensión, título, descripción pedagógica, indicadores de observación) preparada para recibir el segundo libro vía seed/CSV.
   - Crear scripts `seed_estandares.py` y `seed_buenas_practicas.py`.
-- [ ] **3.2. Modelado de Planificación Anual PME:**
+- [x] **3.2. Modelado de Planificación Anual PME:**
   - Crear tabla `pme_estandares_seleccionados` (`establecimiento_id`, `anio_escolar_id`, `anio_ciclo_pme`, `estandar_id`, `meta_anual`, `nivel_logro_inicial`, `nivel_logro_final`).
   - Crear tabla `pme_acciones` (`estandar_seleccionado_id`, `nombre`, `descripcion`, `responsable_id`, `fecha_inicio`, `fecha_termino`, `financiamiento_sep`, `monto_estimado`, `estado`).
   - Crear tabla puente `pme_accion_buena_practica` para asociar estrategias del libro de Buenas Prácticas Docentes a cada acción PME.
-- [ ] **3.3. Flujo Guiado `/evaluar` (Wizard en 2 Pasos):**
+- [x] **3.3. Flujo Guiado `/evaluar` (Wizard en 2 Pasos):**
   - **Paso 1 (`/evaluar/seleccion`):** Selector de año del ciclo PME + tabla agrupada por las 4 dimensiones y 12 subdimensiones con checkboxes para marcar los estándares a trabajar/evaluar. Botón **"Siguiente"**.
   - **Paso 2 (`/evaluar/despliegue`):** Muestra exclusivamente los estándares seleccionados en el Paso 1. Por cada estándar permite crear/editar **Acciones PME** y enlazar directamente:
     1. **Buenas Prácticas Docentes** aplicables.

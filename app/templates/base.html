@@ -1,0 +1,258 @@
+{%- from "_components.html" import brand_logo, icon -%}
+{%- macro nav_icon(codigo) -%}
+{%- if codigo == "ADMIN_RBAC" -%}{{ icon("shield-check") }}
+{%- elif codigo == "NOMINA" -%}{{ icon("users") }}
+{%- elif codigo == "EVALUAR_PME" -%}{{ icon("clipboard-list") }}
+{%- elif codigo == "DIA_HITOS" -%}{{ icon("bar-chart-3") }}
+{%- elif codigo == "PLANES_LOCALES" -%}{{ icon("calendar") }}
+{%- elif codigo == "TALLERES_EVAL" -%}{{ icon("graduation-cap") }}
+{%- elif codigo == "REPORTES_COMP" -%}{{ icon("file-text") }}
+{%- else -%}{{ icon("clipboard-list") }}
+{%- endif -%}
+{%- endmacro %}
+{%- macro sidebar_content() -%}
+  <div class="flex h-full flex-col">
+    <div class="flex items-center border-b border-slate-800 px-5 py-5">
+      <a href="/" class="flex min-w-0 items-center gap-3">
+        {{ brand_logo("h-9 w-9") }}
+        <span class="truncate text-lg font-bold tracking-tight text-white">Prisma PME</span>
+      </a>
+    </div>
+
+    <div class="px-4 py-4">
+      {% if layout and layout.establecimiento %}
+        <div class="rounded-xl border border-slate-700/50 bg-[#1E293B] p-3.5">
+          <div class="flex items-start gap-2.5">
+            <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-200">
+              {{ icon("school", "w-4 h-4 shrink-0") }}
+            </span>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold leading-snug text-white">{{ layout.establecimiento.nombre }}</p>
+              <p class="mt-1 text-xs text-slate-400">
+                RBD {{ layout.establecimiento.rbd }}
+                {% if layout.anio %} · Año {{ layout.anio.anio }}{% endif %}
+              </p>
+            </div>
+          </div>
+        </div>
+      {% else %}
+        <div class="rounded-xl border border-slate-700/50 bg-[#1E293B] p-3">
+          <p class="text-xs text-slate-400">Sin contexto institucional</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+      {% set current_path = request.url.path if request else '/' %}
+      <a
+        href="/"
+        class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition {% if current_path == '/' %}bg-[#2563EB] text-white shadow-sm{% else %}text-slate-400 hover:bg-slate-800/60 hover:text-white{% endif %}"
+      >
+        {{ icon("home", "w-4 h-4 shrink-0") }}
+        <span class="truncate">Inicio</span>
+      </a>
+      {% for m in sidebar_modules %}
+        {% set active = current_path == m.ruta or current_path.startswith(m.ruta ~ '/') %}
+        <a
+          href="{{ m.ruta }}"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition {% if active %}bg-[#2563EB] text-white shadow-sm{% else %}text-slate-400 hover:bg-slate-800/60 hover:text-white{% endif %}"
+        >
+          {{ nav_icon(m.codigo) }}
+          <span class="truncate">{{ m.nombre }}</span>
+        </a>
+      {% endfor %}
+      {% if sidebar_modules|length == 0 %}
+        <p class="px-2 text-sm text-slate-400">Sin módulos</p>
+      {% endif %}
+    </nav>
+
+    <div class="border-t border-slate-800 px-4 py-4">
+      {% if layout and layout.user %}
+        <div class="flex items-center gap-3">
+          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-700 text-sm font-semibold text-white">{{ layout.user.nombre[:1]|upper }}</span>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-medium text-white">{{ layout.user.nombre }}</p>
+            <p class="truncate text-xs text-slate-400">{{ layout.user.rol or layout.user.email }}</p>
+          </div>
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500">Prisma PME · v0.1</p>
+      {% endif %}
+    </div>
+  </div>
+{%- endmacro %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Prisma PME{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body class="font-sans antialiased">
+  <div class="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+    <!-- Sidebar fijo en escritorio -->
+    <aside class="hidden lg:flex lg:flex-col w-64 h-screen sticky top-0 shrink-0 bg-[#0F172A] text-white">
+      {{ sidebar_content() }}
+    </aside>
+
+    <!-- Drawer móvil -->
+    <div id="mobile-sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/60 lg:hidden"></div>
+    <div id="mobile-sidebar" class="fixed inset-y-0 left-0 z-50 hidden w-64 max-w-[85vw] bg-[#0F172A] text-white shadow-xl lg:hidden" role="dialog" aria-modal="true" aria-label="Menú de navegación">
+      <div class="relative h-full">
+        <button type="button" id="sidebar-close" class="absolute right-3 top-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40" aria-label="Cerrar menú">
+          {{ icon("x", "w-4 h-4 shrink-0") }}
+        </button>
+        {{ sidebar_content() }}
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 sticky top-0 z-30 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between gap-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <button type="button" id="sidebar-open" class="lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20" aria-label="Abrir menú">
+            {{ icon("menu", "w-4 h-4 shrink-0") }}
+          </button>
+
+          {% if layout and layout.establecimiento %}
+            <form id="ctx-form" method="post" action="/contexto" class="relative flex min-w-0 items-center">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              <input type="hidden" id="ctx-anio" name="anio_escolar_id" value="{{ layout.anio.id if layout.anio else '' }}" />
+              <label for="ctx-establecimiento" class="sr-only">Establecimiento</label>
+              <select
+                id="ctx-establecimiento"
+                name="establecimiento_id"
+                class="h-9 w-36 sm:w-auto sm:max-w-[240px] appearance-none truncate rounded-lg border border-slate-200 bg-white pl-3 pr-9 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              >
+                {% for e in layout.establecimientos %}
+                  <option value="{{ e.id }}" {% if layout.establecimiento and e.id == layout.establecimiento.id %}selected{% endif %}>{{ e.nombre }}</option>
+                {% endfor %}
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500">
+                {{ icon("chevron-down", "w-4 h-4 shrink-0") }}
+              </span>
+            </form>
+          {% endif %}
+        </div>
+
+        <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+          {% if layout and layout.anio %}
+            <span class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">
+              {{ icon("calendar", "w-4 h-4 shrink-0 text-slate-500") }}
+              Año Lectivo: {{ layout.anio.anio }}
+            </span>
+            {% set estado = layout.anio.estado or "" %}
+            {% if estado == "ACTIVO" %}
+              {% set badge_cls = "bg-emerald-50 text-emerald-700 border-emerald-200" %}
+              {% set dot_cls = "bg-[#10B981]" %}
+            {% elif estado == "PLANIFICACION" %}
+              {% set badge_cls = "bg-amber-50 text-amber-700 border-amber-200" %}
+              {% set dot_cls = "bg-[#F59E0B]" %}
+            {% else %}
+              {% set badge_cls = "bg-slate-100 text-slate-600 border-slate-200" %}
+              {% set dot_cls = "bg-slate-400" %}
+            {% endif %}
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border {{ badge_cls }}">
+              <span class="h-1.5 w-1.5 rounded-full {{ dot_cls }}"></span>
+              {{ layout.anio.estado_label }}
+            </span>
+          {% endif %}
+
+          <div class="hidden md:flex items-center">
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                {{ icon("search", "w-4 h-4 shrink-0") }}
+              </span>
+              <input type="search" aria-label="Buscador global" placeholder="Buscar..." class="h-9 w-40 lg:w-56 pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            </div>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-1">
+            <button type="button" title="Notificaciones" aria-label="Notificaciones" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              {{ icon("bell", "w-4 h-4 shrink-0") }}
+            </button>
+            <button type="button" title="Ayuda" aria-label="Ayuda" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              {{ icon("circle-help", "w-4 h-4 shrink-0") }}
+            </button>
+          </div>
+
+          {% if layout and layout.user %}
+            <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">
+                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-700">{{ layout.user.nombre[:1]|upper }}</span>
+                <div class="hidden md:block leading-tight">
+                  <p class="max-w-[170px] truncate text-sm font-medium text-slate-800">{{ layout.user.nombre }}</p>
+                  <p class="max-w-[170px] truncate text-xs text-slate-500">{{ layout.user.rol or layout.user.email }}</p>
+                </div>
+              </div>
+              <a href="/logout" title="Cerrar sesión" aria-label="Cerrar sesión" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                {{ icon("log-out", "w-4 h-4 shrink-0") }}
+              </a>
+            </div>
+          {% else %}
+            <a href="/login" class="text-sm font-medium text-[#2563EB] hover:underline">Iniciar sesión</a>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="flex-1 w-full">
+        <div class="p-4 md:p-6 lg:p-8 max-w-[1600px] w-full mx-auto space-y-6">
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/info.js"></script>
+  <script>
+    (function () {
+      const openBtn = document.getElementById('sidebar-open');
+      const closeBtn = document.getElementById('sidebar-close');
+      const drawer = document.getElementById('mobile-sidebar');
+      const overlay = document.getElementById('mobile-sidebar-overlay');
+      function setDrawer(open) {
+        if (!drawer || !overlay) return;
+        drawer.classList.toggle('hidden', !open);
+        overlay.classList.toggle('hidden', !open);
+        document.body.classList.toggle('overflow-hidden', open);
+      }
+      if (openBtn) openBtn.addEventListener('click', function () { setDrawer(true); });
+      if (closeBtn) closeBtn.addEventListener('click', function () { setDrawer(false); });
+      if (overlay) overlay.addEventListener('click', function () { setDrawer(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setDrawer(false); });
+
+      const ctxForm = document.getElementById('ctx-form');
+      const ctxEst = document.getElementById('ctx-establecimiento');
+      const ctxAnio = document.getElementById('ctx-anio');
+      if (ctxForm && ctxEst && ctxAnio) {
+        ctxEst.addEventListener('change', async function () {
+          const id = ctxEst.value;
+          if (!id) return;
+          try {
+            const res = await fetch('/login/anios?establecimiento_id=' + encodeURIComponent(id));
+            const data = await res.json();
+            if (!data.length) return;
+            ctxAnio.value = data[0].id;
+            ctxForm.submit();
+          } catch (e) {}
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

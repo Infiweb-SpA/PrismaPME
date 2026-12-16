@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, back_button %}
+{% block title %}Años escolares{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin") }}
+    <div>
+      <h1 class="flex flex-wrap items-center gap-1 text-xl md:text-2xl font-bold tracking-tight text-slate-900">Años escolares {{ info("Cada año escolar pertenece a un establecimiento y define el contexto con el que se trabaja. Un año cerrado queda en solo lectura.") }}</h1>
+      <p class="text-sm text-slate-500 mt-1">Cada año escolar pertenece a un establecimiento y define su estado operativo.</p>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/anios" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs grid grid-cols-1 gap-4 md:grid-cols-5 md:items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <div>
+      <label for="anio_establecimiento" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Establecimiento {{ info("Establecimiento al que pertenecerá el nuevo año escolar.") }}</label>
+      <select id="anio_establecimiento" name="establecimiento_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+        {% for e in establecimientos %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="anio_valor" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Año {{ info("Año calendario del período escolar, por ejemplo 2026.") }}</label>
+      <input id="anio_valor" name="anio" type="number" placeholder="Año" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+    <div>
+      <label for="anio_estado" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Estado {{ info("Planificación: aún sin operación. Activo: disponible para trabajar. Cerrado: histórico, solo lectura.") }}</label>
+      <select id="anio_estado" name="estado" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+        <option value="PLANIFICACION">Planificación</option>
+        <option value="ACTIVO">Activo</option>
+        <option value="CERRADO">Cerrado</option>
+      </select>
+    </div>
+    <div>
+      <label for="anio_ciclo" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Ciclo PME (años) {{ info("Duración del ciclo de Planificación de Mejoramiento Educativo. Habitualmente es de 4 años.") }}</label>
+      <input id="anio_ciclo" name="duracion_ciclo_pme" type="number" value="4" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+    <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">Agregar</button>
+  </form>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Establecimiento</th>
+            <th class="px-4 py-3 text-center">Año</th>
+            <th class="px-4 py-3 text-center">Estado</th>
+            <th class="px-4 py-3 text-center">Ciclo PME</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for a in items %}
+          {% set estado_val = a.estado.value if a.estado.value is defined else a.estado %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-900">{{ a.establecimiento.nombre }}</td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ a.anio }}</td>
+            <td class="px-4 py-3 text-center">
+              {% if estado_val == "ACTIVO" %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span> Activo
+                </span>
+              {% elif estado_val == "PLANIFICACION" %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#F59E0B]"></span> Planificación
+                </span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                  <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> Cerrado
+                </span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ a.duracion_ciclo_pme }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

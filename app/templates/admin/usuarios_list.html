@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_components.html" import icon, back_button, info %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin") }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Usuarios</h1>
+        <p class="text-sm text-slate-500 mt-1">Cuentas que pueden iniciar sesión en la plataforma.</p>
+      </div>
+      <a href="/admin/usuarios/nuevo" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Nuevo usuario
+      </a>
+    </div>
+  </div>
+
+  <form id="usuarios-filtros" method="get" action="/admin/usuarios" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+      <div class="md:col-span-2">
+        <label for="usuarios_q" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Buscar usuario {{ info("Filtra dinámicamente por nombre o correo a medida que escribe.") }}</label>
+        <div class="relative">
+          <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+            {{ icon("search", "w-4 h-4 shrink-0") }}
+          </span>
+          <input id="usuarios_q" name="q" type="search" value="{{ filtros.q }}" placeholder="Nombre o correo..." autocomplete="off" class="h-9 w-full pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+        </div>
+      </div>
+      <div>
+        <label for="usuarios_establecimiento" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Establecimiento {{ info("Filtra usuarios asignados a un establecimiento. Un usuario puede pertenecer a más de un establecimiento.") }}</label>
+        <select id="usuarios_establecimiento" name="establecimiento_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+          <option value="">Todos los establecimientos</option>
+          {% for e in establecimientos %}
+            <option value="{{ e.id }}" {% if filtros.establecimiento_id == e.id %}selected{% endif %}>{{ e.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="mt-3 flex items-center justify-end">
+      <a href="/admin/usuarios" class="inline-flex h-8 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50">Limpiar filtros</a>
+    </div>
+  </form>
+
+  <div id="usuarios-lista" class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[780px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Nombre</th>
+            <th class="px-4 py-3">Email</th>
+            <th class="px-4 py-3">Establecimiento al que pertenece</th>
+            <th class="px-4 py-3 text-center">Activo</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for u in items %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-900">{{ u.nombre }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ u.email }}</td>
+            <td class="px-4 py-3">
+              {% if u.asignaciones %}
+                <div class="space-y-1.5">
+                  {% for a in u.asignaciones %}
+                    <div>
+                      <p class="text-sm font-medium text-slate-800">{{ a.establecimiento.nombre if a.establecimiento else '—' }}</p>
+                      <p class="text-xs text-slate-500">{{ a.rol.nombre if a.rol else '—' }}</p>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <span class="text-slate-400">—</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-center">
+              {% if u.activo %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span> Sí
+                </span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> No
+                </span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="px-4 py-10 text-center text-sm text-slate-500">
+              No se encontraron usuarios{% if filtros.q or filtros.establecimiento_id %} con los filtros aplicados{% endif %}.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-500">
+      <p>
+        {% if paginacion.total > 0 %}
+          Mostrando {{ paginacion.inicio }}–{{ paginacion.fin }} de {{ paginacion.total }} usuarios
+        {% else %}
+          No hay usuarios para mostrar
+        {% endif %}
+      </p>
+      {% if paginacion.total_paginas > 1 %}
+        <div class="flex flex-wrap items-center gap-1">
+          {% if paginacion.anterior %}
+            <a href="{{ paginacion.anterior }}" data-page="{{ paginacion.pagina - 1 }}" class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+              {{ icon("arrow-left", "w-4 h-4 shrink-0") }} Anterior
+            </a>
+          {% else %}
+            <span class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-300">
+              {{ icon("arrow-left", "w-4 h-4 shrink-0") }} Anterior
+            </span>
+          {% endif %}
+
+          {% for p in paginacion.paginas %}
+            <a href="{{ p.url }}" data-page="{{ p.numero }}" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs font-medium {% if p.activa %}border-transparent bg-[#2563EB] text-white{% else %}border-slate-200 text-slate-600 hover:bg-slate-50{% endif %}">{{ p.numero }}</a>
+          {% endfor %}
+
+          {% if paginacion.siguiente %}
+            <a href="{{ paginacion.siguiente }}" data-page="{{ paginacion.pagina + 1 }}" class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50">
+              Siguiente {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+            </a>
+          {% else %}
+            <span class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-300">
+              Siguiente {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+            </span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('usuarios-filtros');
+      const qInput = document.getElementById('usuarios_q');
+      const estSelect = document.getElementById('usuarios_establecimiento');
+      const contenedor = document.getElementById('usuarios-lista');
+      if (!form || !qInput || !estSelect || !contenedor) return;
+
+      let timer = null;
+      let controller = null;
+
+      function enlazarPaginacion() {
+        contenedor.querySelectorAll('[data-page]').forEach(function (link) {
+          link.addEventListener('click', function (event) {
+            event.preventDefault();
+            actualizar(link.getAttribute('data-page'));
+          });
+        });
+      }
+
+      async function actualizar(pagina) {
+        const params = new URLSearchParams();
+        const texto = qInput.value.trim();
+        if (texto) params.set('q', texto);
+        if (estSelect.value) params.set('establecimiento_id', estSelect.value);
+        if (pagina && String(pagina) !== '1') params.set('page', String(pagina));
+        const url = '/admin/usuarios' + (params.toString() ? '?' + params.toString() : '');
+        if (controller) controller.abort();
+        controller = new AbortController();
+        try {
+          const res = await fetch(url, { signal: controller.signal, headers: { 'X-Requested-With': 'fetch' } });
+          if (!res.ok) throw new Error('Error al filtrar');
+          const html = await res.text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const nuevaLista = doc.getElementById('usuarios-lista');
+          if (!nuevaLista) throw new Error('Respuesta inválida');
+          contenedor.innerHTML = nuevaLista.innerHTML;
+          window.history.replaceState(null, '', url);
+          enlazarPaginacion();
+        } catch (error) {
+          if (error.name !== 'AbortError') form.submit();
+        }
+      }
+
+      qInput.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { actualizar(1); }, 300);
+      });
+      estSelect.addEventListener('change', function () { actualizar(1); });
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        actualizar(1);
+      });
+      enlazarPaginacion();
+    })();
+  </script>
+{% endblock %}

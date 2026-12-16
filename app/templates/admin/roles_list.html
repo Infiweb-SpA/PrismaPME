@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_components.html" import icon, back_button %}
+{% block title %}Roles{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin") }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Roles</h1>
+        <p class="text-sm text-slate-500 mt-1">Define perfiles y sus niveles de acceso por módulo.</p>
+      </div>
+      <a href="/admin/roles/nuevo" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Nuevo rol
+      </a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Nombre</th>
+            <th class="px-4 py-3 text-center">Super Admin</th>
+            <th class="px-4 py-3 text-center">Predefinido</th>
+            <th class="px-4 py-3 text-center">Activo</th>
+            <th class="px-4 py-3 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in items %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-medium text-slate-900">{{ r.nombre }}</td>
+            <td class="px-4 py-3 text-center text-slate-600">{{ 'Sí' if r.es_super_admin else 'No' }}</td>
+            <td class="px-4 py-3 text-center text-slate-600">{{ 'Sí' if r.es_predefinido else 'No' }}</td>
+            <td class="px-4 py-3 text-center">
+              {% if r.activo %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span> Sí
+                </span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                  <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span> No
+                </span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right">
+              <a href="/admin/roles/{{ r.id }}/matriz" class="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-medium text-[#2563EB] transition-colors hover:bg-blue-100">Matriz</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

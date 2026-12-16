@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, back_button %}
+{% block title %}Establecimiento{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin/establecimientos") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">{% if item %}Editar{% else %}Nuevo{% endif %} establecimiento</h1>
+      <p class="text-sm text-slate-500 mt-1">Complete los datos del establecimiento educacional.</p>
+    </div>
+  </div>
+
+  <form method="post" action="{% if item %}/admin/establecimientos/{{ item.id }}{% else %}/admin/establecimientos{% endif %}" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5 max-w-2xl">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <div>
+      <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700" for="rbd">RBD <span class="font-normal text-slate-500">(Rol Base de Datos)</span> {{ info("RBD significa Rol Base de Datos: es el identificador único del establecimiento asignado por el MINEDUC. Ejemplo: 12345678-9.") }}</label>
+      <input id="rbd" name="rbd" value="{{ item.rbd if item else '' }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+      <p class="mt-1 text-xs text-slate-500">Identificador único del establecimiento asignado por el MINEDUC.</p>
+    </div>
+
+    <div>
+      <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700" for="rut_base">RUT Base {{ info("RUT base de la institución responsable del establecimiento, sin dígito verificador. Ejemplo: 76123456.") }}</label>
+      <input id="rut_base" name="rut_base" value="{{ item.rut_base if item and item.rut_base else '' }}" placeholder="Ej: 76123456" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+      <p class="mt-1 text-xs text-slate-500">RUT base del sostenedor o institución responsable, sin dígito verificador.</p>
+    </div>
+
+    <div>
+      <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700" for="nombre">Nombre {{ info("Nombre oficial del establecimiento educacional tal como aparecerá en el sistema.") }}</label>
+      <input id="nombre" name="nombre" value="{{ item.nombre if item else '' }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+
+    <div>
+      <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700" for="sostenedor">Sostenedor {{ info("Persona natural o jurídica responsable del establecimiento (fundación, corporación, municipalidad, etc.). Es opcional.") }}</label>
+      <input id="sostenedor" name="sostenedor" value="{{ item.sostenedor if item else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+
+    <div>
+      <label class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700" for="estado">Estado {{ info("Activo: el establecimiento está disponible para iniciar sesión y operar. Inactivo: no aparece en el selector de ingreso.") }}</label>
+      <select id="estado" name="estado" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+        <option value="ACTIVO" {% if item and item.estado=='ACTIVO' %}selected{% endif %}>Activo</option>
+        <option value="INACTIVO" {% if item and item.estado=='INACTIVO' %}selected{% endif %}>Inactivo</option>
+      </select>
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">Guardar</button>
+      <a href="/admin/establecimientos" class="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}Usuario{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin/usuarios") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Nuevo usuario</h1>
+      <p class="text-sm text-slate-500 mt-1">Cree una cuenta y asígnele un rol en un establecimiento.</p>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/usuarios" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5 max-w-2xl">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <div>
+      <label for="usuario_nombre" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Nombre {{ info("Nombre completo de la persona que usará el sistema.") }}</label>
+      <input id="usuario_nombre" name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+
+    <div>
+      <label for="usuario_email" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Email {{ info("Correo institucional que la persona usará para iniciar sesión. Debe ser único en el sistema.") }}</label>
+      <input id="usuario_email" name="email" type="email" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+
+    <div>
+      <label for="password" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Contraseña {{ info("Clave inicial del usuario. Use el ícono del ojo para mostrarla u ocultarla antes de guardar.") }}</label>
+      <div class="relative">
+        <input id="password" name="password" type="password" required class="h-9 w-full pl-3 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+        <button
+          type="button"
+          id="toggle-password"
+          class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          aria-label="Mostrar contraseña"
+          title="Mostrar contraseña"
+        >
+          <span id="eye-open">{{ icon("eye", "w-4 h-4 shrink-0") }}</span>
+          <span id="eye-closed" class="hidden">{{ icon("eye-off", "w-4 h-4 shrink-0") }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <label for="usuario_establecimiento" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Establecimiento {{ info("Establecimiento al que se asigna el rol. Un mismo usuario puede tener roles distintos en otros establecimientos.") }}</label>
+      <select id="usuario_establecimiento" name="establecimiento_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+        {% for e in establecimientos %}<option value="{{ e.id }}">{{ e.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="usuario_rol" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Rol {{ info("Rol que determina los módulos visibles y los niveles de permiso (0, 1 o 2) dentro del establecimiento seleccionado.") }}</label>
+      <select id="usuario_rol" name="rol_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+        {% for r in roles %}<option value="{{ r.id }}">{{ r.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="flex items-center gap-1">
+      <label for="usuario_activo" class="inline-flex items-center gap-2 text-sm text-slate-700">
+        <input id="usuario_activo" type="checkbox" name="activo" value="1" checked class="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" /> Activo
+      </label>
+      {{ info("Si está marcado, el usuario puede iniciar sesión. Si se desmarca, queda bloqueado para ingresar.") }}
+    </div>
+
+    <div class="flex items-center gap-3 pt-1">
+      <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">Crear</button>
+      <a href="/admin/usuarios" class="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      const input = document.getElementById('password');
+      const toggle = document.getElementById('toggle-password');
+      const eyeOpen = document.getElementById('eye-open');
+      const eyeClosed = document.getElementById('eye-closed');
+
+      toggle.addEventListener('click', function () {
+        const wasHidden = input.type === 'password';
+        input.type = wasHidden ? 'text' : 'password';
+        eyeOpen.classList.toggle('hidden', wasHidden);
+        eyeClosed.classList.toggle('hidden', !wasHidden);
+        const label = wasHidden ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('title', label);
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, back_button %}
+{% block title %}Rol{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin/roles") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Nuevo rol</h1>
+      <p class="text-sm text-slate-500 mt-1">Cree un perfil de permisos y luego ajuste su matriz por módulo.</p>
+    </div>
+  </div>
+
+  <form method="post" action="/admin/roles" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5 max-w-2xl">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <div>
+      <label for="rol_nombre" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Nombre {{ info("Nombre único del rol. Ejemplos: Coordinador SEP, Inspector General, Encargado CRA.") }}</label>
+      <input id="rol_nombre" name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+    </div>
+
+    <div>
+      <label for="rol_descripcion" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Descripción {{ info("Texto opcional que ayuda a recordar el propósito de este rol y quiénes lo usan.") }}</label>
+      <textarea id="rol_descripcion" name="descripcion" class="w-full min-h-[92px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"></textarea>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <span class="flex items-center gap-1">
+        <label for="rol_super_admin" class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input id="rol_super_admin" type="checkbox" name="es_super_admin" value="1" class="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" /> Super Admin
+        </label>
+        {{ info("Marca el rol como Super Admin. Se usa con nivel 2 en Accesos y Roles y nivel 0 en los módulos operativos: administra usuarios, roles y establecimientos, sin acceder a datos pedagógicos.") }}
+      </span>
+      <span class="flex items-center gap-1">
+        <label for="rol_predefinido" class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input id="rol_predefinido" type="checkbox" name="es_predefinido" value="1" class="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" /> Predefinido
+        </label>
+        {{ info("Indica que el rol es una plantilla base entregada por el sistema. Su matriz de permisos sigue siendo editable.") }}
+      </span>
+    </div>
+
+    <p class="text-xs text-slate-500">Al crear el rol se abrirá la matriz para asignar los niveles 0, 1 o 2 por módulo.</p>
+
+    <div class="flex items-center gap-3 pt-1">
+      <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">Crear y editar matriz</button>
+      <a href="/admin/roles" class="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

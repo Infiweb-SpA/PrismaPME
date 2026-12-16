@@ -1,0 +1,221 @@
+{%- from "_components.html" import info, brand_logo, icon -%}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Iniciar Sesión - Prisma PME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="font-sans antialiased">
+  <div class="min-h-screen flex bg-[#F8FAFC] text-slate-900">
+    <!-- Panel izquierdo: imagen + mensaje institucional -->
+    <div class="relative hidden w-1/2 items-end overflow-hidden bg-[#0F172A] lg:flex">
+      <img
+        src="/static/img/login-bg.jpg"
+        alt="Sesión de trabajo docente"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0F172A]/95 via-[#0F172A]/55 to-[#0F172A]/20"></div>
+      <div class="relative z-10 max-w-xl p-12 text-white">
+        <div class="mb-6 flex items-center gap-3">
+          {{ brand_logo("h-9 w-9") }}
+          <span class="text-lg font-semibold tracking-tight">Prisma PME</span>
+        </div>
+        <h1 class="mb-4 text-4xl font-bold leading-tight">
+          Sistema de Medición<br />
+          Cuantitativa y Proyección<br />
+          PME
+        </h1>
+        <p class="text-base text-slate-300">
+          Gestión institucional eficiente basada en datos para el desarrollo educativo continuo.
+        </p>
+      </div>
+    </div>
+
+    <!-- Panel derecho: formulario de acceso -->
+    <div class="flex w-full items-center justify-center px-4 py-10 sm:px-8 lg:w-1/2">
+      <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 p-5 md:p-8 shadow-xs">
+        <!-- Marca compacta para móviles -->
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+          {{ brand_logo("h-9 w-9") }}
+          <span class="text-base font-semibold tracking-tight text-slate-900">Prisma PME</span>
+        </div>
+
+        <h2 class="mb-2 text-3xl font-bold tracking-tight text-slate-900">Bienvenido</h2>
+        <p class="mb-8 text-sm text-slate-500">Ingrese sus credenciales para acceder al sistema.</p>
+
+        {% if expirada %}
+          <div class="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-sm text-amber-700">
+            Su sesión ha caducado por inactividad. Inicie sesión nuevamente.
+          </div>
+        {% endif %}
+
+        {% if error %}
+          <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-[#DC2626]">
+            {{ error }}
+          </div>
+        {% endif %}
+
+        <form method="post" action="/login" class="space-y-5">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+          <div>
+            <div class="mb-1.5 flex items-center gap-1">
+              <label for="email" class="block text-sm font-medium text-slate-700">Correo Institucional</label>
+              {{ info("Ingrese el correo institucional con el que fue registrado en Prisma PME.") }}
+            </div>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                {{ icon("mail", "w-4 h-4 shrink-0") }}
+              </span>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autocomplete="username"
+                placeholder="admin@pme.cl"
+                class="h-9 w-full pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <div class="flex items-center gap-1">
+                <label for="password" class="block text-sm font-medium text-slate-700">Contraseña</label>
+                {{ info("Ingrese su clave personal. Si la olvidó, solicite el restablecimiento al soporte técnico.") }}
+              </div>
+              <a href="mailto:soporte@prismapme.cl?subject=Recuperaci%C3%B3n%20de%20contrase%C3%B1a" class="text-xs font-medium text-[#2563EB] hover:underline">¿Olvidó su contraseña?</a>
+            </div>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                {{ icon("lock", "w-4 h-4 shrink-0") }}
+              </span>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="••••••••"
+                class="h-9 w-full pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center gap-1">
+              <label for="est" class="block text-sm font-medium text-slate-700">Establecimiento Educativo</label>
+              {{ info("Seleccione el establecimiento al que pertenece. Sus módulos y permisos dependen del rol asignado en él.") }}
+            </div>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                {{ icon("school", "w-4 h-4 shrink-0") }}
+              </span>
+              <select
+                id="est"
+                name="establecimiento_id"
+                class="h-9 w-full appearance-none pl-9 pr-9 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              >
+                <option value="">Seleccione un establecimiento</option>
+                {% for e in establecimientos %}
+                  <option value="{{ e.id }}">{{ e.nombre }}</option>
+                {% endfor %}
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500">
+                {{ icon("chevron-down", "w-4 h-4 shrink-0") }}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center gap-1">
+              <label for="anio" class="block text-sm font-medium text-slate-700">Año Lectivo</label>
+              {{ info("Seleccione el año escolar con el que desea trabajar. Un año cerrado se abre solo en modo lectura.") }}
+            </div>
+            <div class="relative">
+              <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                {{ icon("calendar", "w-4 h-4 shrink-0") }}
+              </span>
+              <select
+                id="anio"
+                name="anio_escolar_id"
+                class="h-9 w-full appearance-none pl-9 pr-9 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+              >
+                <option value="">Seleccione establecimiento primero</option>
+              </select>
+              <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500">
+                {{ icon("chevron-down", "w-4 h-4 shrink-0") }}
+              </span>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-500">Los usuarios con rol Super Admin pueden ingresar sin seleccionar establecimiento ni año lectivo.</p>
+
+          <button
+            type="submit"
+            class="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          >
+            Iniciar Sesión
+            {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+          </button>
+        </form>
+
+        <div class="mt-8 border-t border-slate-200 pt-5 text-center text-sm text-slate-500">
+          ¿Necesita ayuda?
+          <a href="mailto:soporte@prismapme.cl" class="font-medium text-[#2563EB] hover:underline">Contacte al Soporte Técnico</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const estSel = document.getElementById('est');
+    const anioSel = document.getElementById('anio');
+
+    estSel.addEventListener('change', async () => {
+      const id = estSel.value;
+      anioSel.innerHTML = '<option value="">Cargando...</option>';
+      if (!id) {
+        anioSel.innerHTML = '<option value="">Seleccione establecimiento primero</option>';
+        return;
+      }
+      try {
+        const res = await fetch('/login/anios?establecimiento_id=' + encodeURIComponent(id));
+        const data = await res.json();
+        anioSel.innerHTML = '';
+        if (!data.length) {
+          anioSel.innerHTML = '<option value="">Sin años escolares disponibles</option>';
+          return;
+        }
+        data.forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a.id;
+          const estado = a.estado && a.estado !== 'ACTIVO' ? ' (' + a.estado + ')' : '';
+          opt.textContent = 'Año Lectivo ' + a.anio + estado;
+          anioSel.appendChild(opt);
+        });
+      } catch (e) {
+        anioSel.innerHTML = '<option value="">Error al cargar años escolares</option>';
+      }
+    });
+  </script>
+  <script src="/static/js/info.js"></script>
+</body>
+</html>

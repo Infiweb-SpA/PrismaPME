@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}Evaluar (PME) - Selección de Estándares{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Evaluar (PME) · Paso 1: Selección de Estándares</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Seleccione el año del ciclo PME y los estándares indicativos a trabajar durante el año escolar
+        {% if layout and layout.establecimiento %} · {{ layout.establecimiento.nombre }}{% endif %}
+        {% if layout and layout.anio %} · {{ layout.anio.anio }}{% endif %}.
+      </p>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+      <span>{{ error }}</span>
+    </div>
+  {% endif %}
+
+  {% if guardado %}
+    <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+      {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+      Selección guardada correctamente.
+    </div>
+  {% endif %}
+
+  <form method="post" action="/evaluar/seleccion" class="space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    <div class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs flex flex-wrap items-end justify-between gap-4">
+      <div class="w-full max-w-xs">
+        <label for="anio_ciclo_pme" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Año del ciclo PME {{ info("Indique en qué año del ciclo de mejora se encuentra el establecimiento (por ejemplo, 1 de 4). Se guardará junto con los estándares seleccionados.") }}</label>
+        <select id="anio_ciclo_pme" name="anio_ciclo_pme" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" {% if not puede_editar %}disabled{% endif %}>
+          {% for ciclo in ciclos %}
+            <option value="{{ ciclo }}" {% if ciclo == ciclo_actual %}selected{% endif %}>Año {{ ciclo }} de {{ ciclos|length }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-600">{{ total_estandares }} estándares en catálogo</span>
+        <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 font-medium text-[#2563EB]">{{ seleccionados_ids|length }} seleccionados</span>
+      </div>
+    </div>
+
+    {% for dimension in dimensiones %}
+      <section class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h2 class="text-base font-semibold text-slate-900">{{ dimension.nombre }}</h2>
+          <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-500">{{ dimension.subdimensiones|length }} subdimensiones</span>
+        </div>
+        {% for subdimension in dimension.subdimensiones %}
+          <div class="space-y-3">
+            <h3 class="text-sm font-semibold text-slate-700">{{ subdimension.nombre }}</h3>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {% for estandar in subdimension.estandares %}
+                <label for="estandar-{{ estandar.id }}" class="flex items-start gap-3 rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 cursor-pointer transition hover:border-blue-200 hover:bg-blue-50/40">
+                  <input id="estandar-{{ estandar.id }}" type="checkbox" name="estandares" value="{{ estandar.id }}" {% if estandar.id in seleccionados_ids %}checked{% endif %} {% if not puede_editar %}disabled{% endif %} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
+                  <span class="min-w-0">
+                    <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB]">{{ estandar.codigo }}</span>
+                    <span class="mt-1 block text-sm text-slate-700">{{ estandar.descripcion }}</span>
+                    {% if estandar.pagina_pdf %}
+                      <span class="mt-1 block text-[11px] text-slate-400">Decreto N° 27/2020 · PDF p. {{ estandar.pagina_pdf }}</span>
+                    {% endif %}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </section>
+    {% endfor %}
+
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      {% if puede_editar %}
+        <button type="submit" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+          Siguiente: Despliegue de Acciones
+          {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+        </button>
+      {% else %}
+        <span class="text-xs text-slate-500">Modo solo lectura: no puede modificar la selección.</span>
+        <a href="/evaluar/despliegue" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8]">
+          Ver Paso 2
+          {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+        </a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

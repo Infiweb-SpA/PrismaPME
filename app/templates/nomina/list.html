@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}Nómina (Appoderado){% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/") }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Nómina (Appoderado)</h1>
+        <p class="text-sm text-slate-500 mt-1">
+          Cursos, estudiantes y apoderados cargados desde Appoderado
+          {% if layout and layout.establecimiento %} · {{ layout.establecimiento.nombre }}{% endif %}
+          {% if layout and layout.anio %} · {{ layout.anio.anio }}{% endif %}
+        </p>
+      </div>
+      {% if puede_importar %}
+        <a href="/nomina/importar" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+          {{ icon("plus", "w-4 h-4 shrink-0") }}
+          Importar Appoderado
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="get" action="/nomina" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end">
+      <div>
+        <label for="filtro_curso" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Curso {{ info("Filtre por un curso específico cargado desde Appoderado.") }}</label>
+        <select id="filtro_curso" name="curso_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+          <option value="">Todos los cursos</option>
+          {% for c in cursos %}
+            <option value="{{ c.id }}" {% if filtros.curso_id == c.id %}selected{% endif %}>{{ c.codigo_curso }} · {{ c.nivel }} {{ c.letra }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filtro_nivel" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Nivel {{ info("Filtre por nivel educativo, por ejemplo 4° Básico.") }}</label>
+        <select id="filtro_nivel" name="nivel" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+          <option value="">Todos los niveles</option>
+          {% for n in niveles %}
+            <option value="{{ n }}" {% if filtros.nivel == n %}selected{% endif %}>{{ n }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="filtro_estudiante" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Estudiante {{ info("Busque por RUN o nombre/apellidos del estudiante (sin puntos).") }}</label>
+        <input id="filtro_estudiante" name="q_estudiante" value="{{ filtros.q_estudiante }}" placeholder="RUN o nombre" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+      </div>
+      <div>
+        <label for="filtro_apoderado" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Apoderado {{ info("Busque por RUN o nombre/apellidos del apoderado (sin puntos).") }}</label>
+        <input id="filtro_apoderado" name="q_apoderado" value="{{ filtros.q_apoderado }}" placeholder="RUN o nombre" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+      </div>
+      <div>
+        <label for="filtro_sep" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Condición SEP {{ info("Filtre estudiantes prioritarios SEP, preferentes SEP o aquellos sin condición SEP.") }}</label>
+        <select id="filtro_sep" name="sep" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+          <option value="" {% if filtros.sep == "" %}selected{% endif %}>Todos</option>
+          <option value="prioritario" {% if filtros.sep == "prioritario" %}selected{% endif %}>Prioritario SEP</option>
+          <option value="preferente" {% if filtros.sep == "preferente" %}selected{% endif %}>Preferente SEP</option>
+          <option value="no_sep" {% if filtros.sep == "no_sep" %}selected{% endif %}>Sin SEP</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="submit" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+          {{ icon("search", "w-4 h-4 shrink-0") }}
+          Filtrar
+        </button>
+        <a href="/nomina" class="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">Limpiar</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+      <h2 class="text-base font-semibold text-slate-900">Estudiantes matriculados</h2>
+      <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ filas|length }} registros</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Estudiante</th>
+            <th class="px-4 py-3">Curso</th>
+            <th class="px-4 py-3 text-center">N° lista</th>
+            <th class="px-4 py-3">Apoderado</th>
+            <th class="px-4 py-3 text-center">Condición SEP</th>
+            <th class="px-4 py-3 text-center">Estado matrícula</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for fila in filas %}
+          <tr class="align-top hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <p class="font-medium text-slate-900">{{ fila.estudiante.apellidos }}, {{ fila.estudiante.nombres }}</p>
+              <p class="mt-0.5 text-xs text-slate-500">RUN {{ fila.estudiante.run }}</p>
+            </td>
+            <td class="px-4 py-3">
+              <p class="font-medium text-slate-800">{{ fila.curso.codigo_curso }}</p>
+              <p class="mt-0.5 text-xs text-slate-500">{{ fila.curso.nivel }} · Letra {{ fila.curso.letra }}</p>
+            </td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ fila.matricula.numero_lista if fila.matricula.numero_lista is not none else '—' }}</td>
+            <td class="px-4 py-3">
+              {% if fila.apoderados %}
+                {% for rel in fila.apoderados %}
+                  <div class="{% if not loop.first %}mt-2 border-t border-slate-100 pt-2{% endif %}">
+                    <p class="text-sm text-slate-800">
+                      {{ rel.apoderado.nombres }} {{ rel.apoderado.apellidos }}
+                      {% if rel.es_titular %}
+                        <span class="ml-1 inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-[#2563EB]">Titular</span>
+                      {% endif %}
+                    </p>
+                    <p class="mt-0.5 text-xs text-slate-500">RUN {{ rel.apoderado.run }}{% if rel.parentesco %} · {{ rel.parentesco }}{% endif %}</p>
+                    {% if rel.apoderado.telefono or rel.apoderado.email %}
+                      <p class="mt-0.5 text-xs text-slate-500">{{ rel.apoderado.telefono or '' }}{% if rel.apoderado.telefono and rel.apoderado.email %} · {% endif %}{{ rel.apoderado.email or '' }}</p>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              {% else %}
+                <span class="text-slate-400">—</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-center">
+              <div class="flex flex-wrap items-center justify-center gap-1">
+                {% if fila.matricula.es_prioritario_sep %}
+                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Prioritario</span>
+                {% endif %}
+                {% if fila.matricula.es_preferente_sep %}
+                  <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">Preferente</span>
+                {% endif %}
+                {% if not fila.matricula.es_prioritario_sep and not fila.matricula.es_preferente_sep %}
+                  <span class="text-slate-400">—</span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="px-4 py-3 text-center">
+              {% if fila.estudiante.estado_matricula == "REGULAR" %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                  <span class="h-1.5 w-1.5 rounded-full bg-[#10B981]"></span> {{ fila.estudiante.estado_matricula }}
+                </span>
+              {% else %}
+                <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ fila.estudiante.estado_matricula }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-500">
+              No se encontraron estudiantes para los filtros seleccionados.
+              {% if puede_importar %}
+                <a href="/nomina/importar" class="ml-1 font-medium text-[#2563EB] hover:underline">Importar archivo de Appoderado</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

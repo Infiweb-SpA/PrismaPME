@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_components.html" import icon, back_button %}
+{% block title %}Logs de acceso{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/admin") }}
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Logs de acceso</h1>
+        <p class="text-sm text-slate-500 mt-1">Historial de accesos, permisos y acciones realizadas por los usuarios.</p>
+      </div>
+      <a href="/admin/logs/export" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+        {{ icon("download", "w-4 h-4 shrink-0") }}
+        Descargar reporte
+      </a>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[960px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Usuario</th>
+            <th class="px-4 py-3">Establecimiento al que pertenece</th>
+            <th class="px-4 py-3">Módulo al que accedió</th>
+            <th class="px-4 py-3 text-center">Nivel de permiso en ese módulo (0 / 1 / 2)</th>
+            <th class="px-4 py-3">Hora y fecha de acceso</th>
+            <th class="px-4 py-3">Acción realizada</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for ev in eventos %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <p class="font-medium text-slate-900">{{ ev.usuario_nombre }}</p>
+              {% if ev.usuario_email %}
+                <p class="mt-0.5 text-xs text-slate-500">{{ ev.usuario_email }}</p>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-slate-700">{{ ev.establecimiento_nombre or '—' }}</td>
+            <td class="px-4 py-3">
+              <p class="font-medium text-slate-800">{{ ev.modulo_nombre or '—' }}</p>
+              {% if ev.modulo_codigo %}
+                <p class="mt-0.5 text-xs text-slate-500">{{ ev.modulo_codigo }}</p>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-center">
+              {% if ev.nivel_permiso is none %}
+                <span class="text-slate-400">—</span>
+              {% elif ev.nivel_permiso == 2 %}
+                <span class="inline-flex items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">2</span>
+              {% elif ev.nivel_permiso == 1 %}
+                <span class="inline-flex items-center justify-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">1</span>
+              {% else %}
+                <span class="inline-flex items-center justify-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">0</span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ ev.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+            <td class="px-4 py-3">
+              {% if ev.accion == "CREÓ" %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">{{ ev.accion }}</span>
+              {% elif ev.accion == "EDITÓ" %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{{ ev.accion }}</span>
+              {% elif ev.accion == "ELIMINÓ" %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">{{ ev.accion }}</span>
+              {% elif ev.accion == "DESCARGÓ" %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">{{ ev.accion }}</span>
+              {% else %}
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">{{ ev.accion }}</span>
+              {% endif %}
+              {% if ev.descripcion %}
+                <p class="mt-1 text-xs text-slate-500">{{ ev.descripcion }}</p>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="px-4 py-10 text-center text-sm text-slate-500">No hay registros de acceso todavía.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

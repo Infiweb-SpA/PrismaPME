@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_components.html" import icon, back_button %}
+{% block title %}Administración{% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Administración de accesos y roles</h1>
+      <p class="text-sm text-slate-500 mt-1">Gestiona establecimientos, años escolares, roles y usuarios del sistema.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <a href="/admin/establecimientos" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs transition hover:border-blue-200 hover:shadow-sm">
+      <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+        {{ icon("building-2", "w-5 h-5 shrink-0") }}
+      </span>
+      <h2 class="mt-4 text-base font-semibold text-slate-900">Establecimientos</h2>
+      <p class="mt-1 text-xs text-slate-500">Colegios, RBD y sostenedores.</p>
+    </a>
+    <a href="/admin/anios" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs transition hover:border-blue-200 hover:shadow-sm">
+      <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+        {{ icon("calendar", "w-5 h-5 shrink-0") }}
+      </span>
+      <h2 class="mt-4 text-base font-semibold text-slate-900">Años escolares</h2>
+      <p class="mt-1 text-xs text-slate-500">Años lectivos, estados y ciclo PME.</p>
+    </a>
+    <a href="/admin/roles" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs transition hover:border-blue-200 hover:shadow-sm">
+      <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+        {{ icon("shield-check", "w-5 h-5 shrink-0") }}
+      </span>
+      <h2 class="mt-4 text-base font-semibold text-slate-900">Roles</h2>
+      <p class="mt-1 text-xs text-slate-500">Roles y matriz de permisos 0 / 1 / 2.</p>
+    </a>
+    <a href="/admin/usuarios" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs transition hover:border-blue-200 hover:shadow-sm">
+      <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+        {{ icon("users", "w-5 h-5 shrink-0") }}
+      </span>
+      <h2 class="mt-4 text-base font-semibold text-slate-900">Usuarios</h2>
+      <p class="mt-1 text-xs text-slate-500">Personas, roles y establecimientos.</p>
+    </a>
+    <a href="/admin/logs" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs transition hover:border-blue-200 hover:shadow-sm">
+      <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+        {{ icon("file-text", "w-5 h-5 shrink-0") }}
+      </span>
+      <h2 class="mt-4 text-base font-semibold text-slate-900">Logs de acceso</h2>
+      <p class="mt-1 text-xs text-slate-500">Historial de accesos y acciones realizadas.</p>
+    </a>
+  </div>
+{% endblock %}

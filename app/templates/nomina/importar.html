@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% from "_components.html" import info, icon, back_button %}
+{% block title %}Importar Nómina (Appoderado){% endblock %}
+{% block content %}
+  <div class="space-y-3">
+    {{ back_button("/nomina") }}
+    <div>
+      <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Importar Nómina (Appoderado)</h1>
+      <p class="text-sm text-slate-500 mt-1">
+        Cargue la exportación de Appoderado para
+        {% if layout and layout.establecimiento %}{{ layout.establecimiento.nombre }}{% endif %}
+        {% if layout and layout.anio %} · año {{ layout.anio.anio }}{% endif %}.
+      </p>
+    </div>
+  </div>
+
+  {% if resultado %}
+    {% if resultado.errores == 0 %}
+      <div class="bg-white rounded-xl border border-emerald-200 p-5 md:p-6 shadow-xs space-y-4">
+        <div class="flex items-start gap-2 text-emerald-700">
+          {{ icon("circle-check", "w-5 h-5 shrink-0") }}
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Importación completada</h2>
+            <p class="mt-1 text-sm text-slate-500">Archivo {{ resultado.archivo }} procesado correctamente.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+            <p class="text-xs text-slate-500">Filas procesadas</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-slate-900">{{ resultado.filas }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+            <p class="text-xs text-slate-500">Registros nuevos</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-emerald-700">{{ resultado.total_nuevos }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+            <p class="text-xs text-slate-500">Registros actualizados</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-[#2563EB]">{{ resultado.total_actualizados }}</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+            <p class="text-xs text-slate-500">Errores</p>
+            <p class="mt-1 text-2xl font-bold tracking-tight text-emerald-700">0</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-slate-200">
+          <table class="w-full min-w-[420px] text-left text-sm">
+            <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+              <tr>
+                <th class="px-4 py-2">Entidad</th>
+                <th class="px-4 py-2 text-center">Nuevos</th>
+                <th class="px-4 py-2 text-center">Actualizados</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr><td class="px-4 py-2 text-slate-700">Cursos</td><td class="px-4 py-2 text-center">{{ resultado.cursos_nuevos }}</td><td class="px-4 py-2 text-center">{{ resultado.cursos_actualizados }}</td></tr>
+              <tr><td class="px-4 py-2 text-slate-700">Estudiantes</td><td class="px-4 py-2 text-center">{{ resultado.estudiantes_nuevos }}</td><td class="px-4 py-2 text-center">{{ resultado.estudiantes_actualizados }}</td></tr>
+              <tr><td class="px-4 py-2 text-slate-700">Apoderados</td><td class="px-4 py-2 text-center">{{ resultado.apoderados_nuevos }}</td><td class="px-4 py-2 text-center">{{ resultado.apoderados_actualizados }}</td></tr>
+              <tr><td class="px-4 py-2 text-slate-700">Matrículas</td><td class="px-4 py-2 text-center">{{ resultado.matriculas_nuevas }}</td><td class="px-4 py-2 text-center">{{ resultado.matriculas_actualizadas }}</td></tr>
+              <tr><td class="px-4 py-2 text-slate-700">Vínculos estudiante-apoderado</td><td class="px-4 py-2 text-center">{{ resultado.relaciones_nuevas }}</td><td class="px-4 py-2 text-center">{{ resultado.relaciones_actualizadas }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% else %}
+      <div class="rounded-xl border border-red-200 bg-red-50 p-5 md:p-6 shadow-xs">
+        <div class="flex items-start gap-2 text-[#DC2626]">
+          {{ icon("alert-triangle", "w-5 h-5 shrink-0") }}
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">No se importó el archivo {{ resultado.archivo }}</h2>
+            <p class="mt-1 text-sm text-red-700">
+              Se encontraron {{ resultado.errores }} error(es). No se realizaron cambios en la nómina; corrija el archivo e inténtelo nuevamente.
+            </p>
+            {% if resultado.detalle_errores %}
+              <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-red-700">
+                {% for error in resultado.detalle_errores %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form method="post" action="/nomina/importar" enctype="multipart/form-data" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Subir archivo de Appoderado</h2>
+        <p class="mt-1 text-sm text-slate-500">Formatos admitidos: CSV (coma, punto y coma o tabulación) y XLSX. Tamaño máximo: 5 MB.</p>
+      </div>
+      <a href="/nomina/importar/plantilla" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+        {{ icon("download", "w-4 h-4 shrink-0") }}
+        Descargar plantilla
+      </a>
+    </div>
+
+    <div class="max-w-xl">
+      <label for="archivo" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Archivo de nómina {{ info("La importación es idempotente: puede volver a subir el archivo actualizado sin duplicar cursos, estudiantes, apoderados ni matrículas. Si existen errores de validación no se guarda ningún cambio.") }}</label>
+      <input id="archivo" name="archivo" type="file" accept=".csv,.xlsx" required class="block w-full cursor-pointer rounded-lg border border-slate-200 bg-white text-sm text-slate-700 file:mr-4 file:h-9 file:cursor-pointer file:border-0 file:border-r file:border-slate-200 file:bg-slate-50 file:px-4 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+      <p class="mt-1 text-xs text-slate-500">Columnas obligatorias: codigo_curso, nivel, letra, run_estudiante, nombres_estudiante, apellidos_estudiante, run_apoderado, nombres_apoderado, apellidos_apoderado. Use la plantilla para ver columnas opcionales (fecha de nacimiento, SEP, contacto, profesor jefe, etc.).</p>
+    </div>
+
+    <div>
+      <button type="submit" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+        {{ icon("plus", "w-4 h-4 shrink-0") }}
+        Importar archivo
+      </button>
+    </div>
+  </form>
+
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="border-b border-slate-200 px-4 py-3">
+      <h2 class="text-base font-semibold text-slate-900">Historial de importaciones</h2>
+      <p class="mt-1 text-sm text-slate-500">Últimas cargas realizadas para el establecimiento y año lectivo actuales.</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[960px] text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <tr>
+            <th class="px-4 py-3">Fecha y hora</th>
+            <th class="px-4 py-3">Usuario</th>
+            <th class="px-4 py-3">Archivo</th>
+            <th class="px-4 py-3 text-center">Filas</th>
+            <th class="px-4 py-3 text-center">Nuevos</th>
+            <th class="px-4 py-3 text-center">Actualizados</th>
+            <th class="px-4 py-3 text-center">Errores</th>
+            <th class="px-4 py-3">Detalle</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for log in logs %}
+          <tr class="hover:bg-slate-50">
+            <td class="whitespace-nowrap px-4 py-3 text-slate-700">{{ log.fecha_hora.strftime('%d/%m/%Y %H:%M:%S') }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ log.usuario_nombre or '—' }}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">{{ log.archivo }}</td>
+            <td class="px-4 py-3 text-center text-slate-700">{{ log.filas }}</td>
+            <td class="px-4 py-3 text-center text-emerald-700">{{ log.registros_nuevos }}</td>
+            <td class="px-4 py-3 text-center text-[#2563EB]">{{ log.registros_actualizados }}</td>
+            <td class="px-4 py-3 text-center">
+              {% if log.errores > 0 %}
+                <span class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">{{ log.errores }}</span>
+              {% else %}
+                <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">0</span>
+              {% endif %}
+            </td>
+            <td class="max-w-xs px-4 py-3 text-xs text-slate-500">
+              {% if log.errores > 0 and log.detalle_errores %}
+                <details>
+                  <summary class="cursor-pointer font-medium text-[#2563EB] hover:underline">Ver errores</summary>
+                  <pre class="mt-1 whitespace-pre-wrap font-sans text-xs text-red-700">{{ log.detalle_errores }}</pre>
+                </details>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="px-4 py-10 text-center text-sm text-slate-500">Aún no hay importaciones registradas para este establecimiento y año escolar.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}
