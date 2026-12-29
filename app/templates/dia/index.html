@@ -1,12 +1,42 @@
 {% extends "base.html" %}
 {% from "_components.html" import info, icon, back_button %}
-{% block title %}DIA y Hitos{% endblock %}
+{% block title %}DIA e Hitos
+  <script>
+    (function () {
+      const steps = Array.from(document.querySelectorAll('[data-dia-step]'));
+      if (!steps.length) return;
+      let current = 0;
+      const currentEl = document.querySelector('[data-dia-current]');
+      const prevBtn = document.querySelector('[data-dia-prev]');
+      const nextBtn = document.querySelector('[data-dia-next]');
+      const gotoBtns = Array.from(document.querySelectorAll('[data-dia-goto]'));
+      function show(index) {
+        current = Math.max(0, Math.min(steps.length - 1, index));
+        steps.forEach(function (step, i) { step.classList.toggle('hidden', i !== current); });
+        if (currentEl) currentEl.textContent = String(current + 1);
+        if (prevBtn) prevBtn.disabled = current === 0;
+        if (nextBtn) nextBtn.disabled = current === steps.length - 1;
+        gotoBtns.forEach(function (btn) {
+          const active = Number(btn.getAttribute('data-dia-goto')) === current;
+          btn.classList.toggle('bg-[#2563EB]', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-slate-50', !active);
+        });
+      }
+      if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { show(current + 1); });
+      gotoBtns.forEach(function (btn) { btn.addEventListener('click', function () { show(Number(btn.getAttribute('data-dia-goto'))); }); });
+      const hash = (window.location.hash || '').replace(/^#/, '');
+      show(hash.indexOf('-paso2') >= 0 ? 1 : 0);
+    })();
+  </script>
+{% endblock %}
 {% block content %}
   <div class="space-y-3">
     {{ back_button("/") }}
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">DIA y Hitos</h1>
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">DIA e Hitos</h1>
         <p class="text-sm text-slate-500 mt-1">
           Hitos anuales, evaluaciones por curso y área, y registro de resultados y habilidades
           {% if layout and layout.establecimiento %} · {{ layout.establecimiento.nombre }}{% endif %}
@@ -34,69 +64,117 @@
   {% endif %}
 
   <section class="space-y-4">
-    <div>
-      <h2 class="text-base font-semibold text-slate-900">Hitos DIA del año escolar</h2>
-      <p class="mt-1 text-sm text-slate-500">Defina fechas de cada hito y los estándares PME cuyo avance será medido en él.</p>
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs" data-dia-stepper-nav>
+      <div class="flex items-center gap-2">
+        <button type="button" data-dia-prev class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+          {{ icon("arrow-left", "w-4 h-4 shrink-0") }}
+          Anterior
+        </button>
+        <button type="button" data-dia-next class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+          Siguiente
+          {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+        </button>
+      </div>
+      <ol class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
+        <li><button type="button" data-dia-goto="0" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 1: Fechas</button></li>
+        <li><button type="button" data-dia-goto="1" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 2: Subdimensiones por hito</button></li>
+      </ol>
+      <span class="text-xs font-medium text-slate-500">Paso <span data-dia-current>1</span> de 2</span>
     </div>
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      {% for hito in hitos %}
-        <div id="hito-{{ hito.id }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">Hito {{ hito.numero_hito }}</span>
-              <h3 class="mt-2 text-base font-semibold text-slate-900">{{ hito.nombre }}</h3>
-            </div>
-            {{ info("Los tres hitos anuales DIA son Diagnóstico, Monitoreo Intermedio y Evaluación de Cierre. Cada establecimiento configura sus fechas.") }}
-          </div>
 
-          {% if puede_editar %}
-            <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha inicio {{ info("Fecha de inicio del hito DIA (opcional).") }}</label>
-                  <input type="date" name="fecha_inicio" value="{{ hito.fecha_inicio.strftime('%Y-%m-%d') if hito.fecha_inicio else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                </div>
-                <div>
-                  <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha cierre {{ info("Fecha de cierre del hito DIA (opcional).") }}</label>
-                  <input type="date" name="fecha_cierre" value="{{ hito.fecha_cierre.strftime('%Y-%m-%d') if hito.fecha_cierre else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-                </div>
-              </div>
+    <div data-dia-step="0" class="space-y-4">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Paso 1: Fechas de los hitos DIA</h2>
+        <p class="mt-1 text-sm text-slate-500">Defina primero las fechas de inicio y cierre de cada hito del año escolar.</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {% for hito in hitos %}
+          <div id="hito-{{ hito.id }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estándares PME que mide este hito {{ info("Seleccione los estándares del Paso 1 cuyo avance será evaluado en este hito DIA.") }}</p>
-                {% if seleccionados %}
-                  <div class="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-[#F8FAFC] p-2">
-                    {% for seleccion in seleccionados %}
-                      <label class="flex items-start gap-2 text-xs text-slate-700">
-                        <input type="checkbox" name="estandares" value="{{ seleccion.id }}" {% if seleccion.id in hito_estandares_ids[hito.id] %}checked{% endif %} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
-                        <span><span class="font-semibold text-slate-800">{{ seleccion.estandar.codigo }}</span> · {{ seleccion.estandar.descripcion }}</span>
-                      </label>
-                    {% endfor %}
+                <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">Hito {{ hito.numero_hito }}</span>
+                <h3 class="mt-2 text-base font-semibold text-slate-900">{{ hito.nombre }}</h3>
+              </div>
+              {{ info("Los tres hitos anuales DIA son Diagnóstico, Monitoreo Intermedio y Evaluación de Cierre. Cada establecimiento configura sus fechas.") }}
+            </div>
+            {% if puede_editar %}
+              <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <input type="hidden" name="modo" value="fechas" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha inicio {{ info("Fecha de inicio del hito DIA (opcional).") }}</label>
+                    <input type="date" name="fecha_inicio" value="{{ hito.fecha_inicio.strftime('%Y-%m-%d') if hito.fecha_inicio else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
                   </div>
-                {% else %}
-                  <p class="text-xs text-slate-500">No hay estándares PME seleccionados en el Paso 1.</p>
-                {% endif %}
+                  <div>
+                    <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha cierre {{ info("Fecha de cierre del hito DIA (opcional).") }}</label>
+                    <input type="date" name="fecha_cierre" value="{{ hito.fecha_cierre.strftime('%Y-%m-%d') if hito.fecha_cierre else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                  </div>
+                </div>
+                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar fechas</button>
+              </form>
+            {% else %}
+              <div class="space-y-2 text-sm text-slate-700">
+                <p>Inicio: {{ hito.fecha_inicio.strftime('%d/%m/%Y') if hito.fecha_inicio else '—' }}</p>
+                <p>Cierre: {{ hito.fecha_cierre.strftime('%d/%m/%Y') if hito.fecha_cierre else '—' }}</p>
               </div>
-              <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar hito y estándares</button>
-            </form>
-          {% else %}
-            <div class="space-y-2 text-sm text-slate-700">
-              <p>Inicio: {{ hito.fecha_inicio.strftime('%d/%m/%Y') if hito.fecha_inicio else '—' }}</p>
-              <p>Cierre: {{ hito.fecha_cierre.strftime('%d/%m/%Y') if hito.fecha_cierre else '—' }}</p>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div data-dia-step="1" class="space-y-4 hidden">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Paso 2: Subdimensiones por hito</h2>
+        <p class="mt-1 text-sm text-slate-500">Seleccione las subdimensiones PME que serán medidas en cada hito. Al guardar, se vinculan todos los estándares seleccionados de esas subdimensiones.</p>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {% for hito in hitos %}
+          <div id="hito-{{ hito.id }}-paso2" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="text-xs font-medium text-slate-600">Estándares PME que mide</p>
-                {% if hito_estandares_ids[hito.id] %}
+                <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">Hito {{ hito.numero_hito }}</span>
+                <h3 class="mt-2 text-base font-semibold text-slate-900">{{ hito.nombre }}</h3>
+              </div>
+              {{ info("Cada subdimensión marcada vincula a este hito todos los estándares PME seleccionados en el Paso 1 que pertenecen a ella.") }}
+            </div>
+            {% if puede_editar %}
+              <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <input type="hidden" name="modo" value="estandares" />
+                <div>
+                  <p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Subdimensiones que mide este hito {{ info("Subdimensiones cuyos estándares PME serán evaluados en este hito DIA.") }}</p>
+                  {% if subdimensiones %}
+                    <div class="max-h-64 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-[#F8FAFC] p-2">
+                      {% for sub in subdimensiones %}
+                        <label class="flex items-start gap-2 text-xs text-slate-700">
+                          <input type="checkbox" name="subdimensiones" value="{{ sub.nombre }}" {% if sub.nombre in hito_subdimensiones_ids[hito.id] %}checked{% endif %} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
+                          <span><span class="font-semibold text-slate-800">{{ sub.nombre }}</span> <span class="text-slate-400">· {{ sub.dimension }}</span><span class="block text-slate-500">Estándares: {{ sub.codigos|join(', ') }}</span></span>
+                        </label>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <p class="text-xs text-slate-500">No hay estándares PME seleccionados en el Paso 1. <a href="/evaluar/seleccion" class="font-medium text-[#2563EB] hover:underline">Ir a selección de estándares</a></p>
+                  {% endif %}
+                </div>
+                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar subdimensiones</button>
+              </form>
+            {% else %}
+              <div>
+                <p class="text-xs font-medium text-slate-600">Subdimensiones que mide</p>
+                {% if hito_subdimensiones_ids[hito.id] %}
                   <ul class="mt-1 space-y-1 text-xs text-slate-600">
-                    {% for seleccion in seleccionados %}{% if seleccion.id in hito_estandares_ids[hito.id] %}<li><span class="font-semibold">{{ seleccion.estandar.codigo }}</span> · {{ seleccion.estandar.descripcion }}</li>{% endif %}{% endfor %}
+                    {% for sub in subdimensiones %}{% if sub.nombre in hito_subdimensiones_ids[hito.id] %}<li><span class="font-semibold">{{ sub.nombre }}</span> · {{ sub.dimension }}</li>{% endif %}{% endfor %}
                   </ul>
                 {% else %}
-                  <p class="text-xs text-slate-400">Sin estándares vinculados.</p>
+                  <p class="mt-1 text-xs text-slate-400">Sin subdimensiones vinculadas.</p>
                 {% endif %}
               </div>
-            </div>
-          {% endif %}
-        </div>
-      {% endfor %}
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
     </div>
   </section>
 

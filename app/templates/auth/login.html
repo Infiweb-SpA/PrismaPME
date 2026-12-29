@@ -114,9 +114,19 @@
                 required
                 autocomplete="current-password"
                 placeholder="••••••••"
-                class="h-9 w-full pl-9 pr-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
-              />
-            </div>
+                class="h-9 w-full pl-9 pr-10 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+               />
+               <button
+                 type="button"
+                 id="toggle-password"
+                 class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                 aria-label="Mostrar contraseña"
+                 title="Mostrar contraseña"
+               >
+                 <span id="eye-open">{{ icon("eye", "w-4 h-4 shrink-0") }}</span>
+                 <span id="eye-closed" class="hidden">{{ icon("eye-off", "w-4 h-4 shrink-0") }}</span>
+               </button>
+             </div>
           </div>
 
           <div>
@@ -215,6 +225,24 @@
         anioSel.innerHTML = '<option value="">Error al cargar años escolares</option>';
       }
     });
+  </script>
+  <script>
+    (function () {
+      const input = document.getElementById('password');
+      const toggle = document.getElementById('toggle-password');
+      if (!input || !toggle) return;
+      const eyeOpen = document.getElementById('eye-open');
+      const eyeClosed = document.getElementById('eye-closed');
+      toggle.addEventListener('click', function () {
+        const wasHidden = input.type === 'password';
+        input.type = wasHidden ? 'text' : 'password';
+        eyeOpen.classList.toggle('hidden', wasHidden);
+        eyeClosed.classList.toggle('hidden', !wasHidden);
+        const label = wasHidden ? 'Ocultar contraseña' : 'Mostrar contraseña';
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('title', label);
+      });
+    })();
   </script>
   <script src="/static/js/info.js"></script>
 </body>

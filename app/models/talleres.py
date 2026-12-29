@@ -30,6 +30,26 @@ class InstrumentoEvaluacion(Base):
     anio_escolar: Mapped[AnioEscolar] = relationship("AnioEscolar")
 
 
+class PresupuestoAsignado(Base):
+    """Monto total asignado al establecimiento/año (ingreso manual en el Inicio)."""
+
+    __tablename__ = "presupuestos_asignados"
+    __table_args__ = (UniqueConstraint("establecimiento_id", "anio_escolar_id", name="uq_presupuesto_contexto"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    establecimiento_id: Mapped[int] = mapped_column(
+        ForeignKey("establecimientos.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    anio_escolar_id: Mapped[int] = mapped_column(
+        ForeignKey("anios_escolares.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    monto_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    establecimiento: Mapped[Establecimiento] = relationship("Establecimiento")
+    anio_escolar: Mapped[AnioEscolar] = relationship("AnioEscolar")
+
+
 class TallerResultado(Base):
     __tablename__ = "taller_resultados"
     __table_args__ = (UniqueConstraint("taller_id", "instrumento_id", "estudiante_id", name="uq_taller_resultado"),)

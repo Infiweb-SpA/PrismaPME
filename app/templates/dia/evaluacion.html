@@ -111,7 +111,7 @@
             <td class="px-4 py-3 text-center text-slate-700">{{ resultado.porcentaje_logro if resultado.porcentaje_logro is not none else '—' }}</td>
             <td class="px-4 py-3">
               {% if resultado.tramo_clasificacion %}
-                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if resultado.tramo_clasificacion == 'Cumplidor' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif resultado.tramo_clasificacion == 'Suficiente' %}border-sky-200 bg-sky-50 text-sky-700{% elif resultado.tramo_clasificacion == 'Logrado' %}border-amber-200 bg-amber-50 text-amber-700{% else %}border-red-200 bg-red-50 text-red-700{% endif %}">{{ resultado.tramo_clasificacion }}</span>
+                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if resultado.tramo_clasificacion == 'Logrado' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif resultado.tramo_clasificacion == 'Suficiente' %}border-sky-200 bg-sky-50 text-sky-700{% elif resultado.tramo_clasificacion == 'Parcialmente logrado' %}border-amber-200 bg-amber-50 text-amber-700{% elif resultado.tramo_clasificacion == 'Insuficiente' %}border-red-200 bg-red-50 text-red-700{% else %}border-slate-200 bg-slate-50 text-slate-700{% endif %}">{{ resultado.tramo_clasificacion }}</span>
               {% else %}
                 <span class="text-slate-400">—</span>
               {% endif %}

@@ -168,6 +168,9 @@ def modulos_para_sidebar(request: Request) -> list[dict]:
         modulos = db.query(ModuloSistema).filter(ModuloSistema.activo).order_by(ModuloSistema.orden).all()  # noqa: E712
         out = []
         for m in modulos:
+            # PRESUPUESTO es un permiso transversal (montos/gastos), sin item en la sidebar.
+            if m.codigo == "PRESUPUESTO":
+                continue
             perm = (
                 db.query(RolModuloPermiso)
                 .filter(

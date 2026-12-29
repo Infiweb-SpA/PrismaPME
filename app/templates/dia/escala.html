@@ -7,7 +7,7 @@
     <div>
       <h1 class="text-xl md:text-2xl font-bold tracking-tight text-slate-900">Escala de tramos de logro DIA</h1>
       <p class="text-sm text-slate-500 mt-1">
-        Rangos de notas (1.0 a 7.0) configurables por establecimiento y año escolar para clasificar los resultados DIA.
+        Rangos de notas (1.0 a 7.0) configurables por establecimiento y año escolar para clasificar los resultados DIA. Estados disponibles: Insuficiente, Parcialmente logrado, Suficiente, Logrado y No realizado (este último sin rango de notas).
       </p>
     </div>
   </div>
@@ -25,20 +25,24 @@
     </div>
   {% endif %}
 
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
     {% for tramo in tramos %}
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
         <div class="flex items-start justify-between gap-2">
-          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if tramo.nombre == 'Cumplidor' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif tramo.nombre == 'Suficiente' %}border-sky-200 bg-sky-50 text-sky-700{% elif tramo.nombre == 'Logrado' %}border-amber-200 bg-amber-50 text-amber-700{% else %}border-red-200 bg-red-50 text-red-700{% endif %}">{{ tramo.nombre }}</span>
-          <span class="text-xs font-medium text-slate-500">{{ tramo.nota_min }} – {{ tramo.nota_max }}</span>
+          <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium {% if tramo.nombre == 'Logrado' %}border-emerald-200 bg-emerald-50 text-emerald-700{% elif tramo.nombre == 'Suficiente' %}border-sky-200 bg-sky-50 text-sky-700{% elif tramo.nombre == 'Parcialmente logrado' %}border-amber-200 bg-amber-50 text-amber-700{% elif tramo.nombre == 'Insuficiente' %}border-red-200 bg-red-50 text-red-700{% else %}border-slate-200 bg-slate-50 text-slate-700{% endif %}">{{ tramo.nombre }}</span>
+          <span class="text-xs font-medium text-slate-500">{% if tramo.nombre == 'No realizado' %}Sin rango{% else %}{{ tramo.nota_min }} – {{ tramo.nota_max }}{% endif %}</span>
         </div>
         {% if puede_editar %}
           <form method="post" action="/dia/escala/{{ tramo.id }}" class="space-y-3">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <div>
-              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del tramo de logro, por ejemplo Insuficiente, Logrado, Suficiente o Cumplidor.") }}</label>
-              <input name="nombre" value="{{ tramo.nombre }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Estado del tramo de logro.") }}</label>
+              <select name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                {% for nombre_tramo in nombres_tramo %}<option value="{{ nombre_tramo }}" {% if tramo.nombre == nombre_tramo %}selected{% endif %}>{{ nombre_tramo }}</option>{% endfor %}
+                {% if tramo.nombre not in nombres_tramo %}<option value="{{ tramo.nombre }}" selected>{{ tramo.nombre }}</option>{% endif %}
+              </select>
             </div>
+            {% if tramo.nombre == 'No realizado' %}<p class="text-xs text-slate-500">«No realizado» no lleva rango de notas.</p>{% else %}
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota mín. {{ info("Nota mínima del tramo entre 1.0 y 7.0.") }}</label>
@@ -49,10 +53,11 @@
                 <input name="nota_max" type="number" step="0.1" min="1" max="7" value="{{ tramo.nota_max }}" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
               </div>
             </div>
+            {% endif %}
             <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar tramo</button>
           </form>
         {% else %}
-          <p class="text-sm text-slate-700"><span class="font-medium">Rango:</span> {{ tramo.nota_min }} – {{ tramo.nota_max }}</p>
+          <p class="text-sm text-slate-700">{% if tramo.nombre == 'No realizado' %}<span class="font-medium">Sin rango de notas.</span>{% else %}<span class="font-medium">Rango:</span> {{ tramo.nota_min }} – {{ tramo.nota_max }}{% endif %}</p>
         {% endif %}
       </div>
     {% endfor %}
@@ -69,8 +74,10 @@
         <p class="text-xs text-slate-500">Los tramos no pueden superponerse ni repetir nombre, y sus notas deben estar entre 1.0 y 7.0.</p>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Nombre del nuevo tramo de logro.") }}</label>
-            <input name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nombre {{ info("Estado del nuevo tramo de logro.") }}</label>
+            <select name="nombre" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              {% for nombre_tramo in nombres_tramo %}<option value="{{ nombre_tramo }}">{{ nombre_tramo }}</option>{% endfor %}
+            </select>
           </div>
           <div>
             <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nota mínima {{ info("Nota mínima del nuevo tramo entre 1.0 y 7.0.") }}</label>

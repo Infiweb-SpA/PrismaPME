@@ -3,7 +3,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.rbac import es_super_admin, get_context
+from app.core.rbac import es_super_admin, get_context, nivel_permiso
 from app.core.security import constant_time_compare, new_csrf_token
 from app.core.session import start_session_activity
 from app.models.core_auth import (
@@ -14,6 +14,8 @@ from app.models.core_auth import (
     Usuario,
     UsuarioEstablecimientoRol,
 )
+from app.models.pme import PmeAccion, PmeEstandarSeleccionado, TallerGasto, TallerSalida
+from app.models.talleres import PresupuestoAsignado
 from app.services.audit_service import registrar_evento_sesion
 from app.services.auth_service import authenticate, get_user_role_for_establecimiento
 
@@ -303,6 +305,48 @@ def home(request: Request, db: Session = Depends(get_db)):
         )
         acumulado += pct
 
+    # Presupuesto (seccion del Inicio): visible/editable segun nivel PRESUPUESTO del rol.
+    presupuesto_nivel = 0
+    presupuesto_monto_total: int | None = None
+    presupuesto_talleres_total = 0
+    presupuesto_gastado_total = 0
+    if ctx is not None:
+        presupuesto_nivel = nivel_permiso(db, user, ctx.establecimiento_id, ctx.anio_escolar_id, "PRESUPUESTO")
+        if presupuesto_nivel >= 1:
+            asignado = (
+                db.query(PresupuestoAsignado)
+                .filter(
+                    PresupuestoAsignado.establecimiento_id == ctx.establecimiento_id,
+                    PresupuestoAsignado.anio_escolar_id == ctx.anio_escolar_id,
+                )
+                .first()
+            )
+            presupuesto_monto_total = asignado.monto_total if asignado else None
+            filas_presupuesto_talleres = (
+                db.query(TallerSalida.presupuesto_asignado)
+                .join(PmeAccion, TallerSalida.pme_accion_id == PmeAccion.id)
+                .join(PmeEstandarSeleccionado, PmeAccion.estandar_seleccionado_id == PmeEstandarSeleccionado.id)
+                .filter(
+                    PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
+                    PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+                    TallerSalida.presupuesto_asignado.isnot(None),
+                )
+                .all()
+            )
+            presupuesto_talleres_total = sum(fila[0] or 0 for fila in filas_presupuesto_talleres)
+            filas_gastos = (
+                db.query(TallerGasto.monto)
+                .join(TallerSalida, TallerGasto.taller_id == TallerSalida.id)
+                .join(PmeAccion, TallerSalida.pme_accion_id == PmeAccion.id)
+                .join(PmeEstandarSeleccionado, PmeAccion.estandar_seleccionado_id == PmeEstandarSeleccionado.id)
+                .filter(
+                    PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
+                    PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+                )
+                .all()
+            )
+            presupuesto_gastado_total = sum(fila[0] or 0 for fila in filas_gastos)
+
     return _templates(request).TemplateResponse(
         request,
         "home.html",
@@ -314,5 +358,11 @@ def home(request: Request, db: Session = Depends(get_db)):
             "roles_permisos": roles_permisos,
             "distribucion_roles": distribucion,
             "distribucion_total": total_asignaciones,
+            "presupuesto_nivel": presupuesto_nivel,
+            "presupuesto_monto_total": presupuesto_monto_total,
+            "presupuesto_talleres_total": presupuesto_talleres_total,
+            "presupuesto_gastado_total": presupuesto_gastado_total,
+            "presupuesto_error": request.query_params.get("presupuesto_error") == "1",
+            "guardado": request.query_params.get("guardado") == "1",
         },
     )

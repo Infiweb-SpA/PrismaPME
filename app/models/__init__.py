@@ -30,8 +30,9 @@ from app.models.pme import (  # noqa: F401
     PmeAccion,
     PmeEstandarSeleccionado,
     ReunionPlanLocal,
+    TallerGasto,
     TallerSalida,
     pme_accion_buena_practica,
     pme_estandar_dia_hito,
 )
-from app.models.talleres import InstrumentoEvaluacion, TallerResultado  # noqa: F401
+from app.models.talleres import InstrumentoEvaluacion, PresupuestoAsignado, TallerResultado  # noqa: F401

@@ -35,8 +35,26 @@
       </a>
     </div>
   {% else %}
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs" data-eval-stepper-nav>
+      <div class="flex items-center gap-2">
+        <button type="button" data-eval-prev class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+          {{ icon("arrow-left", "w-4 h-4 shrink-0") }}
+          Anterior
+        </button>
+        <button type="button" data-eval-next class="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+          Siguiente
+          {{ icon("arrow-right", "w-4 h-4 shrink-0") }}
+        </button>
+      </div>
+      <span class="text-xs font-medium text-slate-600">
+        Estándar <span data-eval-current>1</span> de <span data-eval-total>{{ seleccionados|length }}</span>
+      </span>
+      {% if puede_editar %}
+        <span class="w-full text-[11px] text-slate-400">Si guarda la meta o una acción, lo que haya escrito en el otro formulario se conserva como borrador y se restaura al recargar la página.</span>
+      {% endif %}
+    </div>
     {% for seleccion in seleccionados %}
-      <section id="estandar-{{ seleccion.id }}" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5">
+      <section id="estandar-{{ seleccion.id }}" data-eval-step="{{ loop.index0 }}" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-5 {% if not loop.first %}hidden{% endif %}">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -49,7 +67,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <form method="post" action="/evaluar/estandares/{{ seleccion.id }}/meta" class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+          <form method="post" action="/evaluar/estandares/{{ seleccion.id }}/meta" data-draft-key="meta-{{ seleccion.id }}" class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
             <h3 class="text-sm font-semibold text-slate-800">Meta anual y niveles de logro</h3>
             <div>
@@ -58,12 +76,22 @@
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nivel inicial {{ info("Nivel de logro diagnóstico inicial del estándar (por ejemplo: Insuficiente, Suficiente, Logrado).") }}</label>
-                <input name="nivel_logro_inicial" value="{{ seleccion.nivel_logro_inicial or '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" {% if not puede_editar %}disabled{% endif %} />
+                <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nivel inicial {{ info("Nivel de logro diagnóstico inicial del estándar.") }}</label>
+                <select name="nivel_logro_inicial" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" {% if not puede_editar %}disabled{% endif %}>
+                  <option value="">Seleccione</option>
+                  {% for nivel in niveles_logro %}
+                    <option value="{{ nivel }}" {% if seleccion.nivel_logro_inicial == nivel %}selected{% endif %}>{{ nivel }}</option>
+                  {% endfor %}
+                </select>
               </div>
               <div>
                 <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Nivel final {{ info("Nivel de logro esperado al cierre del año escolar.") }}</label>
-                <input name="nivel_logro_final" value="{{ seleccion.nivel_logro_final or '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" {% if not puede_editar %}disabled{% endif %} />
+                <select name="nivel_logro_final" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" {% if not puede_editar %}disabled{% endif %}>
+                  <option value="">Seleccione</option>
+                  {% for nivel in niveles_logro %}
+                    <option value="{{ nivel }}" {% if seleccion.nivel_logro_final == nivel %}selected{% endif %}>{{ nivel }}</option>
+                  {% endfor %}
+                </select>
               </div>
             </div>
             {% if puede_editar %}
@@ -72,7 +100,7 @@
           </form>
 
           <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
-            <h3 class="flex items-center gap-1 text-sm font-semibold text-slate-800">Hitos DIA vinculados {{ info("Los hitos DIA asociados a este estándar se administran desde el módulo DIA y Hitos.") }}</h3>
+            <h3 class="flex items-center gap-1 text-sm font-semibold text-slate-800">Hitos DIA vinculados {{ info("Los hitos DIA asociados a este estándar se administran desde el módulo DIA e Hitos.") }}</h3>
             {% if seleccion.hitos_dia %}
               <ul class="space-y-1 text-sm text-slate-700">
                 {% for hito in seleccion.hitos_dia|sort(attribute='numero_hito') %}
@@ -82,7 +110,7 @@
             {% else %}
               <p class="text-sm text-slate-400">Sin hitos DIA vinculados.</p>
             {% endif %}
-            <a href="/dia" class="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline">Administrar en DIA y Hitos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
+            <a href="/dia" class="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:underline">Administrar en DIA e Hitos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
           </div>
         </div>
 
@@ -108,7 +136,7 @@
                 <span>Inicio: {{ accion.fecha_inicio.strftime('%d/%m/%Y') if accion.fecha_inicio else '—' }}</span>
                 <span>Término: {{ accion.fecha_termino.strftime('%d/%m/%Y') if accion.fecha_termino else '—' }}</span>
                 {% if accion.financiamiento_sep %}<span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">Financiamiento SEP</span>{% endif %}
-                <span>Monto estimado: ${{ accion.monto_estimado if accion.monto_estimado is not none else 0 }}</span>
+                <span>Monto estimado: ${{ "{:,}".format(accion.monto_estimado if accion.monto_estimado is not none else 0).replace(",", ".") }}</span>
               </div>
 
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
@@ -126,16 +154,49 @@
                 </div>
                 <div class="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3">
                   <p class="font-medium text-slate-700">Talleres / Salidas Pedagógicas</p>
-                  {% if accion.talleres %}
-                    <ul class="mt-1.5 space-y-1 text-slate-600">
-                      {% for taller in accion.talleres %}
-                        <li><a href="/talleres/{{ taller.id }}" class="hover:underline"><span class="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-[#2563EB]">{{ {"TALLER": "Taller", "SALIDA_PEDAGOGICA": "Salida pedagógica"}.get(taller.tipo, taller.tipo) }}</span> {{ taller.nombre }}{% if taller.fecha_inicio %} · {{ taller.fecha_inicio.strftime('%d/%m/%Y') }}{% endif %}</a></li>
-                      {% endfor %}
-                    </ul>
+                  {% set requiere_talleres = true if accion.talleres else accion.tiene_talleres_salidas %}
+                  {% if requiere_talleres is true %}
+                    {% if accion.talleres %}
+                      <ul class="mt-1.5 space-y-1 text-slate-600">
+                        {% for taller in accion.talleres %}
+                          <li><a href="/talleres/{{ taller.id }}" class="hover:underline"><span class="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-medium text-[#2563EB]">{{ {"TALLER": "Taller", "SALIDA_PEDAGOGICA": "Salida pedagógica"}.get(taller.tipo, taller.tipo) }}</span> {{ taller.nombre }}{% if taller.fecha_inicio %} · {{ taller.fecha_inicio.strftime('%d/%m/%Y') }}{% endif %}</a></li>
+                        {% endfor %}
+                      </ul>
+                    {% else %}
+                      <p class="mt-1 text-slate-400">Sin talleres ni salidas asociados aún.</p>
+                    {% endif %}
+                    <a href="/talleres" class="mt-2 inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline">Ir a Talleres e Instrumentos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
+                  {% elif requiere_talleres is false %}
+                    <p class="mt-1 text-slate-400">No aplica: esta acción no requiere talleres ni salidas (p. ej., trabajo con funcionarios y plan local/reuniones).</p>
                   {% else %}
                     <p class="mt-1 text-slate-400">Sin talleres ni salidas asociados.</p>
                   {% endif %}
-                  <a href="/talleres" class="mt-2 inline-flex items-center gap-1 font-medium text-[#2563EB] hover:underline">Ir a Talleres e Instrumentos {{ icon("arrow-right", "w-4 h-4 shrink-0") }}</a>
+                  {% if puede_editar %}
+                    <div class="mt-3 border-t border-slate-200/70 pt-2.5">
+                      <p class="mb-1.5 flex items-center gap-1 text-slate-600">¿Requiere talleres o salidas pedagógicas? {{ info("Sí: la acción se ejecuta con talleres/salidas. No: la acción no lleva talleres (por ejemplo, solo trabajo con funcionarios, plan local y reuniones).") }}</p>
+                      <div class="flex items-center gap-2">
+                        <form method="post" action="/evaluar/acciones/{{ accion.id }}/talleres-requiere">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                          <input type="hidden" name="tiene_talleres_salidas" value="1" />
+                          <button type="submit" aria-pressed="{{ 'true' if requiere_talleres is true else 'false' }}" class="inline-flex h-7 items-center justify-center rounded-lg px-3 text-[11px] font-semibold transition-colors {% if requiere_talleres is true %}bg-[#2563EB] text-white hover:bg-[#1D4ED8]{% else %}border border-slate-200 bg-white text-slate-600 hover:bg-slate-50{% endif %}">Sí</button>
+                        </form>
+                        <form method="post" action="/evaluar/acciones/{{ accion.id }}/talleres-requiere">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                          <input type="hidden" name="tiene_talleres_salidas" value="0" />
+                          <button type="submit" aria-pressed="{{ 'true' if requiere_talleres is false else 'false' }}" class="inline-flex h-7 items-center justify-center rounded-lg px-3 text-[11px] font-semibold transition-colors {% if requiere_talleres is false %}bg-slate-700 text-white hover:bg-slate-800{% else %}border border-slate-200 bg-white text-slate-600 hover:bg-slate-50{% endif %}">No</button>
+                        </form>
+                        {% if requiere_talleres is true %}
+                          <span class="text-[11px] font-medium text-emerald-700">Sí requiere</span>
+                        {% elif requiere_talleres is false %}
+                          <span class="text-[11px] font-medium text-slate-500">No aplica</span>
+                        {% else %}
+                          <span class="text-[11px] font-medium text-amber-700">Sin definir</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                  {% elif requiere_talleres is not none %}
+                    <p class="mt-2 text-slate-500">Requiere talleres/salidas: <strong class="font-medium text-slate-700">{{ "Sí" if requiere_talleres else "No" }}</strong></p>
+                  {% endif %}
                 </div>
                 <div class="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3">
                   <p class="font-medium text-slate-700">Planes Locales y Reuniones</p>
@@ -165,7 +226,7 @@
                 {% set bp_ids_accion = accion.buenas_practicas | map(attribute='id') | list %}
                 <details class="rounded-lg border border-slate-200 p-3">
                   <summary class="cursor-pointer text-xs font-medium text-[#2563EB]">Editar acción PME</summary>
-                  <form method="post" action="/evaluar/acciones" class="mt-3 space-y-4">
+                  <form method="post" action="/evaluar/acciones" data-draft-key="accion-editar-{{ accion.id }}" class="mt-3 space-y-4">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                     <input type="hidden" name="estandar_seleccionado_id" value="{{ seleccion.id }}" />
                     <input type="hidden" name="accion_id" value="{{ accion.id }}" />
@@ -205,7 +266,15 @@
                       </div>
                       <div>
                         <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Monto estimado {{ info("Monto estimado en pesos (opcional).") }}</label>
-                        <input name="monto_estimado" type="number" min="0" value="{{ accion.monto_estimado if accion.monto_estimado is not none else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                        <input name="monto_estimado" type="text" inputmode="numeric" autocomplete="off" data-thousands value="{{ accion.monto_estimado if accion.monto_estimado is not none else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                      </div>
+                      <div>
+                        <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">¿Requiere talleres/salidas? {{ info("Sí si la acción lleva talleres o salidas pedagógicas. No si no aplica (por ejemplo, solo funcionarios, plan local y reuniones).") }}</label>
+                        <select name="tiene_talleres_salidas" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                          <option value="" {% if accion.tiene_talleres_salidas is none and not accion.talleres %}selected{% endif %}>Sin definir</option>
+                          <option value="1" {% if accion.tiene_talleres_salidas is true or accion.talleres %}selected{% endif %}>Sí</option>
+                          <option value="0" {% if accion.tiene_talleres_salidas is false and not accion.talleres %}selected{% endif %}>No</option>
+                        </select>
                       </div>
                       <div class="flex items-center gap-2 md:col-span-2">
                         <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
@@ -236,7 +305,7 @@
           {% if puede_editar %}
             <details class="rounded-lg border border-dashed border-blue-200 bg-blue-50/30 p-4">
               <summary class="cursor-pointer text-sm font-medium text-[#2563EB]">+ Nueva acción PME para este estándar</summary>
-              <form method="post" action="/evaluar/acciones" class="mt-4 space-y-4">
+              <form method="post" action="/evaluar/acciones" data-draft-key="accion-nueva-{{ seleccion.id }}" class="mt-4 space-y-4">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 <input type="hidden" name="estandar_seleccionado_id" value="{{ seleccion.id }}" />
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -271,7 +340,15 @@
                   </div>
                   <div>
                     <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Monto estimado {{ info("Monto estimado en pesos (opcional).") }}</label>
-                    <input name="monto_estimado" type="number" min="0" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                    <input name="monto_estimado" type="text" inputmode="numeric" autocomplete="off" data-thousands class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                  </div>
+                  <div>
+                    <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">¿Requiere talleres/salidas? {{ info("Sí si la acción lleva talleres o salidas pedagógicas. No si no aplica (por ejemplo, solo funcionarios, plan local y reuniones).") }}</label>
+                    <select name="tiene_talleres_salidas" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                      <option value="">Sin definir</option>
+                      <option value="1">Sí</option>
+                      <option value="0">No</option>
+                    </select>
                   </div>
                   <div class="flex items-center gap-2 md:col-span-2">
                     <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
@@ -301,4 +378,47 @@
       </section>
     {% endfor %}
   {% endif %}
+
+  <script src="/static/js/form-drafts.js"></script>
+  <script src="/static/js/thousands-format.js"></script>
+  <script>
+    (function () {
+      const steps = Array.from(document.querySelectorAll('[data-eval-step]'));
+      if (!steps.length) return;
+      const total = steps.length;
+      let current = 0;
+      const currentEl = document.querySelector('[data-eval-current]');
+      const totalEl = document.querySelector('[data-eval-total]');
+      const prevBtn = document.querySelector('[data-eval-prev]');
+      const nextBtn = document.querySelector('[data-eval-next]');
+      if (totalEl) totalEl.textContent = String(total);
+
+      function show(index) {
+        current = Math.max(0, Math.min(total - 1, index));
+        steps.forEach(function (step, i) {
+          step.classList.toggle('hidden', i !== current);
+        });
+        if (currentEl) currentEl.textContent = String(current + 1);
+        if (prevBtn) prevBtn.disabled = current === 0;
+        if (nextBtn) nextBtn.disabled = current === total - 1;
+        const active = steps[current];
+        if (active && active.id) {
+          try { history.replaceState(null, '', '#' + active.id); } catch (e) {}
+        }
+      }
+
+      // Abrir el paso indicado por el hash de la URL (p. ej. tras guardar).
+      function fromHash() {
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash) return 0;
+        const idx = steps.findIndex(function (s) { return s.id === hash; });
+        return idx >= 0 ? idx : 0;
+      }
+
+      if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function () { show(current + 1); });
+
+      show(fromHash());
+    })();
+  </script>
 {% endblock %}

@@ -1,8 +1,8 @@
 import re
 
-from app.models.core_auth import Usuario
+from app.models.core_auth import ModuloSistema, Rol, RolModuloPermiso, Usuario
 from app.models.nomina import Curso, Estudiante, Matricula
-from app.models.pme import CatalogoEstandar, PmeAccion, PmeEstandarSeleccionado, TallerSalida
+from app.models.pme import CatalogoEstandar, PmeAccion, PmeEstandarSeleccionado, TallerGasto, TallerSalida
 from app.models.talleres import InstrumentoEvaluacion, TallerResultado
 from app.services.appoderado_import import calcular_dv
 
@@ -391,3 +391,195 @@ def test_talleres_solo_lectura_y_csrf(client, db_session):
     assert r.status_code == 403
     utp = db_session.query(Usuario).filter_by(email="utp@pme.cl").first()
     assert utp is not None
+
+
+def test_accion_marcada_no_no_aparece_en_lista_de_talleres(client, db_session):
+    _login(client)
+    accion = _crear_accion(db_session, nombre="Reunion masiva")
+    # Sin definir: aparece en el desplegable.
+    r = client.get("/talleres")
+    assert "Reunion masiva" in r.text
+    # Marcada con "No" en Evaluar: desaparece y el POST es rechazado.
+    accion.tiene_talleres_salidas = False
+    db_session.commit()
+    r = client.get("/talleres")
+    assert r.status_code == 200
+    assert "Reunion masiva" not in r.text
+    csrf = _csrf(client, "/talleres")
+    r = client.post(
+        "/talleres",
+        data={"csrf_token": csrf, "pme_accion_id": str(accion.id), "nombre": "Taller indebido"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "no requiere talleres" in r.text
+    # Marcada con "Si": vuelve a aparecer.
+    accion.tiene_talleres_salidas = True
+    db_session.commit()
+    r = client.get("/talleres")
+    assert "Reunion masiva" in r.text
+
+
+def _fijar_nivel_presupuesto(db_session, nivel: int):
+    rol = db_session.query(Rol).filter_by(nombre="UTP").first()
+    modulo = db_session.query(ModuloSistema).filter_by(codigo="PRESUPUESTO").first()
+    assert rol is not None and modulo is not None
+    perm = (
+        db_session.query(RolModuloPermiso).filter_by(rol_id=rol.id, establecimiento_id=1, modulo_id=modulo.id).first()
+    )
+    assert perm is not None
+    perm.nivel = nivel
+    db_session.commit()
+
+
+def test_presupuesto_taller_gastos_y_monto_total_segun_nivel(client, db_session):
+    _login(client)
+    # UTP parte con PRESUPUESTO nivel 1 (solo lectura): el campo se muestra deshabilitado.
+    accion = _crear_accion(db_session)
+    r = client.get("/talleres")
+    assert 'name="presupuesto_asignado"' in r.text
+    assert "solo lectura" in r.text
+
+    # Con nivel 2 puede asignar presupuesto al crear y registrar gastos.
+    _fijar_nivel_presupuesto(db_session, 2)
+    csrf = _csrf(client, "/talleres")
+    r = client.post(
+        "/talleres",
+        data={
+            "csrf_token": csrf,
+            "pme_accion_id": str(accion.id),
+            "nombre": "Taller con presupuesto",
+            "presupuesto_asignado": "500.000",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    taller = db_session.query(TallerSalida).filter_by(nombre="Taller con presupuesto").first()
+    assert taller is not None and taller.presupuesto_asignado == 500000
+
+    r = client.get(f"/talleres/{taller.id}")
+    assert "Presupuesto y gastos" in r.text and "$500.000" in r.text
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/{taller.id}/gastos",
+        data={"csrf_token": csrf, "concepto": "Pasajes", "monto": "50.000", "fecha": "2026-03-05"},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    r = client.get(f"/talleres/{taller.id}")
+    assert "Pasajes" in r.text and "$50.000" in r.text and "$450.000" in r.text
+
+    # Monto total asignado en el Inicio.
+    csrf = _csrf(client, "/")
+    r = client.post(
+        "/talleres/presupuesto-total",
+        data={"csrf_token": csrf, "monto_total": "5.000.000"},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    r = client.get("/")
+    assert "monto total asignado" in r.text.lower()
+    assert "$5.000.000" in r.text and "$50.000" in r.text
+
+    # Nivel 1: ve los montos pero no puede editar ni agregar gastos.
+    _fijar_nivel_presupuesto(db_session, 1)
+    r = client.get(f"/talleres/{taller.id}")
+    assert "Presupuesto y gastos" in r.text and "Agregar gasto utilizado" not in r.text
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/{taller.id}/gastos",
+        data={"csrf_token": csrf, "concepto": "Otro", "monto": "1000"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 403
+    r = client.get("/")
+    assert "$5.000.000" in r.text and "Guardar monto total" not in r.text
+
+    # Editar el presupuesto asignado desde el detalle y eliminar un gasto (nivel 2).
+    _fijar_nivel_presupuesto(db_session, 2)
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/{taller.id}/presupuesto",
+        data={"csrf_token": csrf, "presupuesto_asignado": "600.000"},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    db_session.expire_all()
+    assert db_session.get(TallerSalida, taller.id).presupuesto_asignado == 600000
+    r = client.get("/")
+    assert "$600.000" in r.text  # Asignado a talleres se actualiza en el Inicio
+    gasto = db_session.query(TallerGasto).first()
+    assert gasto is not None
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/gastos/{gasto.id}/eliminar",
+        data={"csrf_token": csrf},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    assert db_session.query(TallerGasto).count() == 0
+    # Presupuesto negativo -> 400.
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/{taller.id}/presupuesto",
+        data={"csrf_token": csrf, "presupuesto_asignado": "-5"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400
+
+    # Nivel 0: no ve la seccion de presupuesto ni en el Inicio ni en el detalle.
+    _fijar_nivel_presupuesto(db_session, 0)
+    r = client.get("/")
+    assert "Presupuesto: monto total asignado" not in r.text
+    r = client.get(f"/talleres/{taller.id}")
+    assert "Presupuesto y gastos" not in r.text
+
+
+def test_publico_objetivo_estudiantes_docentes_otros(client, db_session):
+    _login(client)
+    accion = _crear_accion(db_session)
+    curso, _estudiantes = _crear_curso_estudiantes(db_session)
+    r = client.get("/talleres")
+    assert "¿Dirigido a estudiantes?" in r.text
+    assert "¿Es para docentes?" in r.text
+    assert "Profesional a cargo" in r.text
+    assert "Docente a cargo" not in r.text
+
+    def _crear(**overrides):
+        csrf = _csrf(client, "/talleres")
+        data = {
+            "csrf_token": csrf,
+            "pme_accion_id": str(accion.id),
+            "nombre": "Taller X",
+        }
+        data.update(overrides)
+        return client.post("/talleres", data=data, follow_redirects=False)
+
+    # Para estudiantes sin curso -> 400.
+    r = _crear(nombre="Para estudiantes sin curso", dirigido_estudiantes="si")
+    assert r.status_code == 400 and "debe seleccionar un curso" in r.text
+    # Para estudiantes con curso -> ESTUDIANTES.
+    r = _crear(nombre="Para estudiantes", dirigido_estudiantes="si", curso_id=str(curso.id))
+    assert r.status_code in (302, 303)
+    t1 = db_session.query(TallerSalida).filter_by(nombre="Para estudiantes").first()
+    assert t1 is not None and t1.publico_objetivo == "ESTUDIANTES" and t1.curso_id == curso.id
+    # No estudiantes, si docentes: el curso enviado se ignora.
+    r = _crear(
+        nombre="Para docentes",
+        dirigido_estudiantes="no",
+        es_para_docentes="si",
+        curso_id=str(curso.id),
+    )
+    assert r.status_code in (302, 303)
+    t2 = db_session.query(TallerSalida).filter_by(nombre="Para docentes").first()
+    assert t2 is not None and t2.publico_objetivo == "DOCENTES" and t2.curso_id is None
+    # No estudiantes, no docentes -> OTROS.
+    r = _crear(nombre="Para funcionarios", dirigido_estudiantes="no", es_para_docentes="no")
+    assert r.status_code in (302, 303)
+    t3 = db_session.query(TallerSalida).filter_by(nombre="Para funcionarios").first()
+    assert t3 is not None and t3.publico_objetivo == "OTROS" and t3.curso_id is None
+    # No estudiantes sin responder la segunda pregunta -> 400.
+    r = _crear(nombre="Sin segunda respuesta", dirigido_estudiantes="no")
+    assert r.status_code == 400 and "es para docentes" in r.text
+    # El detalle muestra el publico objetivo.
+    r = client.get(f"/talleres/{t2.id}")
+    assert "Público: Docentes" in r.text and "Profesional a cargo" in r.text

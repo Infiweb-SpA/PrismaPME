@@ -43,10 +43,12 @@ HITOS_DIA = [
 ]
 TRAMOS_INICIALES = [
     ("Insuficiente", 1.0, 3.9, 1),
-    ("Logrado", 4.0, 4.7, 2),
+    ("Parcialmente logrado", 4.0, 4.7, 2),
     ("Suficiente", 4.8, 5.4, 3),
-    ("Cumplidor", 5.5, 7.0, 4),
+    ("Logrado", 5.5, 7.0, 4),
+    ("No realizado", 0.0, 0.0, 5),
 ]
+NOMBRES_TRAMO = [nombre for nombre, _, _, _ in TRAMOS_INICIALES]
 AREAS = ["ACADEMICA", "SOCIOEMOCIONAL"]
 AREA_LABELS = {"ACADEMICA": "Académica", "SOCIOEMOCIONAL": "Socioemocional"}
 
@@ -131,6 +133,45 @@ def _asegurar_escala(db: Session, ctx: Contexto) -> list[EscalaTramoLogro]:
         .order_by(EscalaTramoLogro.nota_min)
         .all()
     )
+    if tramos:
+        # Migra la escala legada (Logrado 4.0-4.7 / Cumplidor 5.5-7.0) a los nuevos nombres.
+        por_nombre = {t.nombre: t for t in tramos}
+        actualizado = False
+        if "Cumplidor" in por_nombre or "Parcialmente logrado" not in por_nombre:
+            legado = por_nombre.get("Logrado")
+            # Solo renombra el tramo legado si aún tiene el rango 4.0-4.7.
+            if legado is not None and legado.nota_min == 4.0 and legado.nota_max == 4.7:
+                legado.nombre = "Parcialmente logrado"
+                actualizado = True
+            cumplidor = por_nombre.get("Cumplidor")
+            if cumplidor is not None:
+                cumplidor.nombre = "Logrado"
+                actualizado = True
+        nombres = {t.nombre for t in tramos}
+        if "No realizado" not in nombres:
+            db.add(
+                EscalaTramoLogro(
+                    establecimiento_id=ctx.establecimiento_id,
+                    anio_escolar_id=ctx.anio_escolar_id,
+                    nombre="No realizado",
+                    nota_min=0.0,
+                    nota_max=0.0,
+                    orden=5,
+                )
+            )
+            actualizado = True
+        if actualizado:
+            db.commit()
+            tramos = (
+                db.query(EscalaTramoLogro)
+                .filter(
+                    EscalaTramoLogro.establecimiento_id == ctx.establecimiento_id,
+                    EscalaTramoLogro.anio_escolar_id == ctx.anio_escolar_id,
+                )
+                .order_by(EscalaTramoLogro.nota_min)
+                .all()
+            )
+        return tramos
     if not tramos:
         for nombre, nota_min, nota_max, orden in TRAMOS_INICIALES:
             db.add(
@@ -252,6 +293,27 @@ def _render_dia(
         for hito in seleccion.hitos_dia:
             if hito.id in hito_estandares_ids:
                 hito_estandares_ids[hito.id].add(seleccion.id)
+    # Subdimensiones presentes entre los estándares seleccionados (para el Paso 2).
+    subdimensiones: list[dict] = []
+    por_subdimension: dict[str, dict] = {}
+    for seleccion in seleccionados:
+        clave = seleccion.estandar.subdimension
+        if clave not in por_subdimension:
+            por_subdimension[clave] = {
+                "nombre": clave,
+                "dimension": seleccion.estandar.dimension,
+                "seleccion_ids": [],
+                "codigos": [],
+            }
+            subdimensiones.append(por_subdimension[clave])
+        por_subdimension[clave]["seleccion_ids"].append(seleccion.id)
+        por_subdimension[clave]["codigos"].append(seleccion.estandar.codigo)
+    hito_subdimensiones_ids: dict[int, set[str]] = {h.id: set() for h in hitos}
+    for sub in subdimensiones:
+        ids_sub = set(sub["seleccion_ids"])
+        for hito in hitos:
+            if hito_estandares_ids[hito.id] & ids_sub:
+                hito_subdimensiones_ids[hito.id].add(sub["nombre"])
     evaluaciones = (
         db.query(DiaEvaluacion)
         .join(DiaHito, DiaEvaluacion.hito_id == DiaHito.id)
@@ -283,6 +345,8 @@ def _render_dia(
             "hitos": hitos,
             "seleccionados": seleccionados,
             "hito_estandares_ids": hito_estandares_ids,
+            "subdimensiones": subdimensiones,
+            "hito_subdimensiones_ids": hito_subdimensiones_ids,
             "evaluaciones": evaluaciones,
             "conteo_resultados": conteo_resultados,
             "cursos": _cursos_contexto(db, ctx),
@@ -349,6 +413,7 @@ def _render_escala(
         {
             "request": request,
             "tramos": tramos,
+            "nombres_tramo": NOMBRES_TRAMO,
             "puede_editar": dep["nivel"] >= 2,
             "guardado": request.query_params.get("guardado") == "1",
             "error": error,
@@ -371,40 +436,82 @@ async def guardar_hito(request: Request, hito_id: int, dep=Depends(dia_write), d
     hito = _hito_de_contexto(db, hito_id, ctx)
     if hito is None:
         raise HTTPException(status_code=404, detail="Hito DIA no encontrado")
-    try:
-        fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
-        fecha_cierre = _parse_fecha(form.get("fecha_cierre"))
-    except ValueError as exc:
-        return _render_dia(request, db, dep, error=str(exc), status_code=400)
-    if fecha_inicio and fecha_cierre and fecha_cierre < fecha_inicio:
-        return _render_dia(
-            request, db, dep, error="La fecha de cierre no puede ser anterior a la fecha de inicio.", status_code=400
-        )
-    ids_raw = form.getlist("estandares")
-    ids_seleccionados: set[int] = set()
-    for raw in ids_raw:
-        try:
-            ids_seleccionados.add(int(str(raw)))
-        except ValueError:
-            return _render_dia(request, db, dep, error="Estándar seleccionado inválido.", status_code=400)
+    modo = (_texto(form.get("modo")) or "").lower()
     seleccionados = _seleccionados_contexto(db, ctx)
-    ids_validos = {s.id for s in seleccionados}
-    if not ids_seleccionados.issubset(ids_validos):
-        return _render_dia(request, db, dep, error="Uno de los estándares no pertenece al contexto.", status_code=400)
-    hito.fecha_inicio = fecha_inicio
-    hito.fecha_cierre = fecha_cierre
-    for seleccion in seleccionados:
-        if seleccion.id in ids_seleccionados:
-            if hito not in seleccion.hitos_dia:
-                seleccion.hitos_dia.append(hito)
-        elif hito in seleccion.hitos_dia:
-            seleccion.hitos_dia.remove(hito)
+    if modo == "fechas":
+        try:
+            fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
+            fecha_cierre = _parse_fecha(form.get("fecha_cierre"))
+        except ValueError as exc:
+            return _render_dia(request, db, dep, error=str(exc), status_code=400)
+        if fecha_inicio and fecha_cierre and fecha_cierre < fecha_inicio:
+            return _render_dia(
+                request,
+                db,
+                dep,
+                error="La fecha de cierre no puede ser anterior a la fecha de inicio.",
+                status_code=400,
+            )
+        hito.fecha_inicio = fecha_inicio
+        hito.fecha_cierre = fecha_cierre
+        descripcion = f"Actualizó fechas del hito DIA {hito.numero_hito} ({hito.nombre})"
+    elif modo == "estandares":
+        subdimensiones_raw = [_texto(v) for v in form.getlist("subdimensiones")]
+        subs_validas = {s.estandar.subdimension for s in seleccionados}
+        if any(sub not in subs_validas for sub in subdimensiones_raw if sub):
+            return _render_dia(
+                request, db, dep, error="Una de las subdimensiones no pertenece al contexto.", status_code=400
+            )
+        subs_elegidas = {sub for sub in subdimensiones_raw if sub}
+        ids_seleccionados = {s.id for s in seleccionados if s.estandar.subdimension in subs_elegidas}
+        for seleccion in seleccionados:
+            if seleccion.id in ids_seleccionados:
+                if hito not in seleccion.hitos_dia:
+                    seleccion.hitos_dia.append(hito)
+            elif hito in seleccion.hitos_dia:
+                seleccion.hitos_dia.remove(hito)
+        descripcion = f"Actualizó subdimensiones del hito DIA {hito.numero_hito} ({hito.nombre})"
+    else:
+        try:
+            fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
+            fecha_cierre = _parse_fecha(form.get("fecha_cierre"))
+        except ValueError as exc:
+            return _render_dia(request, db, dep, error=str(exc), status_code=400)
+        if fecha_inicio and fecha_cierre and fecha_cierre < fecha_inicio:
+            return _render_dia(
+                request,
+                db,
+                dep,
+                error="La fecha de cierre no puede ser anterior a la fecha de inicio.",
+                status_code=400,
+            )
+        ids_raw = form.getlist("estandares")
+        ids_seleccionados = set()
+        for raw in ids_raw:
+            try:
+                ids_seleccionados.add(int(str(raw)))
+            except ValueError:
+                return _render_dia(request, db, dep, error="Estándar seleccionado inválido.", status_code=400)
+        ids_validos = {s.id for s in seleccionados}
+        if not ids_seleccionados.issubset(ids_validos):
+            return _render_dia(
+                request, db, dep, error="Uno de los estándares no pertenece al contexto.", status_code=400
+            )
+        hito.fecha_inicio = fecha_inicio
+        hito.fecha_cierre = fecha_cierre
+        for seleccion in seleccionados:
+            if seleccion.id in ids_seleccionados:
+                if hito not in seleccion.hitos_dia:
+                    seleccion.hitos_dia.append(hito)
+            elif hito in seleccion.hitos_dia:
+                seleccion.hitos_dia.remove(hito)
+        descripcion = f"Actualizó hito DIA {hito.numero_hito} ({hito.nombre})"
     registrar_evento_sesion(
         db,
         request,
         accion="EDITÓ",
         modulo_codigo="DIA_HITOS",
-        descripcion=f"Actualizó hito DIA {hito.numero_hito} ({hito.nombre})",
+        descripcion=descripcion,
     )
     db.commit()
     request.session["csrf_token"] = new_csrf_token()
@@ -687,6 +794,18 @@ def _validar_tramo(
 ) -> str | None:
     if not nombre:
         return "El nombre del tramo es obligatorio."
+    # "No realizado" no corresponde a un rango de notas: se guarda como 0.0-0.0.
+    if nombre == "No realizado":
+        consulta_nr = db.query(EscalaTramoLogro).filter(
+            EscalaTramoLogro.establecimiento_id == ctx.establecimiento_id,
+            EscalaTramoLogro.anio_escolar_id == ctx.anio_escolar_id,
+            EscalaTramoLogro.nombre == "No realizado",
+        )
+        if tramo_id is not None:
+            consulta_nr = consulta_nr.filter(EscalaTramoLogro.id != tramo_id)
+        if consulta_nr.first() is not None:
+            return "Ya existe un tramo con el nombre 'No realizado'."
+        return None
     if nota_min is None or nota_max is None:
         return "Debe indicar la nota mínima y máxima del tramo."
     if not (1.0 <= nota_min <= 7.0) or not (1.0 <= nota_max <= 7.0):
@@ -722,6 +841,8 @@ async def crear_tramo(request: Request, dep=Depends(dia_write), db: Session = De
     error = _validar_tramo(db, ctx, tramo_id=None, nombre=nombre, nota_min=nota_min, nota_max=nota_max)
     if error:
         return _render_escala(request, db, dep, error=error, status_code=400)
+    if nombre == "No realizado":
+        nota_min, nota_max = 0.0, 0.0
     assert nota_min is not None and nota_max is not None
     max_orden = (
         db.query(func.max(EscalaTramoLogro.orden))
@@ -771,6 +892,8 @@ async def actualizar_tramo(request: Request, tramo_id: int, dep=Depends(dia_writ
     error = _validar_tramo(db, ctx, tramo_id=tramo.id, nombre=nombre, nota_min=nota_min, nota_max=nota_max)
     if error:
         return _render_escala(request, db, dep, error=error, status_code=400)
+    if nombre == "No realizado":
+        nota_min, nota_max = 0.0, 0.0
     assert nota_min is not None and nota_max is not None
     tramo.nombre = nombre
     tramo.nota_min = nota_min

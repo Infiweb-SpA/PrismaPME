@@ -87,6 +87,61 @@
     </div>
   </div>
 
+  {% if presupuesto_nivel >= 1 %}
+  <section id="presupuesto-total" class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Presupuesto: monto total asignado</h2>
+        <p class="mt-1 text-sm text-slate-500">Monto total asignado al establecimiento y año en curso (ingreso manual). Su visibilidad y edición dependen del nivel del permiso <strong class="font-medium text-slate-700">Presupuesto y Gastos</strong> definido en la matriz de roles: nivel 1 ve, nivel 2 edita.</p>
+      </div>
+      {{ info("Defina estos niveles en Accesos y Roles, en la matriz de permisos del rol por establecimiento (modulo Presupuesto y Gastos).") }}
+    </div>
+
+    {% if presupuesto_error %}
+      <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ icon("alert-triangle", "w-4 h-4 shrink-0 mt-0.5") }}
+        <span>El monto total asignado no es válido. Ingrese solo números (puede usar puntos de miles, ej.: 1.000.000).</span>
+      </div>
+    {% endif %}
+    {% if guardado %}
+      <div class="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+        {{ icon("circle-check", "w-4 h-4 shrink-0") }}
+        Cambios guardados correctamente.
+      </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+      <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+        <p class="text-xs font-medium text-slate-500">Monto total asignado</p>
+        <p class="mt-1 text-lg font-bold text-slate-900">{% if presupuesto_monto_total is not none %}${{ "{:,}".format(presupuesto_monto_total).replace(",", ".") }}{% else %}Sin asignar{% endif %}</p>
+      </div>
+      <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+        <p class="text-xs font-medium text-slate-500">Asignado a talleres/salidas</p>
+        <p class="mt-1 text-lg font-bold text-slate-900">${{ "{:,}".format(presupuesto_talleres_total).replace(",", ".") }}</p>
+        {% if presupuesto_talleres_total == 0 %}<p class="mt-1 text-[11px] text-slate-400">Aún no hay talleres de este establecimiento/año con presupuesto asignado. Asígnelo al crear un taller o desde su detalle.</p>{% endif %}
+      </div>
+      <div class="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3">
+        <p class="text-xs font-medium text-slate-500">Total gastado en talleres</p>
+        <p class="mt-1 text-lg font-bold text-slate-900">${{ "{:,}".format(presupuesto_gastado_total).replace(",", ".") }}</p>
+        {% if presupuesto_gastado_total == 0 %}<p class="mt-1 text-[11px] text-slate-400">Aún no hay gastos registrados en talleres de este establecimiento/año. Agréguelos desde el detalle de cada taller.</p>{% endif %}
+      </div>
+    </div>
+
+    {% if presupuesto_nivel >= 2 %}
+      <form method="post" action="/talleres/presupuesto-total" class="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+        <div class="w-full max-w-xs">
+          <label for="monto_total" class="mb-1.5 flex items-center gap-1 text-sm font-medium text-slate-700">Monto total asignado {{ info("Monto total en pesos asignado al establecimiento para el año en curso. Ingreselo a mano; puede usar puntos de miles.") }}</label>
+          <input id="monto_total" type="text" inputmode="numeric" autocomplete="off" data-thousands name="monto_total" value="{{ presupuesto_monto_total if presupuesto_monto_total is not none else '' }}" placeholder="Ej: 5.000.000" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+        </div>
+        <button type="submit" class="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-blue-500/30">Guardar monto total</button>
+      </form>
+    {% else %}
+      <p class="text-xs text-slate-500">Su nivel de acceso a Presupuesto y Gastos es de solo lectura: puede ver los montos, pero no editarlos.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     <section class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
       <div class="flex items-start justify-between gap-2">
@@ -163,4 +218,5 @@
       </div>
     </section>
   </div>
+  <script src="/static/js/thousands-format.js"></script>
 {% endblock %}

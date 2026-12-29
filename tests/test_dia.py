@@ -103,13 +103,19 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
 
     r = client.get("/dia")
     assert r.status_code == 200
-    assert "DIA y Hitos" in r.text
+    assert "DIA e Hitos" in r.text
     assert "Hito 1: Diagnóstico" in r.text
     assert "Provisorio" not in r.text
     hitos = db_session.query(DiaHito).order_by(DiaHito.numero_hito).all()
     assert [h.numero_hito for h in hitos] == [1, 2, 3]
     tramos = db_session.query(EscalaTramoLogro).order_by(EscalaTramoLogro.nota_min).all()
-    assert [t.nombre for t in tramos] == ["Insuficiente", "Logrado", "Suficiente", "Cumplidor"]
+    assert [t.nombre for t in tramos] == [
+        "No realizado",
+        "Insuficiente",
+        "Parcialmente logrado",
+        "Suficiente",
+        "Logrado",
+    ]
 
     # Guardar fechas y estándares del hito.
     csrf = _csrf(client, "/dia")
@@ -204,7 +210,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     resultado = db_session.query(DiaResultadoEstudiante).first()
     assert resultado is not None
     assert resultado.puntaje_o_nota == 5.8
-    assert resultado.tramo_clasificacion == "Cumplidor"
+    assert resultado.tramo_clasificacion == "Logrado"
     assert resultado.habilidades_detalle_json == '{"comprension": "logrado"}'
 
     # Actualizar el mismo resultado usando porcentaje.
@@ -249,7 +255,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     db_session.expire_all()
     resultados = db_session.query(DiaResultadoEstudiante).order_by(DiaResultadoEstudiante.estudiante_id).all()
     assert len(resultados) == 2
-    assert resultados[0].tramo_clasificacion == "Logrado"
+    assert resultados[0].tramo_clasificacion == "Parcialmente logrado"
     assert resultados[1].tramo_clasificacion == "Insuficiente"
 
     # Importación con errores no cambia datos.
@@ -264,7 +270,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     assert r.status_code == 200
     assert "No se importaron resultados" in r.text
     assert "debe ser numérico" in r.text
-    assert db_session.query(DiaResultadoEstudiante).first().tramo_clasificacion == "Logrado"
+    assert db_session.query(DiaResultadoEstudiante).first().tramo_clasificacion == "Parcialmente logrado"
 
     # Plantilla, exportación y vista del detalle con resultados.
     r = client.get(f"/dia/evaluaciones/{evaluacion.id}/plantilla")
@@ -273,7 +279,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     r = client.get(f"/dia/evaluaciones/{evaluacion.id}/resultados/export")
     assert r.status_code == 200
     assert "text/csv" in r.headers["content-type"]
-    assert _run("12345678") in r.text and "Logrado" in r.text
+    assert _run("12345678") in r.text and "Parcialmente logrado" in r.text
     r = client.get(f"/dia/evaluaciones/{evaluacion.id}")
     assert "Estudiante 1" in r.text and "Estudiante 2" in r.text
     r = client.get("/dia")
@@ -300,7 +306,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     assert r.status_code == 200
     assert "Escala de tramos de logro DIA" in r.text
     tramo_insuf = db_session.query(EscalaTramoLogro).filter_by(nombre="Insuficiente").first()
-    tramo_cumplidor = db_session.query(EscalaTramoLogro).filter_by(nombre="Cumplidor").first()
+    tramo_cumplidor = db_session.query(EscalaTramoLogro).filter_by(nombre="Logrado").first()
     assert tramo_insuf is not None and tramo_cumplidor is not None
     csrf = _csrf(client, "/dia/escala")
     r = client.post(
@@ -315,7 +321,7 @@ def test_dia_flujo_completo_hitos_evaluacion_resultados_importacion_y_escala(cli
     csrf = _csrf(client, "/dia/escala")
     r = client.post(
         f"/dia/escala/{tramo_cumplidor.id}",
-        data={"csrf_token": csrf, "nombre": "Cumplidor", "nota_min": "5.5", "nota_max": "6.5"},
+        data={"csrf_token": csrf, "nombre": "Logrado", "nota_min": "5.5", "nota_max": "6.5"},
         follow_redirects=False,
     )
     assert r.status_code == 303
@@ -453,7 +459,7 @@ def test_dia_validaciones_y_errores(client, db_session):
 
     # Escala: validaciones de edición y creación.
     csrf = _csrf(client, "/dia/escala")
-    tramo = db_session.query(EscalaTramoLogro).order_by(EscalaTramoLogro.nota_min).first()
+    tramo = db_session.query(EscalaTramoLogro).filter_by(nombre="Insuficiente").first()
     assert tramo is not None
 
     def _post_escala(path: str, **overrides):
@@ -493,7 +499,7 @@ def test_dia_solo_lectura_y_csrf(client, db_session):
     r = client.get("/dia")
     assert r.status_code == 200
     assert "Nueva evaluación DIA" not in r.text
-    assert "DIA y Hitos" in r.text
+    assert "DIA e Hitos" in r.text
     r = client.get("/dia/escala")
     assert r.status_code == 200
     assert "Guardar tramo" not in r.text
@@ -554,3 +560,80 @@ def test_dia_importacion_archivo_grande_y_csv_invalido(client, db_session):
     assert r.status_code == 200
     assert "supera el tamaño máximo" in r.text
     assert json.loads('{"ok": true}')["ok"] is True
+
+
+def test_dia_paso_a_paso_fechas_y_subdimensiones(client, db_session):
+    _login(client)
+    seleccion = _crear_seleccion(db_session)  # 1.1, subdimension "Liderazgo del sostenedor"
+    r = client.get("/dia")
+    assert r.status_code == 200
+    assert "Paso 1: Fechas de los hitos DIA" in r.text
+    assert "Paso 2: Subdimensiones por hito" in r.text
+    assert 'name="subdimensiones"' in r.text
+    hito1 = db_session.query(DiaHito).order_by(DiaHito.numero_hito).first()
+    assert hito1 is not None
+
+    # Paso 1: solo fechas, no toca vinculos.
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        f"/dia/hitos/{hito1.id}",
+        data={
+            "csrf_token": csrf,
+            "modo": "fechas",
+            "fecha_inicio": "2026-03-01",
+            "fecha_cierre": "2026-03-31",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    db_session.expire_all()
+    hito1 = db_session.get(DiaHito, hito1.id)
+    assert hito1 is not None and hito1.fecha_inicio is not None and hito1.fecha_cierre is not None
+    assert db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia == []
+
+    # Paso 2: subdimensiones; vincula el estandar y conserva las fechas.
+    sub = seleccion.estandar_id
+    estandar = db_session.query(CatalogoEstandar).filter_by(id=sub).first()
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        f"/dia/hitos/{hito1.id}",
+        data={"csrf_token": csrf, "modo": "estandares", "subdimensiones": [estandar.subdimension]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    db_session.expire_all()
+    assert [h.id for h in db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia] == [hito1.id]
+    assert db_session.get(DiaHito, hito1.id).fecha_inicio is not None
+
+    # Subdimension invalida -> 400.
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        f"/dia/hitos/{hito1.id}",
+        data={"csrf_token": csrf, "modo": "estandares", "subdimensiones": ["No existe"]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "subdimensiones no pertenece" in r.text
+
+
+def test_escala_legada_se_migra_a_cinco_estados(client, db_session):
+    _login(client)
+    # Escala legada manual (Logrado 4.0-4.7 y Cumplidor 5.5-7.0) sin "No realizado".
+    db_session.add_all(
+        [
+            EscalaTramoLogro(
+                establecimiento_id=1, anio_escolar_id=1, nombre="Logrado", nota_min=4.0, nota_max=4.7, orden=2
+            ),
+            EscalaTramoLogro(
+                establecimiento_id=1, anio_escolar_id=1, nombre="Cumplidor", nota_min=5.5, nota_max=7.0, orden=4
+            ),
+        ]
+    )
+    db_session.commit()
+    r = client.get("/dia/escala")
+    assert r.status_code == 200
+    db_session.expire_all()
+    nombres = {t.nombre for t in db_session.query(EscalaTramoLogro).all()}
+    assert "Parcialmente logrado" in nombres
+    assert "Logrado" in nombres
+    assert "No realizado" in nombres
+    assert "Cumplidor" not in nombres

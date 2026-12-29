@@ -5,9 +5,12 @@ from pathlib import Path
 import pytest
 
 from app.models.core_auth import AnioEscolar, EstadoAnio, Usuario
+from app.models.dia import DiaEvaluacion
+from app.models.nomina import Curso
 from app.models.pme import (
     CatalogoBuenaPractica,
     CatalogoEstandar,
+    DiaHito,
     PmeAccion,
     PmeEstandarSeleccionado,
 )
@@ -114,6 +117,12 @@ def test_seleccion_guardar_y_actualizar(client, db_session):
     assert "1.1" in r.text and "1.2" in r.text
     assert "Hitos DIA vinculados" in r.text
     assert "Provisorio" not in r.text
+    # Los formularios conservan borrador al guardar el otro (meta <-> acciones).
+    assert 'data-draft-key="meta-' in r.text
+    assert 'data-draft-key="accion-nueva-' in r.text
+    assert "/static/js/form-drafts.js" in r.text
+    assert 'data-thousands' in r.text
+    assert "/static/js/thousands-format.js" in r.text
 
     # Actualizar selección: sale 1.1, entra 2.1 y se mantiene 1.2.
     csrf = _csrf(client, "/evaluar/seleccion")
@@ -192,7 +201,7 @@ def test_acciones_meta_hitos_y_vinculos(client, db_session):
             "fecha_inicio": "2026-03-01",
             "fecha_termino": "2026-06-30",
             "estado": "EN_CURSO",
-            "monto_estimado": "150000",
+            "monto_estimado": "150.000",
             "financiamiento_sep": "1",
             "buenas_practicas": [str(bp.id)],
         },
@@ -338,3 +347,144 @@ def test_evaluar_ano_cerrado_degrada_a_solo_lectura(client, db_session):
         follow_redirects=False,
     )
     assert r.status_code == 403
+
+
+def test_sync_estandares_desde_hitos_al_cargar_seleccion(client, db_session):
+    _login(client)
+    estandar = db_session.query(CatalogoEstandar).filter_by(codigo="1.1").first()
+    assert estandar is not None
+    seleccion = PmeEstandarSeleccionado(
+        establecimiento_id=1, anio_escolar_id=1, anio_ciclo_pme=1, estandar_id=estandar.id
+    )
+    db_session.add(seleccion)
+    db_session.flush()
+    hito = DiaHito(establecimiento_id=1, anio_escolar_id=1, numero_hito=1, nombre="Diagnóstico")
+    db_session.add(hito)
+    db_session.flush()
+    seleccion.hitos_dia.append(hito)
+    # Evaluación DIA referenciando un estándar de otra subdimensión para cubrir esa rama.
+    otro = db_session.query(CatalogoEstandar).filter_by(codigo="2.1").first()
+    assert otro is not None
+    otra_seleccion = PmeEstandarSeleccionado(
+        establecimiento_id=1, anio_escolar_id=1, anio_ciclo_pme=1, estandar_id=otro.id
+    )
+    db_session.add(otra_seleccion)
+    db_session.flush()
+    curso = Curso(establecimiento_id=1, anio_escolar_id=1, codigo_curso="4A", nivel="4° Básico", letra="A")
+    db_session.add(curso)
+    db_session.flush()
+    evaluacion = DiaEvaluacion(
+        hito_id=hito.id,
+        curso_id=curso.id,
+        area="ACADEMICA",
+        asignatura_o_dimension="Leng",
+        estandar_id=otro.id,
+    )
+    db_session.add(evaluacion)
+    db_session.commit()
+    
+    r = client.get("/evaluar/seleccion")
+    assert r.status_code == 200
+    db_session.expire_all()
+    seleccionados = db_session.query(PmeEstandarSeleccionado).all()
+    codigos = {s.estandar.codigo for s in seleccionados}
+    # Subdimensión de 1.1 expandida (6 estándares) y la de 2.1.
+    assert {"1.1", "1.2", "1.3", "1.4", "1.5", "1.6"}.issubset(codigos)
+    assert "2.1" in codigos
+    # Los checkboxes de los auto-agregados aparecen marcados.
+    assert r.text.count('name="estandares" value=') == 58
+
+
+def test_no_se_puede_desmarcar_estandar_con_hito_dia(client, db_session):
+    _login(client)
+    estandar = db_session.query(CatalogoEstandar).filter_by(codigo="1.1").first()
+    assert estandar is not None
+    seleccion = PmeEstandarSeleccionado(
+        establecimiento_id=1, anio_escolar_id=1, anio_ciclo_pme=1, estandar_id=estandar.id
+    )
+    db_session.add(seleccion)
+    db_session.flush()
+    hito = DiaHito(establecimiento_id=1, anio_escolar_id=1, numero_hito=1, nombre="Diagnóstico")
+    db_session.add(hito)
+    db_session.flush()
+    seleccion.hitos_dia.append(hito)
+    db_session.commit()
+
+    csrf = _csrf(client, "/evaluar/seleccion")
+    r = client.post(
+        "/evaluar/seleccion",
+        data={"csrf_token": csrf, "anio_ciclo_pme": "1"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400
+    assert "hitos DIA" in r.text
+
+
+def test_accion_talleres_requiere_si_no(client, db_session):
+    _login(client)
+    estandar = db_session.query(CatalogoEstandar).filter_by(codigo="1.1").first()
+    assert estandar is not None
+    csrf = _csrf(client, "/evaluar/seleccion")
+    client.post(
+        "/evaluar/seleccion",
+        data={"csrf_token": csrf, "anio_ciclo_pme": "1", "estandares": [str(estandar.id)]},
+    )
+    se = db_session.query(PmeEstandarSeleccionado).first()
+    assert se is not None
+    csrf = _csrf(client, "/evaluar/despliegue")
+    r = client.post(
+        "/evaluar/acciones",
+        data={
+            "csrf_token": csrf,
+            "estandar_seleccionado_id": str(se.id),
+            "nombre": "Acción solo funcionarios",
+            "tiene_talleres_salidas": "0",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    db_session.expire_all()
+    accion = db_session.query(PmeAccion).first()
+    assert accion is not None and accion.tiene_talleres_salidas is False
+
+    r = client.get("/evaluar/despliegue")
+    assert "¿Requiere talleres o salidas pedagógicas?" in r.text
+    assert "No aplica: esta acción no requiere talleres" in r.text
+    assert "Ir a Talleres e Instrumentos" not in r.text
+
+    # Boton Si.
+    csrf = _csrf(client, "/evaluar/despliegue")
+    r = client.post(
+        f"/evaluar/acciones/{accion.id}/talleres-requiere",
+        data={"csrf_token": csrf, "tiene_talleres_salidas": "1"},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    db_session.expire_all()
+    assert db_session.get(PmeAccion, accion.id).tiene_talleres_salidas is True
+
+    # Boton No otra vez.
+    csrf = _csrf(client, "/evaluar/despliegue")
+    r = client.post(
+        f"/evaluar/acciones/{accion.id}/talleres-requiere",
+        data={"csrf_token": csrf, "tiene_talleres_salidas": "0"},
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    db_session.expire_all()
+    assert db_session.get(PmeAccion, accion.id).tiene_talleres_salidas is False
+
+    # Valor invalido -> 400; accion inexistente -> 404.
+    csrf = _csrf(client, "/evaluar/despliegue")
+    r = client.post(
+        f"/evaluar/acciones/{accion.id}/talleres-requiere",
+        data={"csrf_token": csrf, "tiene_talleres_salidas": "quiza"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400
+    r = client.post(
+        "/evaluar/acciones/9999/talleres-requiere",
+        data={"csrf_token": csrf, "tiene_talleres_salidas": "1"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 404

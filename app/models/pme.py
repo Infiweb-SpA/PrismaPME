@@ -151,6 +151,8 @@ class PmeAccion(Base):
     financiamiento_sep: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     monto_estimado: Mapped[int | None] = mapped_column(Integer, nullable=True)
     estado: Mapped[str] = mapped_column(String(30), default="EN_PREPARACION", nullable=False)
+    # None = sin definir; True = requiere talleres/salidas; False = no aplica (solo funcionarios/plan local).
+    tiene_talleres_salidas: Mapped[bool | None] = mapped_column(Boolean, default=None, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     estandar_seleccionado: Mapped[PmeEstandarSeleccionado] = relationship(back_populates="acciones")
@@ -181,11 +183,32 @@ class TallerSalida(Base):
     )
     fecha_inicio: Mapped[date | None] = mapped_column(Date, nullable=True)
     fecha_termino: Mapped[date | None] = mapped_column(Date, nullable=True)
+    presupuesto_asignado: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # ESTUDIANTES | DOCENTES | OTROS (None = sin definir, talleres legados).
+    publico_objetivo: Mapped[str | None] = mapped_column(String(30), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     accion: Mapped[PmeAccion] = relationship(back_populates="talleres")
     curso: Mapped[Curso | None] = relationship("Curso")
     docente: Mapped[Usuario | None] = relationship("Usuario")
+    gastos: Mapped[list["TallerGasto"]] = relationship(
+        back_populates="taller", cascade="all, delete-orphan", order_by="TallerGasto.id"
+    )
+
+
+class TallerGasto(Base):
+    __tablename__ = "talleres_gastos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    taller_id: Mapped[int] = mapped_column(
+        ForeignKey("talleres_salidas.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    concepto: Mapped[str] = mapped_column(String(200), nullable=False)
+    monto: Mapped[int] = mapped_column(Integer, nullable=False)
+    fecha: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    taller: Mapped[TallerSalida] = relationship(back_populates="gastos")
 
 
 class PlanLocal(Base):

@@ -47,6 +47,9 @@
                 <option value="{{ accion.id }}">{{ accion.estandar_seleccionado.estandar.codigo }} · {{ accion.nombre }}</option>
               {% endfor %}
             </select>
+            {% if not acciones %}
+              <p class="mt-1 text-[11px] text-slate-400">No hay acciones PME disponibles: las marcadas con «No» en Talleres/Salidas (Evaluar) no aparecen en esta lista.</p>
+            {% endif %}
           </div>
           <div>
             <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Tipo {{ info("Indique si corresponde a un taller o a una salida pedagógica.") }}</label>
@@ -63,14 +66,31 @@
             <textarea name="descripcion" rows="2" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"></textarea>
           </div>
           <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso objetivo del taller o salida (opcional).") }}</label>
-            <select name="curso_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-              <option value="">Sin curso específico</option>
+            <label for="dirigido_estudiantes" class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">¿Dirigido a estudiantes? {{ info("Si la respuesta es Sí, debe indicar el curso. Si es No, se preguntará si es para docentes.") }}</label>
+            <select id="dirigido_estudiantes" name="dirigido_estudiantes" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              <option value="">Seleccione</option>
+              <option value="si">Sí</option>
+              <option value="no">No</option>
+            </select>
+          </div>
+          <div id="pregunta-docentes-wrap" class="hidden">
+            <label for="es_para_docentes" class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">¿Es para docentes? {{ info("Si no es para estudiantes: Sí si está dirigido a docentes; No si está dirigido a otros profesionales o funcionarios.") }}</label>
+            <select id="es_para_docentes" name="es_para_docentes" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              <option value="">Seleccione</option>
+              <option value="si">Sí, para docentes</option>
+              <option value="no">No, para otros/funcionarios</option>
+            </select>
+          </div>
+          <input type="hidden" name="publico_objetivo" id="publico_objetivo" value="" />
+          <div id="curso-wrap" class="hidden">
+            <label for="curso_id" class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso objetivo del taller o salida (solo aplica cuando está dirigido a estudiantes).") }}</label>
+            <select id="curso_id" name="curso_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+              <option value="">Seleccione un curso</option>
               {% for curso in cursos %}<option value="{{ curso.id }}">{{ curso.codigo_curso }} · {{ curso.nivel }} {{ curso.letra }}</option>{% endfor %}
             </select>
           </div>
           <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Docente a cargo {{ info("Docente responsable del taller o salida (opcional).") }}</label>
+            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Profesional a cargo {{ info("Profesional responsable del taller o salida (opcional).") }}</label>
             <select name="docente_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
               <option value="">Sin asignar</option>
               {% for usuario in usuarios %}<option value="{{ usuario.id }}">{{ usuario.nombre }}</option>{% endfor %}
@@ -84,6 +104,13 @@
             <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha término {{ info("Fecha de término del taller o salida (opcional).") }}</label>
             <input type="date" name="fecha_termino" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
           </div>
+          {% if presupuesto_nivel >= 1 %}
+            <div class="md:col-span-2">
+              <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Presupuesto destinado {{ info("Monto en pesos destinado a este taller o salida (opcional). Solo se guarda con nivel de edición del permiso Presupuesto y Gastos; con nivel de lectura se muestra deshabilitado.") }}</label>
+              <input type="text" inputmode="numeric" autocomplete="off" data-thousands name="presupuesto_asignado" placeholder="Ej: 500.000" {% if presupuesto_nivel < 2 %}disabled{% endif %} class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 disabled:bg-[#F8FAFC] disabled:text-slate-400" />
+              {% if presupuesto_nivel < 2 %}<p class="mt-1 text-[11px] text-slate-400">Su nivel de acceso a Presupuesto y Gastos es de solo lectura.</p>{% endif %}
+            </div>
+          {% endif %}
         </div>
         <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Crear taller / salida</button>
       </form>
@@ -101,8 +128,8 @@
           <tr>
             <th class="px-4 py-3">Taller / Salida</th>
             <th class="px-4 py-3">Acción PME</th>
-            <th class="px-4 py-3">Curso</th>
-            <th class="px-4 py-3">Docente</th>
+            <th class="px-4 py-3">Público / Curso</th>
+            <th class="px-4 py-3">Profesional a cargo</th>
             <th class="px-4 py-3">Fechas</th>
             <th class="px-4 py-3 text-center">Resultados</th>
             <th class="px-4 py-3 text-right">Detalle</th>
@@ -119,7 +146,7 @@
               <span class="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB]">{{ taller.accion.estandar_seleccionado.estandar.codigo }}</span>
               <p class="mt-1 text-xs text-slate-600">{{ taller.accion.nombre }}</p>
             </td>
-            <td class="px-4 py-3 text-slate-700">{{ taller.curso.codigo_curso if taller.curso else 'Sin curso específico' }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ publico_objetivo_labels.get(taller.publico_objetivo, taller.publico_objetivo or 'Sin definir') }}{% if taller.publico_objetivo == 'ESTUDIANTES' or (not taller.publico_objetivo and taller.curso) %} · {{ taller.curso.codigo_curso if taller.curso else 'Sin curso' }}{% endif %}</td>
             <td class="px-4 py-3 text-slate-700">{{ taller.docente.nombre if taller.docente else 'Sin asignar' }}</td>
             <td class="px-4 py-3 text-xs text-slate-500">
               Inicio: {{ taller.fecha_inicio.strftime('%d/%m/%Y') if taller.fecha_inicio else '—' }}<br />
@@ -139,4 +166,28 @@
       </table>
     </div>
   </div>
+  <script>
+    (function () {
+      var dirigido = document.getElementById('dirigido_estudiantes');
+      var paraDocentesWrap = document.getElementById('pregunta-docentes-wrap');
+      var paraDocentes = document.getElementById('es_para_docentes');
+      var cursoWrap = document.getElementById('curso-wrap');
+      var cursoSel = document.getElementById('curso_id');
+      var publicoInput = document.getElementById('publico_objetivo');
+      if (!dirigido || !cursoWrap || !publicoInput) return;
+      function sync() {
+        var esEstudiantes = dirigido.value === 'si';
+        var noEsEstudiantes = dirigido.value === 'no';
+        cursoWrap.classList.toggle('hidden', !esEstudiantes);
+        if (cursoSel) cursoSel.required = esEstudiantes;
+        if (paraDocentesWrap) paraDocentesWrap.classList.toggle('hidden', !noEsEstudiantes);
+        if (paraDocentes) paraDocentes.required = noEsEstudiantes;
+        publicoInput.value = esEstudiantes ? 'ESTUDIANTES' : (noEsEstudiantes && paraDocentes && paraDocentes.value === 'si' ? 'DOCENTES' : (noEsEstudiantes && paraDocentes && paraDocentes.value === 'no' ? 'OTROS' : ''));
+      }
+      dirigido.addEventListener('change', sync);
+      if (paraDocentes) paraDocentes.addEventListener('change', sync);
+      sync();
+    })();
+  </script>
+  <script src="/static/js/thousands-format.js"></script>
 {% endblock %}

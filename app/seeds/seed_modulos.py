@@ -6,10 +6,11 @@ MODULOS = [
     ("ADMIN_RBAC", "Accesos y Roles", "/admin", 0),
     ("NOMINA", "Nómina (Appoderado)", "/nomina", 1),
     ("EVALUAR_PME", "Evaluar (PME)", "/evaluar", 2),
-    ("DIA_HITOS", "DIA y Hitos", "/dia", 3),
+    ("DIA_HITOS", "DIA e Hitos", "/dia", 3),
     ("PLANES_LOCALES", "Planes Locales y Actas", "/planes-locales", 4),
     ("TALLERES_EVAL", "Talleres e Instrumentos", "/talleres", 5),
     ("REPORTES_COMP", "Reportes y Comparativas", "/reportes", 6),
+    ("PRESUPUESTO", "Presupuesto y Gastos", "/", 7),
 ]
 
 

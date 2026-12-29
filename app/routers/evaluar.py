@@ -9,9 +9,11 @@ from app.core.database import get_db
 from app.core.rbac import Contexto, require_module_permission
 from app.core.security import constant_time_compare, new_csrf_token
 from app.models.core_auth import AnioEscolar, Usuario, UsuarioEstablecimientoRol
+from app.models.dia import DiaEvaluacion
 from app.models.pme import (
     CatalogoBuenaPractica,
     CatalogoEstandar,
+    DiaHito,
     PlanLocal,
     PmeAccion,
     PmeEstandarSeleccionado,
@@ -24,6 +26,7 @@ evaluar_read = require_module_permission("EVALUAR_PME", 1)
 evaluar_write = require_module_permission("EVALUAR_PME", 2)
 
 ESTADOS_ACCION = ["EN_PREPARACION", "EN_CURSO", "COMPLETADA", "CANCELADA"]
+NIVELES_LOGRO_PME = ["Logrado", "Parcialmente logrado", "Suficiente", "Insuficiente", "No realizado"]
 ESTADO_LABELS = {
     "EN_PREPARACION": "En preparación",
     "EN_CURSO": "En curso",
@@ -54,8 +57,10 @@ def _parse_entero(valor: object) -> int | None:
     texto = _texto(valor)
     if not texto:
         return None
+    # Acepta separadores de miles ya formateados (p. ej. "1.000.000" o "$ 500.000").
+    limpio = texto.replace("$", "").replace(".", "").replace(" ", "")
     try:
-        return int(texto)
+        return int(limpio)
     except ValueError as exc:
         raise ValueError("Número inválido.") from exc
 
@@ -78,6 +83,82 @@ def _catalogo_agrupado(db: Session) -> list[dict]:
             dim["subdimensiones"].append({"nombre": estandar.subdimension, "estandares": []})
         dim["subdimensiones"][-1]["estandares"].append(estandar)
     return dimensiones
+
+
+def _subdimensiones_en_hitos(db: Session, ctx: Contexto) -> set[str]:
+    hitos = (
+        db.query(DiaHito)
+        .filter(
+            DiaHito.establecimiento_id == ctx.establecimiento_id,
+            DiaHito.anio_escolar_id == ctx.anio_escolar_id,
+        )
+        .all()
+    )
+    if not hitos:
+        return set()
+    hito_ids = {h.id for h in hitos}
+    subdimensiones: set[str] = set()
+    # Estándares PME vinculados a algún hito DIA.
+    seleccionados = (
+        db.query(PmeEstandarSeleccionado)
+        .options(
+            selectinload(PmeEstandarSeleccionado.estandar),
+            selectinload(PmeEstandarSeleccionado.hitos_dia),
+        )
+        .filter(
+            PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
+            PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+        )
+        .all()
+    )
+    for seleccion in seleccionados:
+        if any(h.id in hito_ids for h in seleccion.hitos_dia):
+            subdimensiones.add(seleccion.estandar.subdimension)
+    # Estándares referenciados en evaluaciones DIA de los hitos del contexto.
+    estandar_ids = {
+        fila[0]
+        for fila in db.query(DiaEvaluacion.estandar_id)
+        .join(DiaHito, DiaEvaluacion.hito_id == DiaHito.id)
+        .filter(
+            DiaHito.establecimiento_id == ctx.establecimiento_id,
+            DiaHito.anio_escolar_id == ctx.anio_escolar_id,
+            DiaEvaluacion.estandar_id.isnot(None),
+        )
+        .all()
+    }
+    if estandar_ids:
+        for estandar in db.query(CatalogoEstandar).filter(CatalogoEstandar.id.in_(estandar_ids)).all():
+            subdimensiones.add(estandar.subdimension)
+    return subdimensiones
+
+
+def _sync_estandares_desde_hitos(db: Session, ctx: Contexto) -> None:
+    subdimensiones = _subdimensiones_en_hitos(db, ctx)
+    if not subdimensiones:
+        return
+    actuales = (
+        db.query(PmeEstandarSeleccionado)
+        .filter(
+            PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
+            PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+        )
+        .all()
+    )
+    actuales_ids = {s.estandar_id for s in actuales}
+    ciclo_default = actuales[0].anio_ciclo_pme if actuales else 1
+    candidatos = db.query(CatalogoEstandar).filter(CatalogoEstandar.subdimension.in_(subdimensiones)).all()
+    for estandar in candidatos:
+        if estandar.id in actuales_ids:
+            continue
+        db.add(
+            PmeEstandarSeleccionado(
+                establecimiento_id=ctx.establecimiento_id,
+                anio_escolar_id=ctx.anio_escolar_id,
+                anio_ciclo_pme=ciclo_default,
+                estandar_id=estandar.id,
+            )
+        )
+    db.commit()
 
 
 def _seleccion_de_contexto(db: Session, sel_id: int, ctx: Contexto) -> PmeEstandarSeleccionado | None:
@@ -115,6 +196,7 @@ def _render_seleccion(
     status_code: int = 200,
 ):
     ctx = dep["contexto"]
+    _sync_estandares_desde_hitos(db, ctx)
     anio = db.get(AnioEscolar, ctx.anio_escolar_id)
     duracion = anio.duracion_ciclo_pme if anio and anio.duracion_ciclo_pme else 4
     seleccionados = (
@@ -163,6 +245,7 @@ def _render_despliegue(
     status_code: int = 200,
 ):
     ctx = dep["contexto"]
+    _sync_estandares_desde_hitos(db, ctx)
     seleccionados = (
         db.query(PmeEstandarSeleccionado)
         .options(
@@ -207,6 +290,7 @@ def _render_despliegue(
             "usuarios": usuarios,
             "estados_accion": ESTADOS_ACCION,
             "estado_labels": ESTADO_LABELS,
+            "niveles_logro": NIVELES_LOGRO_PME,
             "puede_editar": dep["nivel"] >= 2,
             "guardado": guardado or request.query_params.get("guardado") == "1",
             "error": error,
@@ -271,7 +355,11 @@ async def guardar_seleccion(request: Request, dep=Depends(evaluar_write), db: Se
         .all()
     )
     actuales_por_estandar = {s.estandar_id: s for s in actuales}
-    bloqueados = [s for s in actuales if s.estandar_id not in seleccionados_ids and len(s.acciones) > 0]
+    bloqueados = [
+        s
+        for s in actuales
+        if s.estandar_id not in seleccionados_ids and (len(s.acciones) > 0 or len(s.hitos_dia) > 0)
+    ]
     if bloqueados:
         codigos = ", ".join(s.estandar.codigo for s in bloqueados)
         return _render_seleccion(
@@ -279,7 +367,7 @@ async def guardar_seleccion(request: Request, dep=Depends(evaluar_write), db: Se
             db,
             dep,
             anio_ciclo_pme=ciclo,
-            error=f"No se puede desmarcar estándares con acciones PME asociadas: {codigos}.",
+            error=f"No se puede desmarcar estándares con acciones PME o hitos DIA asociados: {codigos}.",
             status_code=400,
         )
 
@@ -387,6 +475,17 @@ async def guardar_accion(request: Request, dep=Depends(evaluar_write), db: Sessi
         return _render_despliegue(request, db, dep, error="El monto estimado no puede ser negativo.", status_code=400)
 
     financiamiento_sep = _texto(form.get("financiamiento_sep")).lower() in ("1", "on", "si", "sí", "true")
+    # Decision Si/No sobre talleres/salidas: "", "1"/"si" o "0"/"no". Ausente = conservar.
+    tiene_talleres_raw = _texto(form.get("tiene_talleres_salidas")).lower()
+    tiene_talleres: bool | None = accion.tiene_talleres_salidas if accion else None
+    if tiene_talleres_raw in ("1", "on", "si", "sí", "true"):
+        tiene_talleres = True
+    elif tiene_talleres_raw in ("0", "no", "false"):
+        tiene_talleres = False
+    elif tiene_talleres_raw == "" and "tiene_talleres_salidas" in form:
+        tiene_talleres = None
+    elif tiene_talleres_raw:
+        return _render_despliegue(request, db, dep, error="Valor inválido para talleres/salidas.", status_code=400)
     estado = (_texto(form.get("estado")) or "EN_PREPARACION").upper()
     if estado not in ESTADOS_ACCION:
         return _render_despliegue(request, db, dep, error="Estado de acción inválido.", status_code=400)
@@ -413,6 +512,7 @@ async def guardar_accion(request: Request, dep=Depends(evaluar_write), db: Sessi
     accion.financiamiento_sep = financiamiento_sep
     accion.monto_estimado = monto_estimado
     accion.estado = estado
+    accion.tiene_talleres_salidas = tiene_talleres
     accion.buenas_practicas = buenas_practicas
     registrar_evento_sesion(
         db,
@@ -425,6 +525,45 @@ async def guardar_accion(request: Request, dep=Depends(evaluar_write), db: Sessi
     request.session["csrf_token"] = new_csrf_token()
     return RedirectResponse(
         url=f"/evaluar/despliegue?guardado=1#estandar-{seleccion_estandar.id}",
+        status_code=303,
+    )
+
+
+@router.post("/acciones/{accion_id}/talleres-requiere")
+async def guardar_talleres_requiere(
+    request: Request,
+    accion_id: int,
+    dep=Depends(evaluar_write),
+    db: Session = Depends(get_db),
+):
+    form = await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    accion = _accion_de_contexto(db, accion_id, ctx)
+    if accion is None:
+        raise HTTPException(status_code=404, detail="Acción no encontrada")
+    valor = _texto(form.get("tiene_talleres_salidas")).lower()
+    if valor in ("1", "on", "si", "sí", "true"):
+        accion.tiene_talleres_salidas = True
+        etiqueta = "sí requiere"
+    elif valor in ("0", "no", "false"):
+        accion.tiene_talleres_salidas = False
+        etiqueta = "no requiere"
+    elif valor == "":
+        accion.tiene_talleres_salidas = None
+        etiqueta = "quedó sin definir"
+    else:
+        return _render_despliegue(request, db, dep, error="Valor inválido para talleres/salidas.", status_code=400)
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="EDITÓ",
+        modulo_codigo="EVALUAR_PME",
+        descripcion=f"Indicó que la acción PME '{accion.nombre}' {etiqueta} talleres/salidas pedagógicas",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(
+        url=f"/evaluar/despliegue?guardado=1#estandar-{accion.estandar_seleccionado_id}",
         status_code=303,
     )
 

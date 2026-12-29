@@ -5,25 +5,33 @@ from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.database import get_db
-from app.core.rbac import Contexto, require_module_permission
+from app.core.rbac import Contexto, nivel_permiso, require_module_permission
 from app.core.security import constant_time_compare, new_csrf_token
 from app.models.core_auth import Usuario, UsuarioEstablecimientoRol
 from app.models.nomina import Curso, Estudiante, Matricula
-from app.models.pme import PmeAccion, PmeEstandarSeleccionado, TallerSalida
-from app.models.talleres import InstrumentoEvaluacion, TallerResultado
+from app.models.pme import PmeAccion, PmeEstandarSeleccionado, TallerGasto, TallerSalida
+from app.models.talleres import InstrumentoEvaluacion, PresupuestoAsignado, TallerResultado
 from app.services.audit_service import registrar_evento_sesion
 
 router = APIRouter(prefix="/talleres", tags=["talleres"])
 
 talleres_read = require_module_permission("TALLERES_EVAL", 1)
 talleres_write = require_module_permission("TALLERES_EVAL", 2)
+presupuesto_read = require_module_permission("PRESUPUESTO", 1)
+presupuesto_write = require_module_permission("PRESUPUESTO", 2)
 
 TIPOS_TALLER = ["TALLER", "SALIDA_PEDAGOGICA"]
 TIPO_TALLER_LABELS = {"TALLER": "Taller", "SALIDA_PEDAGOGICA": "Salida pedagógica"}
+PUBLICOS_OBJETIVO = ["ESTUDIANTES", "DOCENTES", "OTROS"]
+PUBLICO_OBJETIVO_LABELS = {
+    "ESTUDIANTES": "Estudiantes",
+    "DOCENTES": "Docentes",
+    "OTROS": "Otros / funcionarios",
+}
 TIPOS_INSTRUMENTO = ["RUBRICA", "PAUTA", "LISTA_COTEJO"]
 TIPO_INSTRUMENTO_LABELS = {
     "RUBRICA": "Rúbrica",
@@ -61,10 +69,49 @@ def _parse_entero(valor: object) -> int | None:
     texto = _texto(valor)
     if not texto:
         return None
+    # Acepta separadores de miles ya formateados (p. ej. "1.000.000", "$ 500.000").
+    limpio = texto.replace("$", "").replace(".", "").replace(" ", "")
     try:
-        return int(texto)
+        return int(limpio)
     except ValueError as exc:
         raise ValueError("Número inválido.") from exc
+
+
+def _parse_monto(valor: object, campo: str = "El monto") -> int | None:
+    monto = _parse_entero(valor)
+    if monto is not None and monto < 0:
+        raise ValueError(f"{campo} no puede ser negativo.")
+    return monto
+
+
+def _disponible_accion(db: Session, accion: PmeAccion, excluir_taller_id: int | None = None) -> int | None:
+    """Monto disponible de la accion segun su monto estimado menos lo ya asignado a talleres."""
+    if not accion.monto_estimado:
+        return None
+    asignado = (
+        db.query(func.coalesce(func.sum(TallerSalida.presupuesto_asignado), 0))
+        .filter(TallerSalida.pme_accion_id == accion.id)
+    )
+    if excluir_taller_id is not None:
+        asignado = asignado.filter(TallerSalida.id != excluir_taller_id)
+    total_asignado = int(asignado.scalar() or 0)
+    return accion.monto_estimado - total_asignado
+
+
+def _error_supera_disponible(monto: int, disponible: int, monto_estimado: int) -> str:
+    def formateado(valor: int) -> str:
+        return f"${valor:,}".replace(",", ".")
+    return (
+        f"El presupuesto destinado ({formateado(monto)}) supera el disponible en la acción PME "
+        f"({formateado(disponible)} de {formateado(monto_estimado)})."
+    )
+
+
+def _nivel_presupuesto(db: Session, dep: dict) -> int:
+    ctx = dep["contexto"]
+    if ctx is None:
+        return 0
+    return nivel_permiso(db, dep["user"], ctx.establecimiento_id, ctx.anio_escolar_id, "PRESUPUESTO")
 
 
 def _parse_float(valor: object, campo: str) -> float | None:
@@ -118,6 +165,8 @@ def _acciones_contexto(db: Session, ctx: Contexto) -> list[PmeAccion]:
         .filter(
             PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
             PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+            # Excluye acciones marcadas explicitamente con "No" en Talleres/Salidas.
+            or_(PmeAccion.tiene_talleres_salidas.is_(None), PmeAccion.tiene_talleres_salidas.is_(True)),
         )
         .order_by(PmeAccion.nombre)
         .all()
@@ -217,7 +266,9 @@ def _render_listado(
             "total_instrumentos": len(_instrumentos_contexto(db, ctx)),
             "tipos_taller": TIPOS_TALLER,
             "tipo_taller_labels": TIPO_TALLER_LABELS,
+            "publico_objetivo_labels": PUBLICO_OBJETIVO_LABELS,
             "puede_editar": dep["nivel"] >= 2,
+            "presupuesto_nivel": _nivel_presupuesto(db, dep),
             "guardado": guardado or request.query_params.get("guardado") == "1",
             "error": error,
             "csrf_token": request.session.get("csrf_token", ""),
@@ -262,7 +313,11 @@ def _render_detalle(
             "estado_validacion_labels": ESTADO_VALIDACION_LABELS,
             "asistencia_opciones": ASISTENCIA_OPCIONES,
             "tipo_taller_labels": TIPO_TALLER_LABELS,
+            "publico_objetivo_labels": PUBLICO_OBJETIVO_LABELS,
             "puede_editar": dep["nivel"] >= 2,
+            "presupuesto_nivel": _nivel_presupuesto(db, dep),
+            "gastos": list(taller.gastos),
+            "total_gastado": sum(g.monto for g in taller.gastos),
             "guardado": guardado or request.query_params.get("guardado") == "1",
             "error": error,
             "csrf_token": request.session.get("csrf_token", ""),
@@ -299,6 +354,14 @@ async def crear_taller(request: Request, dep=Depends(talleres_write), db: Sessio
         return _render_listado(
             request, db, dep, error="La acción PME indicada no pertenece al contexto.", status_code=400
         )
+    if accion.tiene_talleres_salidas is False:
+        return _render_listado(
+            request,
+            db,
+            dep,
+            error="La acción PME indicada no requiere talleres ni salidas pedagógicas.",
+            status_code=400,
+        )
     tipo = (_texto(form.get("tipo")) or "TALLER").upper()
     if tipo not in TIPOS_TALLER:
         return _render_listado(request, db, dep, error="Tipo de taller/salida inválido.", status_code=400)
@@ -306,13 +369,45 @@ async def crear_taller(request: Request, dep=Depends(talleres_write), db: Sessio
     if not nombre:
         return _render_listado(request, db, dep, error="El nombre del taller/salida es obligatorio.", status_code=400)
     descripcion = _texto(form.get("descripcion")) or None
+    # Publico objetivo: se deriva de las preguntas Si/No del formulario.
+    publico_objetivo = (_texto(form.get("publico_objetivo")) or "").upper() or None
+    dirigido_estudiantes = (_texto(form.get("dirigido_estudiantes")) or "").lower()
+    es_para_docentes = (_texto(form.get("es_para_docentes")) or "").lower()
+    if dirigido_estudiantes == "si":
+        publico_objetivo = "ESTUDIANTES"
+    elif dirigido_estudiantes == "no" and es_para_docentes == "si":
+        publico_objetivo = "DOCENTES"
+    elif dirigido_estudiantes == "no" and es_para_docentes == "no":
+        publico_objetivo = "OTROS"
+    elif dirigido_estudiantes == "no" and "dirigido_estudiantes" in form:
+        return _render_listado(request, db, dep, error="Indique si el taller/salida es para docentes.", status_code=400)
+    if publico_objetivo is not None and publico_objetivo not in PUBLICOS_OBJETIVO:
+        return _render_listado(request, db, dep, error="Público objetivo inválido.", status_code=400)
+    if dirigido_estudiantes and dirigido_estudiantes not in ("si", "no"):
+        return _render_listado(request, db, dep, error="Valor inválido para dirigido a estudiantes.", status_code=400)
     try:
         fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
         fecha_termino = _parse_fecha(form.get("fecha_termino"))
         curso_id = _parse_entero(form.get("curso_id"))
         docente_id = _parse_entero(form.get("docente_id"))
+        # El presupuesto solo se guarda con nivel de edicion PRESUPUESTO (>=2).
+        presupuesto_asignado = (
+            _parse_monto(form.get("presupuesto_asignado"), "El presupuesto asignado")
+            if _nivel_presupuesto(db, dep) >= 2
+            else None
+        )
     except ValueError as exc:
         return _render_listado(request, db, dep, error=str(exc), status_code=400)
+    if publico_objetivo == "ESTUDIANTES" and curso_id is None:
+        return _render_listado(
+            request,
+            db,
+            dep,
+            error="Si el taller/salida es para estudiantes, debe seleccionar un curso.",
+            status_code=400,
+        )
+    if publico_objetivo in ("DOCENTES", "OTROS"):
+        curso_id = None
     if fecha_inicio and fecha_termino and fecha_termino < fecha_inicio:
         return _render_listado(
             request, db, dep, error="La fecha de término no puede ser anterior a la fecha de inicio.", status_code=400
@@ -337,6 +432,17 @@ async def crear_taller(request: Request, dep=Depends(talleres_write), db: Sessio
         if docente_ok is None:
             return _render_listado(request, db, dep, error="Docente inválido.", status_code=400)
 
+    if presupuesto_asignado is not None:
+        disponible = _disponible_accion(db, accion)
+        if disponible is not None and presupuesto_asignado > disponible:
+            return _render_listado(
+                request,
+                db,
+                dep,
+                error=_error_supera_disponible(presupuesto_asignado, disponible, accion.monto_estimado or 0),
+                status_code=400,
+            )
+
     taller = TallerSalida(
         pme_accion_id=accion.id,
         tipo=tipo,
@@ -346,6 +452,8 @@ async def crear_taller(request: Request, dep=Depends(talleres_write), db: Sessio
         docente_id=docente_id,
         fecha_inicio=fecha_inicio,
         fecha_termino=fecha_termino,
+        presupuesto_asignado=presupuesto_asignado,
+        publico_objetivo=publico_objetivo,
     )
     db.add(taller)
     db.flush()
@@ -359,6 +467,149 @@ async def crear_taller(request: Request, dep=Depends(talleres_write), db: Sessio
     db.commit()
     request.session["csrf_token"] = new_csrf_token()
     return RedirectResponse(url=f"/talleres/{taller.id}?guardado=1", status_code=303)
+
+
+@router.post("/{taller_id}/presupuesto")
+async def guardar_presupuesto_taller(
+    request: Request, taller_id: int, dep=Depends(presupuesto_write), db: Session = Depends(get_db)
+):
+    form = await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    taller = _taller_de_contexto(db, taller_id, ctx) if ctx else None
+    if taller is None:
+        raise HTTPException(status_code=404, detail="Taller no encontrado")
+    try:
+        monto = _parse_monto(form.get("presupuesto_asignado"), "El presupuesto asignado")
+    except ValueError as exc:
+        return _render_detalle(request, db, dep, taller, error=str(exc), status_code=400)
+    if monto is not None:
+        disponible = _disponible_accion(db, taller.accion, excluir_taller_id=taller.id)
+        if disponible is not None and monto > disponible:
+            return _render_detalle(
+                request,
+                db,
+                dep,
+                taller,
+                error=_error_supera_disponible(monto, disponible, taller.accion.monto_estimado or 0),
+                status_code=400,
+            )
+    taller.presupuesto_asignado = monto
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="EDITÓ",
+        modulo_codigo="PRESUPUESTO",
+        descripcion=(
+            f"Actualizó el presupuesto asignado del taller/salida '{taller.nombre}' "
+            f"(${monto if monto is not None else 0})"
+        ),
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(url=f"/talleres/{taller.id}?guardado=1#presupuesto-y-gastos", status_code=303)
+
+
+@router.post("/{taller_id}/gastos")
+async def agregar_gasto(
+    request: Request, taller_id: int, dep=Depends(presupuesto_write), db: Session = Depends(get_db)
+):
+    form = await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    taller = _taller_de_contexto(db, taller_id, ctx) if ctx else None
+    if taller is None:
+        raise HTTPException(status_code=404, detail="Taller no encontrado")
+    concepto = _texto(form.get("concepto"))
+    if not concepto:
+        return _render_detalle(request, db, dep, taller, error="El concepto del gasto es obligatorio.", status_code=400)
+    try:
+        monto = _parse_monto(form.get("monto"), "El monto del gasto")
+        fecha = _parse_fecha(form.get("fecha"))
+    except ValueError as exc:
+        return _render_detalle(request, db, dep, taller, error=str(exc), status_code=400)
+    if monto is None:
+        return _render_detalle(request, db, dep, taller, error="El monto del gasto es obligatorio.", status_code=400)
+    db.add(TallerGasto(taller_id=taller.id, concepto=concepto, monto=monto, fecha=fecha))
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="CREÓ",
+        modulo_codigo="PRESUPUESTO",
+        descripcion=f"Registró gasto '{concepto}' (${monto}) en taller/salida '{taller.nombre}'",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(url=f"/talleres/{taller.id}?guardado=1#presupuesto-y-gastos", status_code=303)
+
+
+@router.post("/gastos/{gasto_id}/eliminar")
+async def eliminar_gasto(
+    request: Request, gasto_id: int, dep=Depends(presupuesto_write), db: Session = Depends(get_db)
+):
+    await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    gasto = (
+        db.query(TallerGasto)
+        .join(TallerSalida, TallerGasto.taller_id == TallerSalida.id)
+        .join(PmeAccion, TallerSalida.pme_accion_id == PmeAccion.id)
+        .join(PmeEstandarSeleccionado, PmeAccion.estandar_seleccionado_id == PmeEstandarSeleccionado.id)
+        .filter(
+            TallerGasto.id == gasto_id,
+            PmeEstandarSeleccionado.establecimiento_id == ctx.establecimiento_id,
+            PmeEstandarSeleccionado.anio_escolar_id == ctx.anio_escolar_id,
+        )
+        .first()
+    )
+    if gasto is None:
+        raise HTTPException(status_code=404, detail="Gasto no encontrado")
+    taller_id = gasto.taller_id
+    db.delete(gasto)
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="EDITÓ",
+        modulo_codigo="PRESUPUESTO",
+        descripcion=f"Eliminó un gasto del taller/salida #{taller_id}",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(url=f"/talleres/{taller_id}?guardado=1#presupuesto-y-gastos", status_code=303)
+
+
+@router.post("/presupuesto-total")
+async def guardar_presupuesto_total(request: Request, dep=Depends(presupuesto_write), db: Session = Depends(get_db)):
+    form = await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    try:
+        monto_total = _parse_monto(form.get("monto_total"), "El monto total asignado")
+    except ValueError:
+        return RedirectResponse(url="/?presupuesto_error=1#presupuesto-total", status_code=303)
+    existente = (
+        db.query(PresupuestoAsignado)
+        .filter(
+            PresupuestoAsignado.establecimiento_id == ctx.establecimiento_id,
+            PresupuestoAsignado.anio_escolar_id == ctx.anio_escolar_id,
+        )
+        .first()
+    )
+    if existente is None:
+        existente = PresupuestoAsignado(
+            establecimiento_id=ctx.establecimiento_id,
+            anio_escolar_id=ctx.anio_escolar_id,
+            monto_total=monto_total,
+        )
+        db.add(existente)
+    else:
+        existente.monto_total = monto_total
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="EDITÓ",
+        modulo_codigo="PRESUPUESTO",
+        descripcion=f"Actualizó el monto total asignado (${monto_total if monto_total is not None else 0})",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(url="/?guardado=1#presupuesto-total", status_code=303)
 
 
 @router.get("/{taller_id}")

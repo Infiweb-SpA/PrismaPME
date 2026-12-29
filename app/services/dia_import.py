@@ -120,6 +120,8 @@ def clasificar_nota(nota: float | None, tramos: list[EscalaTramoLogro]) -> str |
     if nota is None:
         return None
     for tramo in tramos:
+        if tramo.nombre == "No realizado":
+            continue
         if tramo.nota_min <= nota <= tramo.nota_max:
             return tramo.nombre
     return None

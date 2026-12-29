@@ -11,6 +11,7 @@ MATRIZ = {
         "PLANES_LOCALES": 0,
         "TALLERES_EVAL": 0,
         "REPORTES_COMP": 0,
+        "PRESUPUESTO": 0,
     },
     "Sostenedor": {
         "ADMIN_RBAC": 0,
@@ -20,6 +21,7 @@ MATRIZ = {
         "PLANES_LOCALES": 1,
         "TALLERES_EVAL": 1,
         "REPORTES_COMP": 1,
+        "PRESUPUESTO": 1,
     },
     "Director / Equipo Directivo": {
         "ADMIN_RBAC": 0,
@@ -29,6 +31,7 @@ MATRIZ = {
         "PLANES_LOCALES": 2,
         "TALLERES_EVAL": 1,
         "REPORTES_COMP": 2,
+        "PRESUPUESTO": 2,
     },
     "UTP": {
         "ADMIN_RBAC": 0,
@@ -38,6 +41,7 @@ MATRIZ = {
         "PLANES_LOCALES": 2,
         "TALLERES_EVAL": 2,
         "REPORTES_COMP": 2,
+        "PRESUPUESTO": 1,
     },
     "Docente / Profesor Jefe": {
         "ADMIN_RBAC": 0,
@@ -47,6 +51,7 @@ MATRIZ = {
         "PLANES_LOCALES": 1,
         "TALLERES_EVAL": 2,
         "REPORTES_COMP": 1,
+        "PRESUPUESTO": 0,
     },
     "Convivencia / Psicosocial": {
         "ADMIN_RBAC": 0,
@@ -56,6 +61,7 @@ MATRIZ = {
         "PLANES_LOCALES": 2,
         "TALLERES_EVAL": 1,
         "REPORTES_COMP": 1,
+        "PRESUPUESTO": 0,
     },
     "Coordinador SEP": {
         "ADMIN_RBAC": 0,
@@ -65,6 +71,7 @@ MATRIZ = {
         "PLANES_LOCALES": 1,
         "TALLERES_EVAL": 1,
         "REPORTES_COMP": 1,
+        "PRESUPUESTO": 2,
     },
 }
 
