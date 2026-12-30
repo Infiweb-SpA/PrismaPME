@@ -22,11 +22,14 @@ from app.models.pme import (
     DiaHito,
     PmeEstandarSeleccionado,
 )
+from app.services.appoderado_import import normalizar_run
 from app.services.audit_service import registrar_evento_sesion
 from app.services.dia_import import (
     ResultadoImportacionDia,
+    _normalizar_header,
     generar_plantilla_csv,
     importar_resultados_dia,
+    leer_archivo_dia,
     tramo_para_resultado,
 )
 
@@ -51,6 +54,61 @@ TRAMOS_INICIALES = [
 NOMBRES_TRAMO = [nombre for nombre, _, _, _ in TRAMOS_INICIALES]
 AREAS = ["ACADEMICA", "SOCIOEMOCIONAL"]
 AREA_LABELS = {"ACADEMICA": "Académica", "SOCIOEMOCIONAL": "Socioemocional"}
+# Asignaturas del plan de estudio por ciclo (columnas de la carga masiva del Paso 3).
+ASIGNATURAS_POR_CICLO: dict[str, list[str]] = {
+    "Primer ciclo básico (1°-4° básico)": [
+        "Lenguaje y Comunicación",
+        "Matemática",
+        "Historia, Geografía y Ciencias Sociales",
+        "Ciencias Naturales",
+        "Inglés",
+        "Artes Visuales",
+        "Música",
+        "Educación Física y Salud",
+        "Tecnología",
+        "Orientación",
+        "Religión",
+    ],
+    "Segundo ciclo básico (5°-8° básico)": [
+        "Lengua y Literatura",
+        "Matemática",
+        "Historia, Geografía y Ciencias Sociales",
+        "Ciencias Naturales",
+        "Inglés",
+        "Artes Visuales",
+        "Música",
+        "Educación Física y Salud",
+        "Tecnología",
+        "Orientación",
+        "Religión",
+    ],
+    "Primer ciclo enseñanza media (1°-2° medio)": [
+        "Lengua y Literatura",
+        "Matemática",
+        "Historia, Geografía y Ciencias Sociales",
+        "Ciencias Naturales",
+        "Inglés",
+        "Artes Visuales",
+        "Música",
+        "Educación Física y Salud",
+        "Tecnología",
+        "Orientación",
+        "Religión",
+    ],
+    "Segundo ciclo enseñanza media (3°-4° medio)": [
+        "Lengua y Literatura",
+        "Matemática",
+        "Educación Ciudadana",
+        "Filosofía",
+        "Inglés",
+        "Ciencias para la Ciudadanía",
+        "Historia, Geografía y Ciencias Sociales",
+        "Artes Visuales",
+        "Educación Física y Salud",
+        "Orientación",
+        "Religión",
+    ],
+}
 
 
 def _t(request: Request):
@@ -246,9 +304,68 @@ def _cursos_contexto(db: Session, ctx: Contexto) -> list[Curso]:
     return (
         db.query(Curso)
         .filter(Curso.establecimiento_id == ctx.establecimiento_id, Curso.anio_escolar_id == ctx.anio_escolar_id)
-        .order_by(Curso.codigo_curso)
+        .order_by(Curso.nivel, Curso.letra, Curso.codigo_curso)
         .all()
     )
+
+
+def _ciclo_de_curso(curso: Curso) -> str:
+    texto = (curso.nivel or "").lower()
+    import re as _re
+
+    numero = None
+    m = _re.search(r"(\d+)", texto)
+    if m:
+        try:
+            numero = int(m.group(1))
+        except ValueError:
+            numero = None
+    es_medio = "medio" in texto
+    es_basico = "b" in texto and "sico" in texto  # basico
+    if es_medio:
+        if numero is not None and numero <= 2:
+            return "Primer ciclo enseñanza media (1°-2° medio)"
+        if numero is not None and numero >= 3:
+            return "Segundo ciclo enseñanza media (3°-4° medio)"
+        return "Primer ciclo enseñanza media (1°-2° medio)"
+    if es_basico or "básico" in texto or "basico" in texto:
+        if numero is not None and numero <= 4:
+            return "Primer ciclo básico (1°-4° básico)"
+        if numero is not None and numero >= 5:
+            return "Segundo ciclo básico (5°-8° básico)"
+        return "Primer ciclo básico (1°-4° básico)"
+    # Fallback por rango numerico cuando no hay palabra clave.
+    if numero is not None:
+        if numero <= 4:
+            return "Primer ciclo básico (1°-4° básico)"
+        if numero <= 8:
+            return "Segundo ciclo básico (5°-8° básico)"
+        if numero <= 10:
+            return "Primer ciclo enseñanza media (1°-2° medio)"
+        return "Segundo ciclo enseñanza media (3°-4° medio)"
+    return "Otros"
+
+
+def _agrupar_cursos_por_ciclo(cursos: list[Curso]) -> list[dict]:
+    agrupado: dict[str, list[Curso]] = {}
+    for curso in cursos:
+        ciclo = _ciclo_de_curso(curso)
+        agrupado.setdefault(ciclo, []).append(curso)
+    # Orden estable de ciclos.
+    orden = [
+        "Primer ciclo básico (1°-4° básico)",
+        "Segundo ciclo básico (5°-8° básico)",
+        "Primer ciclo enseñanza media (1°-2° medio)",
+        "Segundo ciclo enseñanza media (3°-4° medio)",
+        "Otros",
+    ]
+    resultado = []
+    for ciclo in orden:
+        if ciclo in agrupado:
+            resultado.append({"nivel": ciclo, "cursos": agrupado.pop(ciclo)})
+    for ciclo, lista in agrupado.items():
+        resultado.append({"nivel": ciclo, "cursos": lista})
+    return resultado
 
 
 def _seleccionados_contexto(db: Session, ctx: Contexto) -> list[PmeEstandarSeleccionado]:
@@ -283,31 +400,44 @@ def _render_dia(
     error: str | None = None,
     guardado: bool = False,
     status_code: int = 200,
+    paso3_hito_id: int | None = None,
+    paso3_curso_id: int | None = None,
 ):
     ctx = dep["contexto"]
     hitos = _asegurar_hitos(db, ctx)
     _asegurar_escala(db, ctx)
     seleccionados = _seleccionados_contexto(db, ctx)
     hito_estandares_ids: dict[int, set[int]] = {h.id: set() for h in hitos}
+    hito_estandares_catalogo_ids: dict[int, set[int]] = {h.id: set() for h in hitos}
     for seleccion in seleccionados:
         for hito in seleccion.hitos_dia:
             if hito.id in hito_estandares_ids:
                 hito_estandares_ids[hito.id].add(seleccion.id)
+                hito_estandares_catalogo_ids[hito.id].add(seleccion.estandar_id)
+    # Todos los estándares del catálogo, desglosados por código (1.1, 1.2, ...), para el Paso 2.
+    estandares_catalogo = db.query(CatalogoEstandar).all()
+    estandares_catalogo.sort(key=lambda e: [int(p) if p.isdigit() else p for p in e.codigo.split(".")])
     # Subdimensiones presentes entre los estándares seleccionados (para el Paso 2).
+    codigos_por_subdimension: dict[str, list[str]] = {}
+    for estandar in db.query(CatalogoEstandar).all():
+        codigos_por_subdimension.setdefault(estandar.subdimension, []).append(estandar.codigo)
     subdimensiones: list[dict] = []
     por_subdimension: dict[str, dict] = {}
     for seleccion in seleccionados:
         clave = seleccion.estandar.subdimension
         if clave not in por_subdimension:
+            codigos = sorted(
+                set(codigos_por_subdimension.get(clave, [])),
+                key=lambda c: [int(p) if p.isdigit() else p for p in c.split(".")],
+            )
             por_subdimension[clave] = {
                 "nombre": clave,
                 "dimension": seleccion.estandar.dimension,
                 "seleccion_ids": [],
-                "codigos": [],
+                "codigos": codigos,
             }
             subdimensiones.append(por_subdimension[clave])
         por_subdimension[clave]["seleccion_ids"].append(seleccion.id)
-        por_subdimension[clave]["codigos"].append(seleccion.estandar.codigo)
     hito_subdimensiones_ids: dict[int, set[str]] = {h.id: set() for h in hitos}
     for sub in subdimensiones:
         ids_sub = set(sub["seleccion_ids"])
@@ -337,6 +467,88 @@ def _render_dia(
         .group_by(DiaResultadoEstudiante.evaluacion_id)
         .all()
     )
+    # Paso 3: tablas cargadas por CSV para el hito indicado (desde la query string o el override del POST).
+    if paso3_hito_id is None:
+        try:
+            paso3_hito_id = int(request.query_params.get("hito_id", ""))
+        except ValueError:
+            paso3_hito_id = None
+    paso3_hito = _hito_de_contexto(db, paso3_hito_id, ctx) if paso3_hito_id else None
+    if paso3_curso_id is None:
+        try:
+            paso3_curso_id = int(request.query_params.get("curso_id", ""))
+        except ValueError:
+            paso3_curso_id = None
+    paso3_curso = db.get(Curso, paso3_curso_id) if paso3_curso_id else None
+    if paso3_curso is not None and (
+        paso3_curso.establecimiento_id != ctx.establecimiento_id
+        or paso3_curso.anio_escolar_id != ctx.anio_escolar_id
+    ):
+        paso3_curso = None
+    paso3_ciclo = _ciclo_de_curso(paso3_curso) if paso3_curso is not None else None
+    paso3_tablas: list[dict] = []
+    if paso3_hito is not None:
+        # Última evaluación por curso/asignatura dentro del hito y contexto.
+        por_curso: dict[int, dict] = {}
+        for evaluacion in (
+            db.query(DiaEvaluacion)
+            .join(Curso, DiaEvaluacion.curso_id == Curso.id)
+            .options(selectinload(DiaEvaluacion.curso))
+            .filter(
+                DiaEvaluacion.hito_id == paso3_hito.id,
+                Curso.establecimiento_id == ctx.establecimiento_id,
+                Curso.anio_escolar_id == ctx.anio_escolar_id,
+            )
+            .order_by(DiaEvaluacion.id.desc())
+            .all()
+        ):
+            if paso3_curso is not None and evaluacion.curso_id != paso3_curso.id:
+                continue
+            datos = por_curso.setdefault(evaluacion.curso_id, {"curso": evaluacion.curso, "evaluaciones": {}})
+            datos["evaluaciones"].setdefault(evaluacion.asignatura_o_dimension, evaluacion)
+        orden_cursos = {c.id: i for i, c in enumerate(_cursos_contexto(db, ctx))}
+        for datos in sorted(por_curso.values(), key=lambda d: orden_cursos.get(d["curso"].id, 9999)):
+            curso_tabla: Curso = datos["curso"]
+            ciclo_tabla = _ciclo_de_curso(curso_tabla)
+            canonicas = ASIGNATURAS_POR_CICLO.get(ciclo_tabla, [])
+            asignaturas_tabla = [a for a in canonicas if a in datos["evaluaciones"]]
+            asignaturas_tabla += sorted(a for a in datos["evaluaciones"] if a not in asignaturas_tabla)
+            notas_por_asignatura: dict[str, dict[int, float]] = {}
+            promedios_tabla: dict[str, str] = {}
+            for asignatura in asignaturas_tabla:
+                notas_asig: dict[int, float] = {}
+                for resultado in datos["evaluaciones"][asignatura].resultados:
+                    if resultado.puntaje_o_nota is not None:
+                        notas_asig[resultado.estudiante_id] = resultado.puntaje_o_nota
+                notas_por_asignatura[asignatura] = notas_asig
+                if notas_asig:
+                    promedio = sum(notas_asig.values()) / len(notas_asig)
+                    promedios_tabla[asignatura] = f"{promedio:.1f}".replace(".", ",")
+                else:
+                    promedios_tabla[asignatura] = "—"
+            filas_tabla = [
+                {
+                    "estudiante": estudiante,
+                    "notas": {
+                        asignatura: (
+                            f"{notas_por_asignatura[asignatura][estudiante.id]:.1f}".replace(".", ",")
+                            if estudiante.id in notas_por_asignatura[asignatura]
+                            else "—"
+                        )
+                        for asignatura in asignaturas_tabla
+                    },
+                }
+                for estudiante in _estudiantes_curso(db, curso_tabla.id)
+            ]
+            paso3_tablas.append(
+                {
+                    "curso": curso_tabla,
+                    "ciclo": ciclo_tabla,
+                    "asignaturas": asignaturas_tabla,
+                    "filas": filas_tabla,
+                    "promedios": promedios_tabla,
+                }
+            )
     return _t(request).TemplateResponse(
         request,
         "dia/index.html",
@@ -345,13 +557,20 @@ def _render_dia(
             "hitos": hitos,
             "seleccionados": seleccionados,
             "hito_estandares_ids": hito_estandares_ids,
+            "hito_estandares_catalogo_ids": hito_estandares_catalogo_ids,
+            "estandares_catalogo": estandares_catalogo,
             "subdimensiones": subdimensiones,
             "hito_subdimensiones_ids": hito_subdimensiones_ids,
             "evaluaciones": evaluaciones,
             "conteo_resultados": conteo_resultados,
             "cursos": _cursos_contexto(db, ctx),
+            "cursos_por_ciclo": _agrupar_cursos_por_ciclo(_cursos_contexto(db, ctx)),
             "areas": AREAS,
             "area_labels": AREA_LABELS,
+            "paso3_hito": paso3_hito,
+            "paso3_curso": paso3_curso,
+            "paso3_ciclo": paso3_ciclo,
+            "paso3_tablas": paso3_tablas,
             "puede_editar": dep["nivel"] >= 2,
             "guardado": guardado or request.query_params.get("guardado") == "1",
             "error": error,
@@ -428,6 +647,43 @@ def vista_dia(request: Request, dep=Depends(dia_read), db: Session = Depends(get
     return _render_dia(request, db, dep)
 
 
+@router.post("/hitos/fechas")
+async def guardar_fechas_hitos(request: Request, dep=Depends(dia_write), db: Session = Depends(get_db)):
+    form = await _formulario_con_csrf(request)
+    ctx = dep["contexto"]
+    hitos = _asegurar_hitos(db, ctx)
+    datos: dict[int, tuple[date | None, date | None]] = {}
+    for hito in hitos:
+        try:
+            fecha_inicio = _parse_fecha(form.get(f"fecha_inicio_{hito.id}"))
+            fecha_cierre = _parse_fecha(form.get(f"fecha_cierre_{hito.id}"))
+        except ValueError as exc:
+            return _render_dia(request, db, dep, error=str(exc), status_code=400)
+        if fecha_inicio and fecha_cierre and fecha_cierre < fecha_inicio:
+            return _render_dia(
+                request,
+                db,
+                dep,
+                error="La fecha de cierre no puede ser anterior a la fecha de inicio.",
+                status_code=400,
+            )
+        datos[hito.id] = (fecha_inicio, fecha_cierre)
+    for hito in hitos:
+        fecha_inicio, fecha_cierre = datos[hito.id]
+        hito.fecha_inicio = fecha_inicio
+        hito.fecha_cierre = fecha_cierre
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="EDITÓ",
+        modulo_codigo="DIA_HITOS",
+        descripcion="Actualizó fechas de los hitos DIA",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(url="/dia?guardado=1", status_code=303)
+
+
 @router.post("/hitos/{hito_id}")
 async def guardar_hito(request: Request, hito_id: int, dep=Depends(dia_write), db: Session = Depends(get_db)):
     form = await _formulario_con_csrf(request)
@@ -456,21 +712,56 @@ async def guardar_hito(request: Request, hito_id: int, dep=Depends(dia_write), d
         hito.fecha_cierre = fecha_cierre
         descripcion = f"Actualizó fechas del hito DIA {hito.numero_hito} ({hito.nombre})"
     elif modo == "estandares":
+        estandares_raw = form.getlist("estandares")
         subdimensiones_raw = [_texto(v) for v in form.getlist("subdimensiones")]
-        subs_validas = {s.estandar.subdimension for s in seleccionados}
-        if any(sub not in subs_validas for sub in subdimensiones_raw if sub):
-            return _render_dia(
-                request, db, dep, error="Una de las subdimensiones no pertenece al contexto.", status_code=400
-            )
-        subs_elegidas = {sub for sub in subdimensiones_raw if sub}
-        ids_seleccionados = {s.id for s in seleccionados if s.estandar.subdimension in subs_elegidas}
-        for seleccion in seleccionados:
-            if seleccion.id in ids_seleccionados:
-                if hito not in seleccion.hitos_dia:
-                    seleccion.hitos_dia.append(hito)
-            elif hito in seleccion.hitos_dia:
-                seleccion.hitos_dia.remove(hito)
-        descripcion = f"Actualizó subdimensiones del hito DIA {hito.numero_hito} ({hito.nombre})"
+        if estandares_raw or not subdimensiones_raw:
+            # Formulario actual: estándares individuales del catálogo (por código).
+            ids_catalogo: set[int] = set()
+            for raw in estandares_raw:
+                try:
+                    ids_catalogo.add(int(str(raw)))
+                except ValueError:
+                    return _render_dia(request, db, dep, error="Estándar seleccionado inválido.", status_code=400)
+            ids_validos = {e.id for e in db.query(CatalogoEstandar.id).all()}
+            if not ids_catalogo.issubset(ids_validos):
+                return _render_dia(
+                    request, db, dep, error="Uno de los estándares no pertenece al contexto.", status_code=400
+                )
+            por_estandar = {s.estandar_id: s for s in seleccionados}
+            ciclo_default = seleccionados[0].anio_ciclo_pme if seleccionados else 1
+            for estandar_id in ids_catalogo:
+                if estandar_id not in por_estandar:
+                    seleccion_nueva = PmeEstandarSeleccionado(
+                        establecimiento_id=ctx.establecimiento_id,
+                        anio_escolar_id=ctx.anio_escolar_id,
+                        anio_ciclo_pme=ciclo_default,
+                        estandar_id=estandar_id,
+                    )
+                    db.add(seleccion_nueva)
+                    db.flush()
+                    por_estandar[estandar_id] = seleccion_nueva
+            for seleccion in por_estandar.values():
+                if seleccion.estandar_id in ids_catalogo:
+                    if hito not in seleccion.hitos_dia:
+                        seleccion.hitos_dia.append(hito)
+                elif hito in seleccion.hitos_dia:
+                    seleccion.hitos_dia.remove(hito)
+        else:
+            # Compatibilidad: selección por subdimensión (todos sus estándares seleccionados).
+            subs_validas = {s.estandar.subdimension for s in seleccionados}
+            if any(sub not in subs_validas for sub in subdimensiones_raw if sub):
+                return _render_dia(
+                    request, db, dep, error="Una de las subdimensiones no pertenece al contexto.", status_code=400
+                )
+            subs_elegidas = {sub for sub in subdimensiones_raw if sub}
+            ids_seleccionados = {s.id for s in seleccionados if s.estandar.subdimension in subs_elegidas}
+            for seleccion in seleccionados:
+                if seleccion.id in ids_seleccionados:
+                    if hito not in seleccion.hitos_dia:
+                        seleccion.hitos_dia.append(hito)
+                elif hito in seleccion.hitos_dia:
+                    seleccion.hitos_dia.remove(hito)
+        descripcion = f"Actualizó estándares del hito DIA {hito.numero_hito} ({hito.nombre})"
     else:
         try:
             fecha_inicio = _parse_fecha(form.get("fecha_inicio"))
@@ -515,7 +806,200 @@ async def guardar_hito(request: Request, hito_id: int, dep=Depends(dia_write), d
     )
     db.commit()
     request.session["csrf_token"] = new_csrf_token()
-    return RedirectResponse(url=f"/dia?guardado=1#hito-{hito.id}", status_code=303)
+    ancla = f"hito-{hito.id}-paso2" if modo == "estandares" else f"hito-{hito.id}"
+    return RedirectResponse(url=f"/dia?guardado=1#{ancla}", status_code=303)
+
+
+@router.post("/evaluaciones/carga-masiva-csv")
+async def cargar_notas_csv(
+    request: Request,
+    archivo: UploadFile = File(...),
+    hito_id: str = Form(...),
+    curso_id: str = Form(...),
+    csrf_token: str = Form(...),
+    dep=Depends(dia_write),
+    db: Session = Depends(get_db),
+):
+    if not constant_time_compare(request.session.get("csrf_token", ""), csrf_token):
+        raise HTTPException(status_code=400, detail="CSRF invalido")
+    ctx = dep["contexto"]
+    _asegurar_hitos(db, ctx)
+    try:
+        hito = _hito_de_contexto(db, int(_texto(hito_id)), ctx)
+    except ValueError:
+        hito = None
+    if hito is None:
+        return _render_dia(request, db, dep, error="El hito DIA no pertenece al contexto.", status_code=400)
+    try:
+        curso_seleccionado = db.get(Curso, int(_texto(curso_id)))
+    except ValueError:
+        curso_seleccionado = None
+    if curso_seleccionado is None or (
+        curso_seleccionado.establecimiento_id != ctx.establecimiento_id
+        or curso_seleccionado.anio_escolar_id != ctx.anio_escolar_id
+    ):
+        return _render_dia(
+            request, db, dep, error="Curso inválido.", status_code=400, paso3_hito_id=hito.id
+        )
+
+    def _error(mensaje: str):
+        return _render_dia(
+            request,
+            db,
+            dep,
+            error=mensaje,
+            status_code=400,
+            paso3_hito_id=hito.id,
+            paso3_curso_id=curso_seleccionado.id,
+        )
+
+    nombre_archivo = (archivo.filename or "archivo")[:255]
+    contenido = await archivo.read()
+    if len(contenido) > TAMANO_MAXIMO_ARCHIVO:
+        return _error("El archivo supera el tamaño máximo permitido (5 MB).")
+    try:
+        filas = leer_archivo_dia(contenido, nombre_archivo)
+    except Exception as exc:  # noqa: BLE001 - ErrorArchivoDia y errores de lectura del archivo
+        return _error(str(exc))
+    if not filas:
+        return _error("El archivo no contiene filas de estudiantes.")
+    encabezados = set(filas[0].keys())
+    clave_curso = "curso" if "curso" in encabezados else "codigo_curso" if "codigo_curso" in encabezados else None
+    if clave_curso is None or "run_estudiante" not in encabezados:
+        return _error("Falta la columna obligatoria curso o run_estudiante.")
+    canonicas = {nombre for lista in ASIGNATURAS_POR_CICLO.values() for nombre in lista}
+    columna_asignatura: dict[str, str] = {}
+    for encabezado in encabezados:
+        if encabezado in (clave_curso, "run_estudiante"):
+            continue
+        canonica = next((n for n in canonicas if _normalizar_header(n) == encabezado), None)
+        if canonica is None:
+            return _error(f"La columna '{encabezado}' no corresponde a una asignatura válida.")
+        columna_asignatura[encabezado] = canonica
+    if not columna_asignatura:
+        return _error("El CSV debe incluir al menos una columna de asignatura con notas.")
+
+    cursos_por_codigo = {
+        curso.codigo_curso: curso
+        for curso in db.query(Curso)
+        .filter(Curso.establecimiento_id == ctx.establecimiento_id, Curso.anio_escolar_id == ctx.anio_escolar_id)
+        .all()
+    }
+    estudiantes_por_curso: dict[int, dict[str, Estudiante]] = {}
+    errores: list[str] = []
+    validas: list[tuple] = []
+    vistos: set[tuple[int, str, str]] = set()
+    for indice, fila in enumerate(filas, start=2):
+        mensajes: list[str] = []
+        codigo_curso = _texto(fila.get(clave_curso))
+        curso = cursos_por_codigo.get(codigo_curso)
+        if curso is None:
+            mensajes.append(f"Fila {indice}: el curso '{codigo_curso}' no existe en el contexto.")
+        elif curso.id != curso_seleccionado.id:
+            mensajes.append(
+                f"Fila {indice}: el curso '{codigo_curso}' no coincide con el curso seleccionado "
+                f"({curso_seleccionado.codigo_curso})."
+            )
+        run_valido: str | None = None
+        try:
+            run_valido = normalizar_run(fila.get("run_estudiante"))
+        except ValueError as exc:
+            mensajes.append(f"Fila {indice}: {exc}")
+        estudiante: Estudiante | None = None
+        if curso is not None and run_valido:
+            if curso.id not in estudiantes_por_curso:
+                estudiantes_por_curso[curso.id] = {est.run: est for est in _estudiantes_curso(db, curso.id)}
+            estudiante = estudiantes_por_curso[curso.id].get(run_valido)
+            if estudiante is None:
+                mensajes.append(
+                    f"Fila {indice}: el estudiante {run_valido} no está matriculado en el curso {codigo_curso}."
+                )
+        if curso is not None:
+            asignaturas_ciclo = ASIGNATURAS_POR_CICLO.get(_ciclo_de_curso(curso), [])
+            for encabezado, canonica in columna_asignatura.items():
+                crudo = _texto(fila.get(encabezado))
+                if not crudo:
+                    continue
+                if canonica not in asignaturas_ciclo:
+                    mensajes.append(
+                        f"Fila {indice}: la asignatura {canonica} no se imparte en el ciclo de {codigo_curso}."
+                    )
+                    continue
+                clave_vista = (curso.id, run_valido or "", canonica)
+                if run_valido and clave_vista in vistos:
+                    mensajes.append(f"Fila {indice}: nota duplicada para {run_valido} en {canonica}.")
+                    continue
+                vistos.add(clave_vista)
+                try:
+                    nota = float(crudo.replace(",", "."))
+                except ValueError:
+                    mensajes.append(f"Fila {indice}: la nota de {canonica} debe ser numérica.")
+                    continue
+                if not (1.0 <= nota <= 7.0):
+                    mensajes.append(f"Fila {indice}: la nota de {canonica} debe estar entre 1,0 y 7,0.")
+                    continue
+                if estudiante is not None:
+                    validas.append((curso, estudiante, canonica, nota))
+        if mensajes:
+            errores.extend(mensajes)
+    if errores:
+        return _error(" ".join(errores[:10]))
+
+    tramos = _asegurar_escala(db, ctx)
+    guardadas = 0
+    evaluaciones_por_clave: dict[tuple[int, str], DiaEvaluacion] = {}
+    for curso, estudiante, asignatura, nota in validas:
+        clave = (curso.id, asignatura)
+        evaluacion = evaluaciones_por_clave.get(clave)
+        if evaluacion is None:
+            evaluacion = (
+                db.query(DiaEvaluacion)
+                .filter(
+                    DiaEvaluacion.hito_id == hito.id,
+                    DiaEvaluacion.curso_id == curso.id,
+                    DiaEvaluacion.asignatura_o_dimension == asignatura,
+                )
+                .order_by(DiaEvaluacion.id.desc())
+                .first()
+            )
+            if evaluacion is None:
+                evaluacion = DiaEvaluacion(
+                    hito_id=hito.id,
+                    curso_id=curso.id,
+                    area="ACADEMICA",
+                    asignatura_o_dimension=asignatura,
+                    estandar_id=None,
+                )
+                db.add(evaluacion)
+                db.flush()
+            evaluaciones_por_clave[clave] = evaluacion
+        resultado = (
+            db.query(DiaResultadoEstudiante)
+            .filter(
+                DiaResultadoEstudiante.evaluacion_id == evaluacion.id,
+                DiaResultadoEstudiante.estudiante_id == estudiante.id,
+            )
+            .first()
+        )
+        if resultado is None:
+            resultado = DiaResultadoEstudiante(evaluacion_id=evaluacion.id, estudiante_id=estudiante.id)
+            db.add(resultado)
+        resultado.puntaje_o_nota = nota
+        resultado.porcentaje_logro = None
+        resultado.tramo_clasificacion = tramo_para_resultado(nota, None, tramos)
+        guardadas += 1
+    registrar_evento_sesion(
+        db,
+        request,
+        accion="CREÓ",
+        modulo_codigo="DIA_HITOS",
+        descripcion=f"Cargó desde CSV {guardadas} notas DIA del hito {hito.numero_hito} ({nombre_archivo})",
+    )
+    db.commit()
+    request.session["csrf_token"] = new_csrf_token()
+    return RedirectResponse(
+        url=f"/dia?guardado=1&hito_id={hito.id}&curso_id={curso_seleccionado.id}#dia-paso3", status_code=303
+    )
 
 
 @router.post("/evaluaciones")

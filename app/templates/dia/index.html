@@ -1,36 +1,6 @@
 {% extends "base.html" %}
 {% from "_components.html" import info, icon, back_button %}
-{% block title %}DIA e Hitos
-  <script>
-    (function () {
-      const steps = Array.from(document.querySelectorAll('[data-dia-step]'));
-      if (!steps.length) return;
-      let current = 0;
-      const currentEl = document.querySelector('[data-dia-current]');
-      const prevBtn = document.querySelector('[data-dia-prev]');
-      const nextBtn = document.querySelector('[data-dia-next]');
-      const gotoBtns = Array.from(document.querySelectorAll('[data-dia-goto]'));
-      function show(index) {
-        current = Math.max(0, Math.min(steps.length - 1, index));
-        steps.forEach(function (step, i) { step.classList.toggle('hidden', i !== current); });
-        if (currentEl) currentEl.textContent = String(current + 1);
-        if (prevBtn) prevBtn.disabled = current === 0;
-        if (nextBtn) nextBtn.disabled = current === steps.length - 1;
-        gotoBtns.forEach(function (btn) {
-          const active = Number(btn.getAttribute('data-dia-goto')) === current;
-          btn.classList.toggle('bg-[#2563EB]', active);
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('bg-slate-50', !active);
-        });
-      }
-      if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
-      if (nextBtn) nextBtn.addEventListener('click', function () { show(current + 1); });
-      gotoBtns.forEach(function (btn) { btn.addEventListener('click', function () { show(Number(btn.getAttribute('data-dia-goto'))); }); });
-      const hash = (window.location.hash || '').replace(/^#/, '');
-      show(hash.indexOf('-paso2') >= 0 ? 1 : 0);
-    })();
-  </script>
-{% endblock %}
+{% block title %}DIA e Hitos{% endblock %}
 {% block content %}
   <div class="space-y-3">
     {{ back_button("/") }}
@@ -77,9 +47,10 @@
       </div>
       <ol class="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-600">
         <li><button type="button" data-dia-goto="0" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 1: Fechas</button></li>
-        <li><button type="button" data-dia-goto="1" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 2: Subdimensiones por hito</button></li>
+        <li><button type="button" data-dia-goto="1" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 2: Estándares PME por hito</button></li>
+        {% if puede_editar %}<li><button type="button" data-dia-goto="2" class="inline-flex h-7 items-center rounded-full border border-slate-200 bg-slate-50 px-3">Paso 3: Nueva evaluación DIA</button></li>{% endif %}
       </ol>
-      <span class="text-xs font-medium text-slate-500">Paso <span data-dia-current>1</span> de 2</span>
+      <span class="text-xs font-medium text-slate-500">Paso <span data-dia-current>1</span> de 3</span>
     </div>
 
     <div data-dia-step="0" class="space-y-4">
@@ -87,6 +58,10 @@
         <h2 class="text-base font-semibold text-slate-900">Paso 1: Fechas de los hitos DIA</h2>
         <p class="mt-1 text-sm text-slate-500">Defina primero las fechas de inicio y cierre de cada hito del año escolar.</p>
       </div>
+      {% if puede_editar %}
+      <form method="post" action="/dia/hitos/fechas" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      {% endif %}
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {% for hito in hitos %}
           <div id="hito-{{ hito.id }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
@@ -98,21 +73,17 @@
               {{ info("Los tres hitos anuales DIA son Diagnóstico, Monitoreo Intermedio y Evaluación de Cierre. Cada establecimiento configura sus fechas.") }}
             </div>
             {% if puede_editar %}
-              <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-                <input type="hidden" name="modo" value="fechas" />
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha inicio {{ info("Fecha de inicio del hito DIA (opcional).") }}</label>
-                    <input type="date" name="fecha_inicio" value="{{ hito.fecha_inicio.strftime('%Y-%m-%d') if hito.fecha_inicio else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                    <input type="date" name="fecha_inicio_{{ hito.id }}" value="{{ hito.fecha_inicio.strftime('%Y-%m-%d') if hito.fecha_inicio else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
                   </div>
                   <div>
                     <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Fecha cierre {{ info("Fecha de cierre del hito DIA (opcional).") }}</label>
-                    <input type="date" name="fecha_cierre" value="{{ hito.fecha_cierre.strftime('%Y-%m-%d') if hito.fecha_cierre else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+                    <input type="date" name="fecha_cierre_{{ hito.id }}" value="{{ hito.fecha_cierre.strftime('%Y-%m-%d') if hito.fecha_cierre else '' }}" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
                   </div>
                 </div>
-                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar fechas</button>
-              </form>
+
             {% else %}
               <div class="space-y-2 text-sm text-slate-700">
                 <p>Inicio: {{ hito.fecha_inicio.strftime('%d/%m/%Y') if hito.fecha_inicio else '—' }}</p>
@@ -122,12 +93,18 @@
           </div>
         {% endfor %}
       </div>
+      {% if puede_editar %}
+      <div class="flex justify-end">
+        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Guardar fechas</button>
+      </div>
+      </form>
+      {% endif %}
     </div>
 
     <div data-dia-step="1" class="space-y-4 hidden">
       <div>
-        <h2 class="text-base font-semibold text-slate-900">Paso 2: Subdimensiones por hito</h2>
-        <p class="mt-1 text-sm text-slate-500">Seleccione las subdimensiones PME que serán medidas en cada hito. Al guardar, se vinculan todos los estándares seleccionados de esas subdimensiones.</p>
+        <h2 class="text-base font-semibold text-slate-900">Paso 2: Estándares PME por hito</h2>
+        <p class="mt-1 text-sm text-slate-500">Seleccione los estándares PME que serán medidos en cada hito.</p>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {% for hito in hitos %}
@@ -137,38 +114,38 @@
                 <span class="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-[#2563EB]">Hito {{ hito.numero_hito }}</span>
                 <h3 class="mt-2 text-base font-semibold text-slate-900">{{ hito.nombre }}</h3>
               </div>
-              {{ info("Cada subdimensión marcada vincula a este hito todos los estándares PME seleccionados en el Paso 1 que pertenecen a ella.") }}
+              {{ info("Cada estándar marcado será medido en este hito DIA.") }}
             </div>
             {% if puede_editar %}
               <form method="post" action="/dia/hitos/{{ hito.id }}" class="space-y-3">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
                 <input type="hidden" name="modo" value="estandares" />
                 <div>
-                  <p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Subdimensiones que mide este hito {{ info("Subdimensiones cuyos estándares PME serán evaluados en este hito DIA.") }}</p>
-                  {% if subdimensiones %}
+                  <p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estándares PME que mide este hito {{ info("Estándares PME que serán evaluados en este hito DIA.") }}</p>
+                  {% if estandares_catalogo %}
                     <div class="max-h-64 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-[#F8FAFC] p-2">
-                      {% for sub in subdimensiones %}
+                      {% for estandar in estandares_catalogo %}
                         <label class="flex items-start gap-2 text-xs text-slate-700">
-                          <input type="checkbox" name="subdimensiones" value="{{ sub.nombre }}" {% if sub.nombre in hito_subdimensiones_ids[hito.id] %}checked{% endif %} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
-                          <span><span class="font-semibold text-slate-800">{{ sub.nombre }}</span> <span class="text-slate-400">· {{ sub.dimension }}</span><span class="block text-slate-500">Estándares: {{ sub.codigos|join(', ') }}</span></span>
+                          <input type="checkbox" name="estandares" value="{{ estandar.id }}" {% if estandar.id in hito_estandares_catalogo_ids[hito.id] %}checked{% endif %} class="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#2563EB] focus:ring-blue-500/20" />
+                          <span><span class="font-semibold text-slate-800">{{ estandar.codigo }}</span> · {{ estandar.descripcion }}</span>
                         </label>
                       {% endfor %}
                     </div>
                   {% else %}
-                    <p class="text-xs text-slate-500">No hay estándares PME seleccionados en el Paso 1. <a href="/evaluar/seleccion" class="font-medium text-[#2563EB] hover:underline">Ir a selección de estándares</a></p>
+                    <p class="text-xs text-slate-500">No hay estándares PME en el catálogo.</p>
                   {% endif %}
                 </div>
-                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar subdimensiones</button>
+                <button type="submit" class="inline-flex h-8 items-center justify-center rounded-lg bg-[#2563EB] px-3 text-xs font-medium text-white hover:bg-[#1D4ED8]">Guardar estándares</button>
               </form>
             {% else %}
               <div>
-                <p class="text-xs font-medium text-slate-600">Subdimensiones que mide</p>
-                {% if hito_subdimensiones_ids[hito.id] %}
+                <p class="text-xs font-medium text-slate-600">Estándares PME que mide</p>
+                {% if hito_estandares_catalogo_ids[hito.id] %}
                   <ul class="mt-1 space-y-1 text-xs text-slate-600">
-                    {% for sub in subdimensiones %}{% if sub.nombre in hito_subdimensiones_ids[hito.id] %}<li><span class="font-semibold">{{ sub.nombre }}</span> · {{ sub.dimension }}</li>{% endif %}{% endfor %}
+                    {% for estandar in estandares_catalogo %}{% if estandar.id in hito_estandares_catalogo_ids[hito.id] %}<li><span class="font-semibold">{{ estandar.codigo }}</span> · {{ estandar.descripcion }}</li>{% endif %}{% endfor %}
                   </ul>
                 {% else %}
-                  <p class="mt-1 text-xs text-slate-400">Sin subdimensiones vinculadas.</p>
+                  <p class="mt-1 text-xs text-slate-400">Sin estándares vinculados.</p>
                 {% endif %}
               </div>
             {% endif %}
@@ -176,52 +153,137 @@
         {% endfor %}
       </div>
     </div>
-  </section>
 
   {% if puede_editar %}
-    <details class="bg-white rounded-xl border border-slate-200 p-5 md:p-6 shadow-xs">
-      <summary class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-[#2563EB]">
-        {{ icon("plus", "w-4 h-4 shrink-0") }}
-        Nueva evaluación DIA
-      </summary>
-      <form method="post" action="/dia/evaluaciones" class="mt-4 space-y-4">
+    <div data-dia-step="2" id="dia-paso3" class="space-y-4 hidden">
+      <div>
+        <h2 class="text-base font-semibold text-slate-900">Paso 3: Nueva evaluación DIA</h2>
+        <p class="mt-1 text-sm text-slate-500">Seleccione el hito, el ciclo y el curso, y cargue un CSV con forma de tabla: una fila por estudiante (curso y RUN) y una columna por asignatura, con notas entre 1,0 y 7,0.</p>
+      </div>
+      <form method="post" action="/dia/evaluaciones/carga-masiva-csv" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hito {{ info("Hito DIA en el que se aplicará la evaluación.") }}</label>
-            <select name="hito_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-              {% for hito in hitos %}<option value="{{ hito.id }}">Hito {{ hito.numero_hito }}: {{ hito.nombre }}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso evaluado; proviene de la nómina importada desde Appoderado.") }}</label>
-            <select name="curso_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-              <option value="">Seleccione un curso</option>
-              {% for curso in cursos %}<option value="{{ curso.id }}">{{ curso.codigo_curso }} · {{ curso.nivel }} {{ curso.letra }}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Área {{ info("Área DIA: académica o socioemocional.") }}</label>
-            <select name="area" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-              {% for area in areas %}<option value="{{ area }}">{{ area_labels.get(area, area) }}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Asignatura o dimensión {{ info("Asignatura (área académica) o dimensión (área socioemocional) evaluada.") }}</label>
-            <input name="asignatura_o_dimension" required placeholder="Ej: Lenguaje, Autoestima escolar" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Estándar PME asociado {{ info("Estándar PME seleccionado en el Paso 1 al que aporta esta evaluación DIA (opcional).") }}</label>
-            <select name="estandar_id" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-              <option value="">Sin estándar asociado</option>
-              {% for seleccion in seleccionados %}<option value="{{ seleccion.estandar_id }}">{{ seleccion.estandar.codigo }} · {{ seleccion.estandar.descripcion }}</option>{% endfor %}
-            </select>
+        <div>
+          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Hito {{ info("Hito DIA al que corresponden las notas del archivo.") }}</label>
+          <select name="hito_id" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+            {% for hito in hitos %}<option value="{{ hito.id }}" {% if paso3_hito and paso3_hito.id == hito.id %}selected{% endif %}>Hito {{ hito.numero_hito }}: {{ hito.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Ciclo {{ info("Ciclo del curso cargado; filtra las opciones del select de curso.") }}</label>
+          <select id="dia-ciclo" class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+            <option value="">Seleccione un ciclo</option>
+            <option value="Primer ciclo básico (1°-4° básico)" {% if paso3_ciclo == "Primer ciclo básico (1°-4° básico)" %}selected{% endif %}>Primer ciclo básico (1°-4° básico)</option>
+            <option value="Segundo ciclo básico (5°-8° básico)" {% if paso3_ciclo == "Segundo ciclo básico (5°-8° básico)" %}selected{% endif %}>Segundo ciclo básico (5°-8° básico)</option>
+            <option value="Primer ciclo enseñanza media (1°-2° medio)" {% if paso3_ciclo == "Primer ciclo enseñanza media (1°-2° medio)" %}selected{% endif %}>Primer ciclo enseñanza media (1°-2° medio)</option>
+            <option value="Segundo ciclo enseñanza media (3°-4° medio)" {% if paso3_ciclo == "Segundo ciclo enseñanza media (3°-4° medio)" %}selected{% endif %}>Segundo ciclo enseñanza media (3°-4° medio)</option>
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Curso {{ info("Curso cargado; debe coincidir con la columna curso del CSV.") }}</label>
+          <select name="curso_id" id="dia-curso" required class="h-9 w-full px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+            <option value="">Seleccione un ciclo primero</option>
+            {% for grupo in cursos_por_ciclo %}{% for curso in grupo.cursos %}<option value="{{ curso.id }}" data-nivel="{{ grupo.nivel }}" {% if paso3_curso and paso3_curso.id == curso.id %}selected{% endif %}>{{ curso.codigo_curso }} · {{ curso.nivel }} {{ curso.letra }}</option>{% endfor %}{% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-600">Archivo CSV {{ info("Columnas: curso, run_estudiante y una por asignatura (ej. Matemática). Separador ; o ,; notas vacías no se modifican.") }}</label>
+          <input type="file" name="archivo" accept=".csv" required class="h-9 w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600" />
+        </div>
+        <div class="flex items-end">
+          <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Cargar CSV</button>
+        </div>
+      </form>
+      {% for tabla in paso3_tablas %}
+        <div class="space-y-2">
+          <h3 class="text-sm font-semibold text-slate-900">Curso {{ tabla.curso.codigo_curso }} · {{ tabla.ciclo }}</h3>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-x-auto">
+            <table class="w-full min-w-[720px] text-left text-sm">
+              <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th class="px-4 py-3">Estudiante</th>
+                  {% for asignatura in tabla.asignaturas %}<th class="px-4 py-3">{{ asignatura }}</th>{% endfor %}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                {% for fila in tabla.filas %}
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2 text-slate-700">{{ fila.estudiante.apellidos }} {{ fila.estudiante.nombres }}</td>
+                    {% for asignatura in tabla.asignaturas %}<td class="px-4 py-2 text-slate-700">{{ fila.notas.get(asignatura, "—") }}</td>{% endfor %}
+                  </tr>
+                {% else %}
+                  <tr><td colspan="{{ tabla.asignaturas|length + 1 }}" class="px-4 py-8 text-center text-sm text-slate-500">Este curso no tiene estudiantes matriculados.</td></tr>
+                {% endfor %}
+                <tr class="bg-blue-50 font-semibold text-slate-800">
+                  <td class="px-4 py-3">Promedio</td>
+                  {% for asignatura in tabla.asignaturas %}<td class="px-4 py-3">{{ tabla.promedios.get(asignatura, "—") }}</td>{% endfor %}
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <button type="submit" class="inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-sm font-medium text-white hover:bg-[#1D4ED8]">Crear evaluación DIA</button>
-      </form>
-    </details>
+      {% endfor %}
+    </div>
   {% endif %}
+  </section>
+
+
+
+  <script>
+    (function () {
+      const steps = Array.from(document.querySelectorAll('[data-dia-step]'));
+      if (steps.length) {
+        let current = 0;
+        const currentEl = document.querySelector('[data-dia-current]');
+        const prevBtn = document.querySelector('[data-dia-prev]');
+        const nextBtn = document.querySelector('[data-dia-next]');
+        const gotoBtns = Array.from(document.querySelectorAll('[data-dia-goto]'));
+        function show(index) {
+          current = Math.max(0, Math.min(steps.length - 1, index));
+          steps.forEach(function (step, i) { step.classList.toggle('hidden', i !== current); });
+          if (currentEl) currentEl.textContent = String(current + 1);
+          if (prevBtn) prevBtn.disabled = current === 0;
+          if (nextBtn) nextBtn.disabled = current === steps.length - 1;
+          gotoBtns.forEach(function (btn) {
+            const active = Number(btn.getAttribute('data-dia-goto')) === current;
+            btn.classList.toggle('bg-[#2563EB]', active);
+            btn.classList.toggle('text-white', active);
+            btn.classList.toggle('bg-slate-50', !active);
+          });
+        }
+        if (prevBtn) prevBtn.addEventListener('click', function () { show(current - 1); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { show(current + 1); });
+        gotoBtns.forEach(function (btn) { btn.addEventListener('click', function () { show(Number(btn.getAttribute('data-dia-goto'))); }); });
+        const hash = (window.location.hash || '').replace(/^#/, '');
+        const params = new URLSearchParams(window.location.search);
+        if (hash.indexOf('-paso3') >= 0 || params.has('hito_id')) show(2);
+        else if (hash.indexOf('-paso2') >= 0) show(1);
+        else show(0);
+      }
+    })();
+  </script>
+
+  <script>
+    (function () {
+      var cicloSel = document.getElementById('dia-ciclo');
+      var cursoSel = document.getElementById('dia-curso');
+      if (!cicloSel || !cursoSel) return;
+      var opciones = Array.prototype.slice.call(cursoSel.querySelectorAll('option[data-nivel]'));
+      function filtrar() {
+        var nivel = cicloSel.value;
+        var previo = cursoSel.value;
+        cursoSel.innerHTML = '<option value="">Seleccione un curso</option>';
+        if (!nivel) return;
+        opciones.forEach(function (opt) {
+          if (opt.getAttribute('data-nivel') === nivel) {
+            cursoSel.appendChild(opt.cloneNode(true));
+          }
+        });
+        if (previo) cursoSel.value = previo;
+      }
+      cicloSel.addEventListener('change', filtrar);
+      filtrar();
+    })();
+  </script>
 
   <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
     <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">

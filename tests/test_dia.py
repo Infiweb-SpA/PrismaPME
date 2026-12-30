@@ -568,8 +568,9 @@ def test_dia_paso_a_paso_fechas_y_subdimensiones(client, db_session):
     r = client.get("/dia")
     assert r.status_code == 200
     assert "Paso 1: Fechas de los hitos DIA" in r.text
-    assert "Paso 2: Subdimensiones por hito" in r.text
-    assert 'name="subdimensiones"' in r.text
+    assert "Paso 2: Estándares PME por hito" in r.text
+    assert 'name="estandares"' in r.text
+    assert "1.1" in r.text and "1.2" in r.text and "1.3" in r.text
     hito1 = db_session.query(DiaHito).order_by(DiaHito.numero_hito).first()
     assert hito1 is not None
 
@@ -591,9 +592,37 @@ def test_dia_paso_a_paso_fechas_y_subdimensiones(client, db_session):
     assert hito1 is not None and hito1.fecha_inicio is not None and hito1.fecha_cierre is not None
     assert db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia == []
 
-    # Paso 2: subdimensiones; vincula el estandar y conserva las fechas.
-    sub = seleccion.estandar_id
-    estandar = db_session.query(CatalogoEstandar).filter_by(id=sub).first()
+    # Paso 2: estandares individuales del catalogo; vincula el estandar y conserva las fechas.
+    estandar = db_session.query(CatalogoEstandar).filter_by(id=seleccion.estandar_id).first()
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        f"/dia/hitos/{hito1.id}",
+        data={"csrf_token": csrf, "modo": "estandares", "estandares": [str(estandar.id)]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert r.headers["location"].endswith(f"#hito-{hito1.id}-paso2")
+    db_session.expire_all()
+    assert [h.id for h in db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia] == [hito1.id]
+    assert db_session.get(DiaHito, hito1.id).fecha_inicio is not None
+
+    # Marcar un estandar del catalogo aun no seleccionado lo crea y lo vincula al hito.
+    otro = db_session.query(CatalogoEstandar).filter_by(codigo="2.1").first()
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        f"/dia/hitos/{hito1.id}",
+        data={"csrf_token": csrf, "modo": "estandares", "estandares": [str(otro.id)]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    db_session.expire_all()
+    seleccion_otro = (
+        db_session.query(PmeEstandarSeleccionado).filter_by(establecimiento_id=1, estandar_id=otro.id).one()
+    )
+    assert [h.id for h in seleccion_otro.hitos_dia] == [hito1.id]
+    assert db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia == []
+
+    # Compatibilidad: seleccion por subdimension sigue vinculando sus estandares seleccionados.
     csrf = _csrf(client, "/dia")
     r = client.post(
         f"/dia/hitos/{hito1.id}",
@@ -603,16 +632,15 @@ def test_dia_paso_a_paso_fechas_y_subdimensiones(client, db_session):
     assert r.status_code == 303
     db_session.expire_all()
     assert [h.id for h in db_session.get(PmeEstandarSeleccionado, seleccion.id).hitos_dia] == [hito1.id]
-    assert db_session.get(DiaHito, hito1.id).fecha_inicio is not None
 
-    # Subdimension invalida -> 400.
+    # Estandar invalido -> 400.
     csrf = _csrf(client, "/dia")
     r = client.post(
         f"/dia/hitos/{hito1.id}",
-        data={"csrf_token": csrf, "modo": "estandares", "subdimensiones": ["No existe"]},
+        data={"csrf_token": csrf, "modo": "estandares", "estandares": ["9999"]},
         follow_redirects=False,
     )
-    assert r.status_code == 400 and "subdimensiones no pertenece" in r.text
+    assert r.status_code == 400 and "no pertenece al contexto" in r.text
 
 
 def test_escala_legada_se_migra_a_cinco_estados(client, db_session):
@@ -637,3 +665,118 @@ def test_escala_legada_se_migra_a_cinco_estados(client, db_session):
     assert "Logrado" in nombres
     assert "No realizado" in nombres
     assert "Cumplidor" not in nombres
+
+
+def test_dia_paso3_carga_csv_notas_por_hito_con_promedio(client, db_session):
+    _login(client)
+    # Curso de segundo ciclo básico (5°): sus asignaturas incluyen Lengua y Literatura y Matemática.
+    curso = Curso(
+        establecimiento_id=1,
+        anio_escolar_id=1,
+        codigo_curso="5A",
+        nivel="5° Básico",
+        letra="A",
+    )
+    db_session.add(curso)
+    db_session.flush()
+    estudiantes = []
+    for i, cuerpo in enumerate(("22222222", "33333333")):
+        estudiante = Estudiante(
+            run=_run(cuerpo),
+            nombres=f"Estudiante {i + 1}",
+            apellidos=f"Apellido {i + 1}",
+            estado_matricula="REGULAR",
+        )
+        db_session.add(estudiante)
+        db_session.flush()
+        db_session.add(
+            Matricula(estudiante_id=estudiante.id, curso_id=curso.id, anio_escolar_id=1, numero_lista=i + 1)
+        )
+        estudiantes.append(estudiante)
+    db_session.commit()
+
+    r = client.get("/dia")
+    hito1 = db_session.query(DiaHito).order_by(DiaHito.numero_hito).first()
+    assert hito1 is not None
+    # El Paso 3 tiene selectores de ciclo y curso junto al Hito y la carga del CSV.
+    assert "Cargar CSV" in r.text
+    assert 'id="dia-ciclo"' in r.text
+    assert 'id="dia-curso"' in r.text
+    assert 'name="curso_id"' in r.text
+
+    # Hito inválido en la query: no se muestran tablas cargadas.
+    r = client.get("/dia?hito_id=9999")
+    assert r.status_code == 200 and "Curso 5A" not in r.text
+
+    def _csv_bytes(filas: list[str]) -> bytes:
+        encabezado = "curso;run_estudiante;Lengua y Literatura;Matemática"
+        return ("\ufeff" + "\n".join([encabezado, *filas])).encode("utf-8")
+
+    contenido = _csv_bytes(
+        [
+            f"5A;{estudiantes[0].run};5,5;6,2",
+            f"5A;{estudiantes[1].run};4,0;4,4",
+        ]
+    )
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        "/dia/evaluaciones/carga-masiva-csv",
+        data={"csrf_token": csrf, "hito_id": str(hito1.id), "curso_id": str(curso.id)},
+        files={"archivo": ("notas.csv", contenido, "text/csv")},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    assert r.headers["location"] == f"/dia?guardado=1&hito_id={hito1.id}&curso_id={curso.id}#dia-paso3"
+
+    db_session.expire_all()
+    evaluaciones = {
+        e.asignatura_o_dimension: e
+        for e in db_session.query(DiaEvaluacion).filter_by(hito_id=hito1.id, curso_id=curso.id)
+    }
+    assert set(evaluaciones) == {"Lengua y Literatura", "Matemática"}
+    resultados = {
+        r.estudiante_id: r
+        for r in db_session.query(DiaResultadoEstudiante).filter_by(
+            evaluacion_id=evaluaciones["Matemática"].id
+        )
+    }
+    assert resultados[estudiantes[0].id].puntaje_o_nota == 6.2
+    assert resultados[estudiantes[0].id].tramo_clasificacion == "Logrado"
+    assert resultados[estudiantes[1].id].puntaje_o_nota == 4.4
+
+    # La tabla del curso muestra las notas cargadas y el promedio actual: Matemática 5,3.
+    r = client.get(f"/dia?hito_id={hito1.id}&curso_id={curso.id}")
+    assert "Curso 5A" in r.text
+    assert "Apellido 1 Estudiante 1" in r.text and "6,2" in r.text
+    assert "Promedio" in r.text and "5,3" in r.text
+
+    # Asignatura que no se imparte en el ciclo del curso -> 400 y no altera lo cargado.
+    contenido_malo = _csv_bytes([f"5A;{estudiantes[0].run};5,0;6,0"]).replace(
+        b"Lengua y Literatura", "Filosofía".encode()
+    )
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        "/dia/evaluaciones/carga-masiva-csv",
+        data={"csrf_token": csrf, "hito_id": str(hito1.id), "curso_id": str(curso.id)},
+        files={"archivo": ("malo.csv", contenido_malo, "text/csv")},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "no se imparte en el ciclo" in r.text
+    db_session.expire_all()
+    assert db_session.query(DiaEvaluacion).count() == 2
+
+    # El curso del CSV debe coincidir con el curso seleccionado -> 400.
+    db_session.add(
+        Curso(establecimiento_id=1, anio_escolar_id=1, codigo_curso="5B", nivel="5° Básico", letra="B")
+    )
+    db_session.commit()
+    contenido_otro_curso = _csv_bytes([f"5B;{estudiantes[0].run};5,0;6,0"])
+    csrf = _csrf(client, "/dia")
+    r = client.post(
+        "/dia/evaluaciones/carga-masiva-csv",
+        data={"csrf_token": csrf, "hito_id": str(hito1.id), "curso_id": str(curso.id)},
+        files={"archivo": ("otro_curso.csv", contenido_otro_curso, "text/csv")},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "no coincide con el curso seleccionado" in r.text
+

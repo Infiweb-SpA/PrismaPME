@@ -480,6 +480,47 @@ def test_presupuesto_taller_gastos_y_monto_total_segun_nivel(client, db_session)
     assert "monto total asignado" in r.text.lower()
     assert "$5.000.000" in r.text and "$50.000" in r.text
 
+    # El presupuesto de un taller no puede superar el disponible en la accion (300000 default).
+    accion.monto_estimado = 300000
+    db_session.commit()
+    # Simular un taller ya asignado de 100000 en la misma accion.
+    taller.presupuesto_asignado = 100000
+    db_session.commit()
+    csrf = _csrf(client, "/talleres")
+    r = client.post(
+        "/talleres",
+        data={
+            "csrf_token": csrf,
+            "pme_accion_id": str(accion.id),
+            "nombre": "Taller que supera",
+            "presupuesto_asignado": "250.000",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "supera el disponible" in r.text
+    csrf = _csrf(client, "/talleres")
+    r = client.post(
+        "/talleres",
+        data={
+            "csrf_token": csrf,
+            "pme_accion_id": str(accion.id),
+            "nombre": "Taller dentro del limite",
+            "presupuesto_asignado": "200.000",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code in (302, 303)
+    nuevo = db_session.query(TallerSalida).filter_by(nombre="Taller dentro del limite").first()
+    assert nuevo is not None and nuevo.presupuesto_asignado == 200000
+    # Editar el primer taller por encima del disponible -> 400.
+    csrf = _csrf(client, f"/talleres/{taller.id}")
+    r = client.post(
+        f"/talleres/{taller.id}/presupuesto",
+        data={"csrf_token": csrf, "presupuesto_asignado": "150.000"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 400 and "supera el disponible" in r.text
+
     # Nivel 1: ve los montos pero no puede editar ni agregar gastos.
     _fijar_nivel_presupuesto(db_session, 1)
     r = client.get(f"/talleres/{taller.id}")
@@ -496,17 +537,16 @@ def test_presupuesto_taller_gastos_y_monto_total_segun_nivel(client, db_session)
 
     # Editar el presupuesto asignado desde el detalle y eliminar un gasto (nivel 2).
     _fijar_nivel_presupuesto(db_session, 2)
+    # Con el taller de 200000 ya asignado, el disponible es 100000; 600000 supera.
     csrf = _csrf(client, f"/talleres/{taller.id}")
     r = client.post(
         f"/talleres/{taller.id}/presupuesto",
         data={"csrf_token": csrf, "presupuesto_asignado": "600.000"},
         follow_redirects=False,
     )
-    assert r.status_code in (302, 303)
+    assert r.status_code == 400 and "supera el disponible" in r.text
     db_session.expire_all()
-    assert db_session.get(TallerSalida, taller.id).presupuesto_asignado == 600000
-    r = client.get("/")
-    assert "$600.000" in r.text  # Asignado a talleres se actualiza en el Inicio
+    assert db_session.get(TallerSalida, taller.id).presupuesto_asignado == 100000
     gasto = db_session.query(TallerGasto).first()
     assert gasto is not None
     csrf = _csrf(client, f"/talleres/{taller.id}")
